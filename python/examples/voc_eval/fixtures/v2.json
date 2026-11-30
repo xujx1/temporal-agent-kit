@@ -1,0 +1,37 @@
+{
+  "prompt": "为合成商品评价选择一个渠道允许的主标签，并给出逐字原文证据。外包装、外箱受损但商品完好时归为包装破损。",
+  "catalog": {
+    "合成商品评价": [
+      "包装破损",
+      "商品破损",
+      "物流延迟",
+      "无法判断"
+    ]
+  },
+  "recordings": {
+    "008ac7a6f169d217d19225091fe02f1216c9229e82abaf016a686b6116bab473": {
+      "label": "包装破损",
+      "evidence": "外包装挤压"
+    },
+    "9f80603240152b63a586f2928a87d854553c329b132bfd042cbe9e0cbfbc437a": {
+      "label": "包装破损",
+      "evidence": "外箱封口开裂"
+    },
+    "53a958fdd9cabf06a2cae13910707989315b098512c83d8b6e04b139d1fd540f": {
+      "label": "包装破损",
+      "evidence": "壶柄断裂"
+    },
+    "dbf575c7a94edbcfc6b7c0eb1dbff93a0e58072ee5e93d1864efb514894849e6": {
+      "label": "物流延迟",
+      "evidence": "仍未送达"
+    },
+    "9e2f5070d4e4bb6a0a29bf021a2eefee321d171fed9945041c5d5eba69691ca8": {
+      "label": "商品破损",
+      "evidence": "面板碎裂"
+    },
+    "59735c6033e6a9b7a5c552f19e474277fe69bb9afe246f5f5a3a5a7215147826": {
+      "label": "商品破损",
+      "evidence": "盒子破了"
+    }
+  }
+}

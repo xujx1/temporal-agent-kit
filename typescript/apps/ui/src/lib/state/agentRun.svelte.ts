@@ -1104,7 +1104,7 @@ export class AgentRunController {
 
   /**
    * Restore the session's run from IndexedDB, then stream it from where that left off.
-   * False when no stream was started: the workflow is closed or the session was switched.
+   * Completed workflows can still replay their persisted frames without following new turns.
    */
   async #openSession(session: Session, connectionVersion: number, message: string): Promise<boolean> {
     this.missingLinkedSession = null;
@@ -1115,8 +1115,9 @@ export class AgentRunController {
     await this.#restoreRun();
     await this.#refreshWorkflowExecutionState(session.workflow_id);
     if (!this.#isCurrentConnection(connectionVersion)) return false;
-    if (this.#isWorkflowClosed(session.workflow_id)) return false;
-    this.#streamInBackground(this.attach(this.lastResumeOffset), connectionVersion, message);
+    const completed = this.session?.execution_status === "COMPLETED";
+    if (this.#isWorkflowClosed(session.workflow_id) && !completed) return false;
+    this.#streamInBackground(this.attach(this.lastResumeOffset, completed), connectionVersion, message);
     return true;
   }
 
@@ -1504,7 +1505,7 @@ export class AgentRunController {
     });
   }
 
-  async attach(fromOffset = this.lastResumeOffset): Promise<void> {
+  async attach(fromOffset = this.lastResumeOffset, historyOnly = false): Promise<void> {
     const session = this.session;
     if (!session) return;
 
@@ -1550,7 +1551,7 @@ export class AgentRunController {
           }
           /* Out of retries: surface the transport error the way an un-retried
              attach always did, rather than ending quietly. */
-          if (attempt >= reattachBackoffMs.length) throw error;
+          if (historyOnly || attempt >= reattachBackoffMs.length) throw error;
         } finally {
           /* The next attempt resumes past these brackets, and so mounts none of them. */
           this.#mergedTurns.clear();
@@ -1608,6 +1609,7 @@ export class AgentRunController {
         }
         /* A stream that carried something earned a fresh budget, so hours of
            occasional blips do not add up to an exhausted one. */
+        if (historyOnly) break;
         if (delivered) attempt = 0;
         /* A read that ended cleanly with nothing past our offset is the server at
            quiescence, with us caught up: asking again repeats the answer, at two

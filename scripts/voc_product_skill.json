@@ -1,0 +1,10 @@
+{
+  "agent": "voc-product-evaluation",
+  "workflow_type": "VocProductEvaluationV1",
+  "skill": {
+    "name": "voc-product-tagging",
+    "prompt": "voc-product-tagging-integrated",
+    "dataset": "voc-october-product-six-refs",
+    "score": "voc_label_set_exact"
+  }
+}

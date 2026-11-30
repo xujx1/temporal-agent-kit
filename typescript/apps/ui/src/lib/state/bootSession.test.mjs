@@ -39,7 +39,7 @@ describe("boot", () => {
     return;
   }
 
-  async function bootWith(sessions, link = null) {
+  async function bootWith(sessions, link = null, attach = silent) {
     freshStorage();
     if (link) window.location.search = `?s=${link}`;
     const created = [];
@@ -71,7 +71,7 @@ describe("boot", () => {
         const status = row?.execution_status ?? "RUNNING";
         return { workflow_id: workflowId, execution_status: status, closed: status !== "RUNNING" };
       },
-      attach: () => silent()
+      attach
     });
     await controller.initialize();
     return { controller, created };
@@ -83,6 +83,21 @@ describe("boot", () => {
       assert.equal(controller.session?.workflow_id, id, `boot did not open ${id} (said: ${controller.connectionError ?? "nothing"})`);
       assert.equal(created.length, 0);
     }
+  });
+
+  it("replays a completed linked session once with an empty browser cache", async () => {
+    const offsets = [];
+    async function* history(id, offset) {
+      assert.equal(id, "wf-done");
+      offsets.push(offset);
+      yield { event: "turn_started", data: { type: "turn_started", workflow_id: id,
+        turn_number: 1, agent_id: "root", turn_id: "t1", resume_offset: 1, timestamp: 1 } };
+    }
+    const { controller } = await bootWith([at("wf-done", done)], "wf-done", history);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(offsets, [0]);
+    assert.equal(controller.frames.length, 1);
+    assert.equal(controller.session.closed, true);
   });
 
   it("opens nothing without one, even with sessions running, and lists them", async () => {

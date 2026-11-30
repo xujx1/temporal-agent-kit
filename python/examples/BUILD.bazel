@@ -11,6 +11,7 @@ EXAMPLES = [
     "react_agent",
     "strands_hello",
     "tictactoe",
+    "voc_eval",
 ]
 
 # `bazel run //python/examples:<target> -- [example ...]`, every example when none are named (the root

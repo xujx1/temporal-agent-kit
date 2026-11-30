@@ -10,7 +10,7 @@ import { render } from "svelte/server";
 import { describe, it } from "vitest";
 
 import AgentManagement from "./AgentManagement.svelte";
-import StartSessionDialog, { agentEntries, columnsFor, filterAgents, filterChips, gridMove, keptFilters } from "./StartSessionDialog.svelte";
+import StartSessionDialog, { agentEntries, columnsFor, filterAgents, filterChips, gridMove, keptFilters, skillEvaluations } from "./StartSessionDialog.svelte";
 import { stripComments } from "../../../../tests/support/controllerHarness.mjs";
 
 const source = readFileSync(new URL("./StartSessionDialog.svelte", import.meta.url), "utf8");
@@ -294,5 +294,18 @@ describe("AgentManagement", () => {
 
   it("reports a refusal", () => {
     assert.match(manage({ agent: fleet(1)[0], failure: "No agent 'x' is registered." }), /role="alert">No agent 'x' is registered.</);
+  });
+});
+
+describe("agent skill evaluations", () => {
+  it("groups the two session scores under the registered skill and ignores missing denominators", () => {
+    assert.deepEqual(skillEvaluations(undefined), []);
+    const sessions = [
+      { session: "a", version: 1, hits: 5, total: 6 },
+      { session: "b", version: 2, hits: 4, total: 6 },
+      { session: "invalid", version: 3, hits: 0, total: 0 }
+    ];
+    const [skill] = skillEvaluations([{ name: "tag", prompt: "rules", dataset: "reviews", experiments: [{ id: "ab", sessions }] }]);
+    assert.deepEqual(skill.rows, sessions.slice(0, 2).map((s) => ({ ...s, run: "ab" })));
   });
 });

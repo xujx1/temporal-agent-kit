@@ -55,6 +55,40 @@
     { id: RETIRED, group: "lifecycle", label: "Retired", has: (agent) => agent.retired === true, tag: () => "Retired" }
   ];
 
+  interface SkillResult {
+    run: string;
+    version: number;
+    session: string;
+    hits: number;
+    total: number;
+  }
+
+  function record(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  /** Optional registry extension. Older agents have no skill evaluation history. */
+  export function skillEvaluations(value: unknown) {
+    const skills: { name: string; prompt: string; dataset: string; rows: SkillResult[] }[] = [];
+    if (!Array.isArray(value)) return skills;
+    for (const skill of value) {
+      if (!record(skill) || typeof skill.name !== "string" || typeof skill.prompt !== "string" || typeof skill.dataset !== "string") continue;
+      const rows: SkillResult[] = [];
+      for (const run of Array.isArray(skill.experiments) ? skill.experiments : []) {
+        if (!record(run) || typeof run.id !== "string" || !Array.isArray(run.sessions)) continue;
+        for (const entry of run.sessions) {
+          if (!record(entry)) continue;
+          const { session, version, hits, total } = entry;
+          if (typeof session === "string" && typeof version === "number" && typeof hits === "number" &&
+              typeof total === "number" && Number.isSafeInteger(hits) && Number.isSafeInteger(total) &&
+              total > 0 && hits >= 0 && hits <= total) rows.push({ run: run.id, version, session, hits, total });
+        }
+      }
+      skills.push({ name: skill.name, prompt: skill.prompt, dataset: skill.dataset, rows });
+    }
+    return skills;
+  }
+
   /* Searched as plain text, so a description's markdown neither matches nor hides a word. */
   export function agentEntries(agents: AgentDescriptor[]) {
     return agents.map((agent, index) => {
@@ -193,6 +227,9 @@
   let chosenKey = $state<string | null>(null);
   const preferredKey = $derived(agents.find((agent) => agent.workflow_type === preferredAgentType)?.key ?? null);
   const selectedKey = $derived(keptHighlight(filteredKeys, chosenKey ?? preferredKey));
+  const skillsRequest = $derived(registry && selectedKey
+    ? registry.registration(selectedKey).then((r) => skillEvaluations(r.schema?.["x-skills"])).catch(() => [])
+    : null);
   const selectedIndex = $derived(selectedKey == null ? -1 : filteredKeys.indexOf(selectedKey));
   const selected = $derived(selectedIndex >= 0 ? filtered[selectedIndex] : null);
   const agent = $derived(selected?.agent ?? null);
@@ -612,6 +649,30 @@
             </h3>
             <code class="detail-type">{agent.workflow_type}</code>
             {#if selected.tags.length > 0}<p class="agent-tags">{#each selected.tags as tag (tag)}<span class="tag">{tag}</span>{/each}</p>{/if}
+            {#if skillsRequest}
+              {#await skillsRequest then skills}
+                {#each skills as skill}
+                  <section class="skill-results" aria-label={skill.name}>
+                    <h4>Skill · {skill.name}</h4>
+                    <p>Prompt · {skill.prompt}<br />Dataset · {skill.dataset}</p>
+                    {#if skill.rows.length}
+                      <table>
+                        <thead><tr><th>实验</th><th>版本</th><th>命中率</th><th>会话</th></tr></thead>
+                        <tbody>
+                          {#each skill.rows as row}
+                            <tr>
+                              <td title={row.run}>{row.run.slice(0, 8)}</td><td>v{row.version}</td>
+                              <td>{row.hits}/{row.total} · {(100 * row.hits / row.total).toFixed(1)}%</td>
+                              <td><a href={`/?s=${encodeURIComponent(row.session)}`}>打开</a></td>
+                            </tr>
+                          {/each}
+                        </tbody>
+                      </table>
+                    {/if}
+                  </section>
+                {/each}
+              {/await}
+            {/if}
             {#if agent.description?.trim()}
               {#key agent.key}
                 <div id={`${uid}-about`} class={["detail-description", expanded && "expanded"]} {@attach measureClamp}>
@@ -702,6 +763,13 @@
 </dialog>
 
 <style>
+  .skill-results { display: grid; gap: var(--gap-sm); overflow-x: auto; }
+  .skill-results h4, .skill-results p { margin: 0; }
+  .skill-results p { color: var(--text-2); overflow-wrap: anywhere; }
+  .skill-results table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .skill-results th, .skill-results td { text-align: left; padding: var(--gap-xs); border-bottom: 1px solid var(--border); }
+  .skill-results a { color: inherit; }
+
   /* A fixed size, so browsing, filtering and choosing never move the dialog. */
   .start-sheet {
     container: start-sheet / inline-size;

@@ -1,0 +1,19 @@
+load("//bazel:pytest.bzl", "agent_kit_pytest_test")
+
+agent_kit_pytest_test(
+    name = "test_voc_eval",
+    srcs = ["test_voc_eval.py"],
+    data = ["//python/examples/voc_eval:agents_files"],
+    imports = ["../../.."],
+    deps = [
+        "//python/examples/voc_eval:activities",
+        "//python/examples/voc_eval:evaluation",
+        "//python/examples/voc_eval:workflow",
+        "//python/temporal_agent_kit:plugin",
+        "//python/temporal_agent_kit/web:__init__",
+        "//python/tests:conftest",
+        "@pypi//httpx",
+        "@pypi//pytest",
+        "@pypi//temporalio",
+    ],
+)
