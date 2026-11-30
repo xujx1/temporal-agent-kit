@@ -69,7 +69,7 @@
 
   /** Optional registry extension. Older agents have no skill evaluation history. */
   export function skillEvaluations(value: unknown) {
-    const skills: { name: string; prompt: string; dataset: string; rows: SkillResult[] }[] = [];
+    const skills: { name: string; prompt: string; dataset: string; managed?: boolean; rows: SkillResult[] }[] = [];
     if (!Array.isArray(value)) return skills;
     for (const skill of value) {
       if (!record(skill) || typeof skill.name !== "string" || typeof skill.prompt !== "string" || typeof skill.dataset !== "string") continue;
@@ -84,7 +84,7 @@
               total > 0 && hits >= 0 && hits <= total) rows.push({ run: run.id, version, session, hits, total });
         }
       }
-      skills.push({ name: skill.name, prompt: skill.prompt, dataset: skill.dataset, rows });
+      skills.push({ name: skill.name, prompt: skill.prompt, dataset: skill.dataset, ...(skill.instruction_source === "skill" ? { managed: true } : {}), rows });
     }
     return skills;
   }
@@ -680,7 +680,7 @@
                 {#each skills as skill}
                   <section class="skill-results" aria-label={skill.name}>
                     <h4>Skill · {skill.name}</h4>
-                    <p>Prompt · {skill.prompt}<br />Dataset · {skill.dataset}</p>
+                    <p>{skill.managed ? "托管 Skill" : "Prompt"} · {skill.prompt}<br />Dataset · {skill.dataset}</p>
                     {#if skill.rows.length}
                       <table>
                         <thead><tr><th>实验</th><th>版本</th><th>命中率</th><th>会话</th></tr></thead>

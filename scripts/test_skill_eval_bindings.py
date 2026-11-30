@@ -1,6 +1,9 @@
 """Exercise the evaluation API with a private temporary database and a mock Langfuse project."""
 
+import base64
+import hashlib
 import json
+import sqlite3
 from unittest.mock import patch
 
 import httpx
@@ -15,6 +18,7 @@ class Project:
     def __init__(self):
         self.datasets = {}
         self.prompts = ["rules", "rules draft"]
+        self.skills = {}
         self.items = {}
         self.writes = []
         self.lose_item_response = False
@@ -48,6 +52,23 @@ class Project:
             return httpx.Response(200, headers={"Content-Type": "text/event-stream"},
                                   text='event: message\ndata: {"id":1,"result":{"content":[]}}\n\n')
         assert request.method == "GET"
+        if path == "skills":
+            names = sorted(n for n in self.skills if n == request.url.params.get("name", n))
+            page = int(request.url.params["page"])
+            return httpx.Response(200, json={
+                "data": [{"name": n, "latestVersion": max(self.skills[n]), "productionVersion": None}
+                         for n in names[page - 1:page]], "meta": {"totalPages": len(names)},
+            })
+        if path.startswith("skills/"):
+            name = path.removeprefix("skills/")
+            version = int(request.url.params["version"])
+            result = self.skills.get(name, {}).get(version)
+            if result is None:
+                return httpx.Response(404)
+            if "includeContent" in request.url.params:
+                assert request.url.params["includeContent"] == "true"
+                return httpx.Response(200, json=result)
+            return httpx.Response(200, json={"name": name, "version": version, "files": []})
         if path in ("v2/prompts", "v2/datasets"):
             names = self.prompts if path == "v2/prompts" else list(self.datasets)
             if "name" in request.url.params:
@@ -80,6 +101,71 @@ def api(tmp_path, monkeypatch):
 
 def dataset(name="folder/cases", inp="PRIVATE input", expected="PRIVATE expected"):
     return {"name": name, "items": [{"input": inp, "expected": expected}]}
+
+
+def skill_file(path, content):
+    digest = hashlib.sha256(content.encode()).digest()
+    return {"path": path, "content": content, "sha256Hash": base64.b64encode(digest).decode()}
+
+
+def test_managed_skill_catalog_lists_versions_across_pages_and_deleted_revisions(api):
+    client, project = api
+    assert client.get("managed-skills").json() == {"skills": []}
+    project.skills = {"z": {1: {}, 3: {}}, "a": {2: {}}}
+    assert client.get("managed-skills").json() == {"skills": [
+        {"name": "a", "versions": [2]}, {"name": "z", "versions": [1, 3]},
+    ]}
+    assert client.get("catalog").json() == {"prompts": project.prompts, "datasets": []}
+
+
+def test_managed_skill_version_verifies_all_file_contents(api):
+    _, project = api
+    root = skill_file("SKILL.md", "---\nname: guide\n---\r\n 说明。\n")
+    attachment = skill_file("refs/guide.txt", "  examples\r\n")
+    skill = {"name": "guide", "version": 2, "files": [attachment, root]}
+    project.skills = {"guide": {2: skill}}
+    with studio.cloud() as client:
+        assert studio.load_managed_skill(client, "guide", 2) == {
+            **skill, "text": root["content"],
+        }
+        attachment["content"] += "!"
+        with pytest.raises(HTTPException, match="SHA-256"):
+            studio.load_managed_skill(client, "guide", 2)
+        skill["files"] = [skill_file("refs/a.md", "ok")]
+        with pytest.raises(HTTPException, match="SKILL.md"):
+            studio.load_managed_skill(client, "guide", 2)
+        skill["files"] = [root, root]
+        with pytest.raises(HTTPException):
+            studio.load_managed_skill(client, "guide", 2)
+        skill["files"] = [root]
+        skill["version"] = 3
+        with pytest.raises(HTTPException):
+            studio.load_managed_skill(client, "guide", 2)
+        with pytest.raises(HTTPException) as missing:
+            studio.load_managed_skill(client, "guide", 9)
+        assert missing.value.status_code == 404
+
+
+def test_managed_binding_migrates_legacy_rows_without_changing_their_response(api, tmp_path):
+    client, project = api
+    folder = tmp_path / "evaluation-studio"
+    folder.mkdir()
+    legacy = {"skill": "adapter", "prompt": "rules", "dataset": "cases", "scorer": "label_exact"}
+    with sqlite3.connect(folder / "bindings.sqlite3") as conn:
+        conn.execute("""CREATE TABLE bindings (
+            agent TEXT, skill TEXT, prompt TEXT NOT NULL, dataset TEXT, scorer TEXT NOT NULL,
+            PRIMARY KEY (agent,skill,dataset))""")
+        conn.execute("INSERT INTO bindings VALUES (?,?,?,?,?)", ("demo", *legacy.values()))
+    assert client.get("bindings/demo").json()["bindings"] == [legacy]
+    project.datasets["cases"] = {"name": "cases", "id": "cases"}
+    project.skills["managed"] = {1: {}}
+    binding = {**legacy, "instruction_source": "skill", "prompt": "managed"}
+    assert client.post("bindings/demo", json={**binding, "prompt": "rules"}).status_code == 422
+    assert client.post("bindings/demo", json=binding).json()["bindings"] == [binding]
+    assert studio.get_binding("demo", "adapter", "cases") == binding
+    assert client.post("bindings/demo", json={**legacy, "instruction_source": "prompt"}).json()["bindings"] == [legacy]
+    assert client.post("bindings/demo", json=legacy).json()["bindings"] == [legacy]
+    assert project.writes == []
 
 
 def test_registration_resolves_only_the_connected_project(api):
@@ -172,6 +258,7 @@ def test_multiple_bindings_validate_remote_names_and_persist(api):
     endpoint = f"bindings/{studio.VOC_AGENT}"
     assert client.get(endpoint).json()["bindings"] == [studio.VOC]
     assert client.post(endpoint, json=studio.VOC).json()["bindings"] == [studio.VOC]
+    assert client.post(endpoint, json={**studio.VOC, "instruction_source": "prompt"}).json()["bindings"] == [studio.VOC]
     assert client.post(endpoint, json={**studio.VOC, "prompt": "rules"}).status_code == 409
     assert project.writes == []
 

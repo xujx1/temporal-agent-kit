@@ -15,7 +15,7 @@ from fastapi.responses import HTMLResponse
 
 from personal_hub_e2e import api
 from skill_eval_bindings import list_bindings
-from skill_eval_runs import cloud_scores, runs_root, session_state
+from skill_eval_runs import cloud_scores, observation_instruction, runs_root, session_state
 from voc_langfuse import ROOT as VOC_ROOT, METRIC as VOC_METRIC, cloud, fetch, read
 
 router = APIRouter(tags=["Integration and observability"])
@@ -66,7 +66,9 @@ def guide(agent: str | None = None, session: str | None = None):
     if schema.get("init_data"):
         session_payload["data"] = {}
     bindings = list_bindings(key)["bindings"]
-    binding = bindings[0] if bindings else {"skill": "替换为 Skill 名称", "dataset": "替换为 Dataset 名称"}
+    binding = bindings[0] if bindings else {
+        "skill": "本地适配器名称", "instruction_source": "skill", "prompt": "托管 Skill 名称", "dataset": "数据集名称"
+    }
     session_query = urlencode({"session_id": session_id})
     body = (
         "<p>"
@@ -105,6 +107,7 @@ def guide(agent: str | None = None, session: str | None = None):
     )
     body += curl("/api/sessions/" + quote(session_id, safe=""))
     body += "<h2>数据集与评测任务</h2>" + curl("/api/evaluations/catalog")
+    body += curl("/api/evaluations/managed-skills")
     body += curl(
         "/api/evaluations/datasets",
         {"name": "example-reviews", "items": [{"input": "合成样本：包装破损", "expected": "damaged"}]},
@@ -124,6 +127,8 @@ def guide(agent: str | None = None, session: str | None = None):
             "agent": key,
             "skill": binding["skill"],
             "dataset": binding["dataset"],
+            "prompt": binding["prompt"],
+            "instruction_source": binding.get("instruction_source", "prompt"),
             "versions": [1, 2],
             "request_id": str(uuid.uuid4()),
         },
@@ -135,7 +140,7 @@ def guide(agent: str | None = None, session: str | None = None):
         + curl("/api/evaluations/runs/<id>/resume", {})
     )
     body += anchor("/docs", "打开可执行的 OpenAPI 文档")
-    body += "<h2>为新 Agent 接入评测</h2><p>当前执行器通过 ask 接收含 text 的消息，读取回复中的 text。注册 schema 可用 x-evaluation-adapters 声明 skill、skill_sha256 和 tool_sha256。Worker 按会话加载本机实验清单、使用指定的 Prompt 和模型，并写入对应臂的版本回执。评价回复与 VOC 商品打标均提供实现示例。</p>"
+    body += "<h2>为新 Agent 接入评测</h2><p>当前执行器通过 ask 接收含 text 的消息，读取回复中的 text。注册 schema 可用 x-evaluation-adapters 声明 skill、skill_sha256 和 tool_sha256。Worker 按会话加载实验清单，使用锁定版本的托管 Skill 或 Prompt 和指定模型，并写入该实验臂的版本回执。评价回复与 VOC 商品打标均提供实现示例。</p>"
     return page("HTTP 接入文档", body)
 
 
@@ -202,6 +207,8 @@ def evidence(run_id: uuid.UUID):
                 {
                     "arm": arm["arm"],
                     "version": arm["version"],
+                    "instruction_source": arm.get("instruction_source", "prompt"),
+                    "instruction_name": arm.get("instruction_name"),
                     "session": arm["session"],
                     "experiment": arm["experiment"],
                     "experiment_url": (
@@ -226,14 +233,11 @@ def evidence(run_id: uuid.UUID):
 @router.get("/evaluation-observability/{run_id}", response_class=HTMLResponse)
 def observation_page(run_id: uuid.UUID):
     r = evidence(run_id)
-    base = r["project_url"]
     body = (
         "<p>"
         + esc(r["skill"] + " · " + r["scorer"])
-        + "</p><p>评分器在本机计算并写入 Langfuse。本页每次打开都会重新读取云端 Dataset Run 的逐条分数。</p>"
+        + "</p><p>评分器在本机计算得分。打开此页时会重新核对实验中每条样本的分数。</p>"
     )
-    if base:
-        body += anchor(base + "/datasets/" + quote(r["dataset"], safe=""), "打开 Langfuse Dataset")
     if not r["arms"]:
         body += "<p>实验正在进行，尚无已核对的 Dataset Run。</p>"
     for arm in r["arms"]:
@@ -242,7 +246,8 @@ def observation_page(run_id: uuid.UUID):
             if arm["matches"]
             else ("云端回读有差异" if arm["source"] == "langfuse" else "云端暂不可用，显示本机快照")
         )
-        body += f"<h2>{esc(arm['arm'])} · Prompt v{int(arm['version'])}</h2><p>{esc(state)} · 得分 {arm['hits']:g}/{arm['total']} · 已读分数 {arm['scored']} 条</p>"
+        kind = "托管 Skill" if arm["instruction_source"] == "skill" else "Prompt"
+        body += f"<h2>{esc(arm['arm'])} · {kind} v{int(arm['version'])}</h2><p>{esc(state)} · 得分 {arm['hits']:g}/{arm['total']} · 已读分数 {arm['scored']} 条</p>"
         body += (
             "<p>核对时间 "
             + esc(arm["checked_at"] or "旧记录未保存时间")
@@ -250,22 +255,55 @@ def observation_page(run_id: uuid.UUID):
             + anchor("/?" + urlencode({"s": arm["session"]}), "打开执行 Session")
             + "</p>"
         )
-        run_link = (
-            anchor(arm["experiment_url"], arm["experiment"])
-            if arm["experiment_url"]
-            else esc(arm["experiment"])
-        )
         body += (
-            "<p>Dataset Run "
-            + run_link
+            "<p>实验记录 "
+            + esc(arm["experiment"])
             + "</p><table><thead><tr><th>匿名样本</th><th>得分</th><th>Trace</th><th>Score ID</th></tr></thead><tbody>"
         )
         for row in arm["items"]:
             trace = row["trace"]
-            link = anchor(base + "/traces/" + quote(trace, safe=""), trace) if base else esc(trace)
+            link = anchor(f"/evaluation-observability/{run_id}/traces/" + quote(trace, safe=""), trace)
             body += f"<tr><td>{esc(row['item'])}</td><td>{row['score']:g}</td><td>{link}</td><td>{esc(row['score_id'])}</td></tr>"
         body += "</tbody></table>"
     return page("评分与 Trace", body)
+
+
+@router.get("/evaluation-observability/{run_id}/traces/{trace_id}", response_class=HTMLResponse)
+def trace_page(run_id: uuid.UUID, trace_id: str):
+    _, _, _, _, arms = local_evidence(str(run_id))
+    arm = next((a for a in arms if any(row[0] == trace_id for row in a["items"].values())), None)
+    if arm is None:
+        raise HTTPException(404, "实验中没有这条调用记录")
+    body = anchor(f"/evaluation-observability/{run_id}", "返回实验评分")
+    body += (
+        "<p>"
+        + esc(trace_id)
+        + " · "
+        + anchor("/?" + urlencode({"s": arm["session"]}), "打开执行会话")
+        + "</p>"
+    )
+    observations = []
+    try:
+        with cloud() as client:
+            params = {"traceId": trace_id, "fields": "core,basic,model,prompt,metadata", "limit": 100}
+            while True:
+                result = fetch(client, "v2/observations", **params)
+                observations.extend(o for o in result["data"] if o["traceId"] == trace_id)
+                cursor = result.get("meta", {}).get("cursor")
+                if not cursor:
+                    break
+                params["cursor"] = cursor
+    except (httpx.HTTPError, KeyError):
+        return page("调用明细", body + "<p>当前无法读取调用明细，请稍后刷新。</p>")
+    if not observations:
+        return page("调用明细", body + "<p>尚未读取到这条 Trace 的调用记录。</p>")
+    body += "<table><thead><tr><th>调用</th><th>开始时间</th><th>结束时间</th><th>模型</th><th>指令版本</th></tr></thead><tbody>"
+    for row in sorted(observations, key=lambda o: o["startTime"]):
+        name, version = observation_instruction(row, arm.get("instruction_source") == "skill")
+        prompt = f"{name} v{version}" if name and version is not None else "—"
+        values = (row["name"], row["startTime"], row.get("endTime"), row.get("model"), prompt)
+        body += "<tr>" + "".join("<td>" + esc(str(v or "—")) + "</td>" for v in values) + "</tr>"
+    return page("调用明细", body + "</tbody></table>")
 
 
 @router.get("/api/evaluations/skills/{agent}")
@@ -274,14 +312,19 @@ def skill_projection(agent: str):
 
     registration = api("/agents/" + quote(agent, safe="") + "/registration")
     specs = (registration.get("schema") or {}).get("x-skills", [])
-    groups = {(s["name"], s["prompt"], s["dataset"]): s for s in specs}
-    for b in list_bindings(agent)["bindings"]:
-        k = (b["skill"], b["prompt"], b["dataset"])
-        groups.setdefault(k, dict(name=k[0], prompt=k[1], dataset=k[2], experiments=[]))
+    groups = {(s["name"], s["prompt"], s["dataset"], s.get("instruction_source", "prompt")): s for s in specs}
+
+    def group_for(row):
+        key = (row["skill"], row["prompt"], row["dataset"], row.get("instruction_source", "prompt"))
+        return groups.setdefault(
+            key, dict(name=key[0], prompt=key[1], dataset=key[2], instruction_source=key[3], experiments=[])
+        )
+
+    for binding in list_bindings(agent)["bindings"]:
+        group_for(binding)
     for r in reversed(list_runs(agent)["runs"]):
         if r["status"] != "completed":
             continue
-        k = (r["skill"], r["prompt"], r["dataset"])
-        s = groups.setdefault(k, dict(name=k[0], prompt=k[1], dataset=k[2], experiments=[]))
+        s = group_for(r)
         s["experiments"].insert(0, {"id": r["id"], "dataset_id": r["dataset_id"], "sessions": r["arms"]})
     return {"skills": list(groups.values())}

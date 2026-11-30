@@ -1,19 +1,21 @@
 <script lang="ts">
   import { X } from "@lucide/svelte";
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import Chip from "$lib/components/primitives/Chip.svelte";
   import Select from "$lib/components/primitives/Select.svelte";
   import EvaluationDatasetEditor from "./EvaluationDatasetEditor.svelte";
   import { evaluationError, evaluationRequest, type DatasetItem } from "./evaluationDataset";
 
-  interface Binding { skill: string; prompt: string; dataset: string; scorer: string }
+  type Source = "prompt" | "skill";
+  interface Binding { skill: string; prompt: string; dataset: string; scorer: string; instruction_source?: Source }
+  interface ManagedSkill { name: string; versions: number[] }
   interface Arm { arm: string; session: string; version: number; hits?: number; total?: number }
   interface Snapshot {
-    model?: string; skill_sha256?: string; tool_sha256?: string;
+    instruction_source?: Source; model?: string; skill_sha256?: string; tool_sha256?: string;
     dataset_sha256?: string; dataset_as_of?: string; prompt_sha256?: string[]; scorer?: string; score_sha256?: string;
   }
   interface Run {
-    id: string; status: string; skill: string; dataset: string; prompt: string;
+    id: string; status: string; skill: string; dataset: string; prompt: string; instruction_source?: Source;
     versions: [number, number]; arms: Arm[]; error?: string; snapshot?: Snapshot;
   }
   const scorers = [
@@ -26,12 +28,19 @@
   };
   const activeStatuses = ["queued", "preparing", "running", "exporting"];
 
-  let { agent, onClose }: { agent: string; onClose: () => void } = $props();
+  const sourceOptions = [{ value: "skill", label: "托管 Skill" }, { value: "prompt", label: "Prompt" }];
+
+  interface Props { agent: string; onClose: () => void; initialFile?: File }
+  let { agent, onClose, initialFile }: Props = $props();
   const uid = $props.id();
   let dialog: HTMLDialogElement;
   let catalog = $state<{ prompts: string[]; datasets: string[] }>({ prompts: [], datasets: [] });
   let bindings = $state<Binding[]>([]);
   let runs = $state<Run[]>([]);
+  let managedSkills = $state.raw<ManagedSkill[]>([]);
+  let loadingSkills = $state(true);
+  let skillsError = $state("");
+  let source = $state<Source>("skill");
   let skill = $state("");
   let prompt = $state("");
   let dataset = $state("");
@@ -39,7 +48,8 @@
   let versionA = $state<number | undefined>(1);
   let versionB = $state<number | undefined>(2);
   let tab = $state<"settings" | "runs">("settings");
-  let creating = $state(false);
+  let creating = $state(untrack(() => !!initialFile));
+  let editorFile = $state.raw(untrack(() => initialFile));
   let loading = $state(true);
   let busy = $state(false);
   let error = $state("");
@@ -51,13 +61,31 @@
   let runQuery = 0;
   let pendingStart: { key: string; requestId: string } | null = null;
   const bindingPath = $derived("bindings/" + encodeURIComponent(agent));
-  const saved = $derived(bindings.find(item => item.skill === skill.trim() && item.dataset === dataset && item.prompt === prompt && item.scorer === scorer));
-  const validVersions = $derived(Number.isSafeInteger(versionA) && Number.isSafeInteger(versionB) && Number(versionA) > 0 && Number(versionB) > 0 && versionA !== versionB);
+  const saved = $derived(bindings.find(item => (item.instruction_source ?? "prompt") === source &&
+    item.skill === skill.trim() && item.dataset === dataset && item.prompt === prompt && item.scorer === scorer));
+  const selectedSkill = $derived(source === "skill" ? managedSkills.find(item => item.name === prompt) : undefined);
+  const versions = $derived(selectedSkill?.versions ?? []);
+  const versionOptions = $derived(versions.map(version => ({ value: String(version), label: "v" + version })));
+  let managedA = $derived(String(versions.at(-2) ?? versions.at(-1) ?? ""));
+  let managedB = $derived(versions.length >= 2 ? String(versions.at(-1)) : "");
+  const selectedA = $derived(source === "skill" ? Number(managedA) : versionA);
+  const selectedB = $derived(source === "skill" ? Number(managedB) : versionB);
+  const validVersions = $derived(selectedA !== selectedB && (source === "skill"
+    ? !loadingSkills && !skillsError && versions.includes(Number(selectedA)) && versions.includes(Number(selectedB))
+    : Number.isSafeInteger(selectedA) && Number.isSafeInteger(selectedB) && Number(selectedA) > 0 && Number(selectedB) > 0));
+  const canSave = $derived(!!skill.trim() && !!prompt && !!dataset && !saved &&
+    (source === "prompt" || (!!selectedSkill && versions.length > 0 && !loadingSkills && !skillsError)));
   const preview = $derived(previewOpen && dataset
     ? evaluationRequest<{items: DatasetItem[]}>("datasets?" + new URLSearchParams({ name: dataset }), undefined, requestSignal.signal)
     : null);
 
+  function changeSource(value: string) {
+    source = value === "skill" ? "skill" : "prompt";
+    prompt = notice = "";
+  }
+
   function selectBinding(binding: Binding) {
+    source = binding.instruction_source ?? "prompt";
     skill = binding.skill;
     prompt = binding.prompt;
     dataset = binding.dataset;
@@ -84,6 +112,19 @@
     }
   }
 
+  async function loadSkills() {
+    loadingSkills = true;
+    skillsError = "";
+    try {
+      const result = await evaluationRequest<{ skills: ManagedSkill[] }>("managed-skills", undefined, requestSignal.signal);
+      managedSkills = result.skills;
+    } catch (reason) {
+      if (!requestSignal.signal.aborted) skillsError = evaluationError(reason);
+    } finally {
+      loadingSkills = false;
+    }
+  }
+
   async function loadRuns() {
     const query = ++runQuery;
     try {
@@ -99,6 +140,7 @@
   onMount(() => {
     dialog.showModal();
     void loadSettings();
+    void loadSkills();
     let timer: ReturnType<typeof setTimeout>;
     async function poll() {
       await loadRuns();
@@ -111,19 +153,24 @@
     };
   });
 
+  function closeDatasetEditor() {
+    creating = false;
+    editorFile = undefined;
+  }
+
   function datasetCreated(name: string, count: number) {
     catalog.datasets = [...new Set([...catalog.datasets, name])];
     dataset = name;
-    creating = false;
+    closeDatasetEditor();
     notice = `已创建「${name}」，共 ${count} 条样本。`;
   }
 
   async function saveBinding() {
-    if (busy) return;
+    if (busy || !canSave) return;
     busy = true;
     error = notice = "";
     try {
-      await evaluationRequest(bindingPath, { skill: skill.trim(), prompt, dataset, scorer });
+      await evaluationRequest(bindingPath, { skill: skill.trim(), prompt, dataset, scorer, instruction_source: source });
       const result = await evaluationRequest<{ bindings: Binding[] }>(bindingPath);
       bindings = result.bindings;
       notice = "绑定已保存。";
@@ -139,8 +186,11 @@
     busy = true;
     error = runError = notice = "";
     try {
-      const request = { agent, skill: skill.trim(), dataset, versions: [versionA, versionB] };
-      const key = JSON.stringify(request);
+      const request = {
+        agent, skill: skill.trim(), dataset, versions: [selectedA, selectedB],
+        prompt: saved?.prompt, instruction_source: saved?.instruction_source ?? "prompt"
+      };
+      const key = JSON.stringify([request, saved?.scorer]);
       if (!resume && pendingStart?.key !== key) {
         pendingStart = typeof globalThis.crypto?.randomUUID === "function" ? { key, requestId: crypto.randomUUID() } : null;
       }
@@ -177,14 +227,19 @@
         {#if bindings.length}
           <section><h3>此 Agent 已绑定的资源</h3><div class="bindings">
             {#each bindings as binding}
-              <Chip fill="quiet" active={saved === binding} onclick={() => selectBinding(binding)}>{binding.skill} · {binding.prompt} · {binding.dataset} · {scorers.find(s => s.value === binding.scorer)?.label ?? binding.scorer}</Chip>
+              <Chip fill="quiet" active={saved === binding} onclick={() => selectBinding(binding)}>{binding.skill} · {binding.instruction_source === "skill" ? "托管 Skill" : "Prompt"} · {binding.prompt} · {binding.dataset} · {scorers.find(s => s.value === binding.scorer)?.label ?? binding.scorer}</Chip>
             {/each}
           </div></section>
         {/if}
         <section><h3>Skill 评估绑定</h3>
           <div class="fields">
-            <label>Skill 名称<input class="form-control" bind:value={skill} placeholder="输入要评估的 Skill" /></label>
-            <div><label for={uid + "-prompt"}>Prompt</label><Select id={uid + "-prompt"} options={catalog.prompts} bind:value={prompt} placeholder="选择 Prompt" /></div>
+            <label>Skill 名称<input class="form-control" bind:value={skill} placeholder="输入本地 Skill 适配器名称" /></label>
+            <div><label for={uid + "-source"}>指令来源</label><Select id={uid + "-source"} options={sourceOptions} value={source} onchange={event => changeSource(event.currentTarget.value)} /></div>
+            {#if source === "skill"}
+              <div><label for={uid + "-managed"}>托管 Skill</label><Select id={uid + "-managed"} options={managedSkills.map(item => item.name)} bind:value={prompt} disabled={loadingSkills || !!skillsError} placeholder="选择托管 Skill" /></div>
+            {:else}
+              <div><label for={uid + "-prompt"}>Prompt</label><Select id={uid + "-prompt"} options={catalog.prompts} bind:value={prompt} placeholder="选择 Prompt" /></div>
+            {/if}
             <div><label for={uid + "-dataset"}>Dataset</label><Select id={uid + "-dataset"} options={catalog.datasets} bind:value={dataset} placeholder="选择数据集" /></div>
             <div><label for={uid + "-scorer"}>评分方式</label><Select id={uid + "-scorer"} options={scorers} bind:value={scorer} /></div>
           </div>
@@ -193,10 +248,16 @@
             {:else if scorer === "label_exact"}期望输出填写标签，多个标签用中文分号分隔。返回的 hits 标签集合完全相同时记为命中。
             {:else}忽略两端空白后，回复与期望输出完全相同时记为命中。{/if}
           </p>
-          {#if !catalog.prompts.length}<p class="muted">当前没有可选 Prompt，请先在 Langfuse 创建 Prompt。</p>{/if}
+          {#if source === "skill"}
+            {#if loadingSkills}<p role="status">正在读取托管 Skill…</p>
+            {:else if skillsError}<p role="alert">{skillsError}</p>
+            {:else if !managedSkills.length}<p class="muted">暂无托管 Skill。发布 Skill 版本后可刷新列表。</p>
+            {:else if prompt && !selectedSkill}<p role="alert">列表中找不到已绑定的托管 Skill「{prompt}」，请刷新或重新选择。</p>{/if}
+          {:else if !catalog.prompts.length}<p class="muted">暂无可选 Prompt。</p>{/if}
           <div class="actions">
             <Chip fill="quiet" disabled={!dataset} aria-expanded={previewOpen} onclick={() => (previewOpen = !previewOpen)}>{previewOpen ? "收起样本" : "查看样本"}</Chip>
-            <Chip fill="quiet" disabled={creating} onclick={() => { creating = true; notice = ""; }}>新建数据集</Chip>
+            {#if source === "skill"}<Chip fill="quiet" disabled={loadingSkills || busy} onclick={loadSkills}>刷新托管 Skill</Chip>{/if}
+            <Chip fill="quiet" disabled={creating || busy} onclick={() => { creating = true; notice = ""; }}>新建数据集</Chip>
           </div>
           {#if preview}
             {#await preview}<p role="status">正在读取样本…</p>
@@ -206,17 +267,27 @@
             </table>
             {:catch reason}<p role="alert">{evaluationError(reason)}</p>{/await}
           {/if}
-          {#if creating}<EvaluationDatasetEditor {agent} onCreated={datasetCreated} onCancel={() => (creating = false)} />{/if}
-          <div><Chip fill="solid" tone="accent" disabled={busy || !skill.trim() || !prompt || !dataset || !!saved} onclick={saveBinding}>保存绑定</Chip></div>
+          {#if creating}
+            <EvaluationDatasetEditor {agent} initialFile={editorFile} onCreated={datasetCreated} onCancel={closeDatasetEditor} />
+          {/if}
+          <div><Chip fill="solid" tone="accent" disabled={busy || !canSave} onclick={saveBinding}>保存绑定</Chip></div>
           {#if notice}<p role="status">{notice}</p>{/if}
         </section>
         <section><h3>A/B 评估</h3>
-          <p class="muted">{saved ? "两个版本将使用相同的数据集和评分方式。" : "保存上方绑定后即可选择两个 Prompt 版本进行比较。"}</p>
+          <p class="muted">{saved ? "两个版本将使用相同的数据集和评分方式。" : "保存上方绑定后即可比较两个版本。"}</p>
           <div class="fields">
-            <label>版本 A<input class="form-control" type="number" min="1" step="1" bind:value={versionA} /></label>
-            <label>版本 B<input class="form-control" type="number" min="1" step="1" bind:value={versionB} /></label>
+            {#if source === "skill"}
+              <div><label for={uid + "-a"}>版本 A</label><Select id={uid + "-a"} options={versionOptions} bind:value={managedA} disabled={!versions.length || loadingSkills || !!skillsError} placeholder="选择版本 A" /></div>
+              <div><label for={uid + "-b"}>版本 B</label><Select id={uid + "-b"} options={versionOptions} bind:value={managedB} disabled={!versions.length || loadingSkills || !!skillsError} placeholder="选择版本 B" /></div>
+            {:else}
+              <label>版本 A<input class="form-control" type="number" min="1" step="1" bind:value={versionA} /></label>
+              <label>版本 B<input class="form-control" type="number" min="1" step="1" bind:value={versionB} /></label>
+            {/if}
           </div>
-          {#if !validVersions}<p role="alert">请输入两个不同的正整数版本号。</p>{/if}
+          {#if source === "skill"}
+            {#if selectedSkill && !loadingSkills && !skillsError && versions.length < 2}<p class="muted">A/B 评估需要该 Skill 至少发布两个版本。</p>
+            {:else if versions.length >= 2 && managedA === managedB}<p role="alert">请选择两个不同的 Skill 版本。</p>{/if}
+          {:else if !validVersions}<p role="alert">请输入两个不同的正整数版本号。</p>{/if}
           <div><Chip fill="solid" tone="accent" disabled={busy || !saved || !validVersions} onclick={() => startRun()}>开始 A/B 评估</Chip></div>
         </section>
       {/if}
@@ -226,9 +297,10 @@
         {#if runError}<p role="alert">{runError}</p>{/if}
         {#if !runs.length && !runError}<p class="muted">暂无实验记录。</p>{/if}
         {#each runs as run (run.id)}
+          {@const resourceLabel = (run.instruction_source ?? run.snapshot?.instruction_source) === "skill" ? "托管 Skill" : "Prompt"}
           <article>
             <div class="section-head"><h4>{run.skill}</h4><span>{statuses[run.status] ?? run.status}</span></div>
-            <p>{run.prompt} · v{run.versions[0]} / v{run.versions[1]} · {run.dataset}</p><small>实验 ID · {run.id}</small>
+            <p>{resourceLabel} · {run.prompt} · v{run.versions[0]} / v{run.versions[1]} · {run.dataset}</p><small>实验 ID · {run.id}</small>
             {#if run.arms.length}
               <table><thead><tr><th>实验组</th><th>版本</th><th>命中 / 总数</th><th>会话</th></tr></thead>
                 <tbody>{#each run.arms as arm}<tr><td>{arm.arm}</td><td>v{arm.version}</td><td>{#if arm.hits !== undefined && arm.total !== undefined}{arm.hits} / {arm.total}{arm.total ? ' · ' + (100 * arm.hits / arm.total).toFixed(1) + '%' : ''}{:else}待评分{/if}</td>
@@ -242,7 +314,7 @@
                 {#each [["模型",run.snapshot.model],["Skill SHA-256",run.snapshot.skill_sha256],["工具 SHA-256",run.snapshot.tool_sha256],["Dataset SHA-256",run.snapshot.dataset_sha256],["数据集版本时间",run.snapshot.dataset_as_of],["评分方式",run.snapshot.scorer],["评分 SHA-256",run.snapshot.score_sha256]] as [label, value]}
                   {#if value}<dt>{label}</dt><dd>{value}</dd>{/if}
                 {/each}
-                {#each run.snapshot.prompt_sha256 ?? [] as hash, i}<dt>Prompt v{run.versions[i]} SHA-256</dt><dd>{hash}</dd>{/each}
+                {#each run.snapshot.prompt_sha256 ?? [] as hash, i}<dt>{resourceLabel} v{run.versions[i]} SHA-256</dt><dd>{hash}</dd>{/each}
               </dl></details>
             {/if}
             {#if run.error}<p role="alert">{run.error}</p>{/if}

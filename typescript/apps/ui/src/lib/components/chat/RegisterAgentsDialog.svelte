@@ -1,7 +1,6 @@
 <script lang="ts">
   import { FileUp, FolderUp, Plus, Trash2, X } from "@lucide/svelte";
   import { evaluationSupport } from "./evaluationSupport";
-  import { evaluationRequest } from "./evaluationDataset";
   import EvaluationDialog from "./EvaluationDialog.svelte";
   import Chip from "$lib/components/primitives/Chip.svelte";
   import IconButton from "$lib/components/primitives/IconButton.svelte";
@@ -34,8 +33,12 @@
   let failure = $state<string | null>(null);
   let registering = $state(false);
   let evaluating = $state<string | null>(null);
-  const loadProject = () => evaluationRequest<{ name: string; url: string }>("project");
-  let project = $derived($evaluationSupport ? loadProject() : null);
+  let upload = $state<File | null>(null);
+  function chooseDataset(event: Event) {
+    const input = event.currentTarget as HTMLInputElement;
+    if (input.files?.[0]) upload = input.files[0];
+    input.value = "";
+  }
 
   const FIELDS: { field: Exclude<RowField, "description" | "schema">; label: string; placeholder: string }[] = [
     { field: "key", label: "Key", placeholder: "my-agent" },
@@ -60,6 +63,7 @@
   }
 
   function addRow(): void {
+    upload = null;
     rows = [...rows, emptyRow()];
     problems = [...problems, {}];
   }
@@ -98,6 +102,7 @@
       if ("error" in imported) {
         importError = imported.error;
       } else {
+        upload = null;
         rows = imported.rows;
         problems = imported.problems;
       }
@@ -130,7 +135,7 @@
     registering = true;
     try {
       await actions.register(checked.registrations);
-      if (configure) evaluating = checked.registrations[0].key;
+      if (configure || upload) evaluating = checked.registrations[0].key;
       else dialogElement?.close();
     } catch (error) {
       failure = error instanceof Error ? error.message : "Could not register these agents.";
@@ -183,27 +188,23 @@
     </div>
 
     <div class="rows">
-      {#if project}
-        <section aria-label="Langfuse 项目管理" class="project">
-          <h3>Langfuse 项目管理</h3>
-          {#await project}
-            <p>正在查询评测服务连接的项目…</p>
-          {:then current}
-            <p>共用项目 <a href={current.url} target="_blank" rel="noopener noreferrer">{current.name}</a></p>
-            <p>注册后可为每个 Agent 单独绑定 Skill、Prompt 和 Dataset。</p>
-            <div class="project-links">
-              <a href={current.url + "/prompts"} target="_blank" rel="noopener noreferrer">管理 Prompts</a>
-              <a href={current.url + "/datasets"} target="_blank" rel="noopener noreferrer">管理 Datasets</a>
-            </div>
-            <details>
-              <summary>能为每个 Agent 自动创建独立项目吗？</summary>
-              <p>Langfuse Cloud 的建项目 API 需要 Enterprise 套餐和组织级密钥。当前注册流程使用上方的共用项目。</p>
-              <a href="https://langfuse.com/docs/administration/scim-and-org-api" target="_blank" rel="noopener noreferrer">查看 Langfuse 组织 API 权限</a>
-            </details>
-          {:catch}
-            <p role="status">无法读取项目，请检查服务端的 Langfuse 地址和项目密钥。</p>
-            <Chip fill="quiet" size="sm" onclick={() => { project = loadProject(); }}>重新连接</Chip>
-          {/await}
+      {#if $evaluationSupport}
+        <section aria-label="Skill 与评测数据" class="resources">
+          <h3>Skill 与评测数据</h3>
+          {#if rows.length === 1}
+            <label class="import"><FileUp size={13} aria-hidden="true" />上传数据集 Excel
+              <input type="file" accept=".xlsx" disabled={registering} onchange={chooseDataset} />
+            </label>
+            {#if upload}
+              <div class="resource-files" role="status">
+                <span>{upload.name}</span>
+                <Chip size="sm" fill="quiet" disabled={registering} onclick={() => { upload = null; }}>移除文件</Chip>
+              </div>
+            {/if}
+            <p>注册后可选择托管 Skill 的版本，预览工作表并绑定数据集。</p>
+          {:else}
+            <p>批量注册后，可在各 Agent 的「配置评估」中选择 Skill 并导入数据集。</p>
+          {/if}
         </section>
       {/if}
       {#each rows as row, index (index)}
@@ -276,14 +277,14 @@
       {#if failure}<p class="form-error" role="alert">{failure}</p>{/if}
       <div class="actions">
         <Chip fill="quiet" disabled={registering} onclick={() => dialogElement?.close()}>Cancel</Chip>
-        {#if $evaluationSupport && rows.length === 1}<Chip fill="quiet" disabled={registering} onclick={() => register(true)}>注册并配置评估</Chip>{/if}
+        {#if $evaluationSupport && rows.length === 1 && !upload}<Chip fill="quiet" disabled={registering} onclick={() => register(true)}>注册并配置评估</Chip>{/if}
         <Chip type="submit" fill="solid" tone="accent" disabled={registering}>
-          {registering ? "Registering…" : rows.length === 1 ? "Register agent" : `Register ${rows.length} agents`}
+          {registering ? "Registering…" : upload ? "注册并预览文件" : rows.length === 1 ? "Register agent" : `Register ${rows.length} agents`}
         </Chip>
       </div>
     </footer>
   </form>
-  {#if evaluating}<EvaluationDialog agent={evaluating} onClose={() => dialogElement?.close()} />{/if}
+  {#if evaluating}<EvaluationDialog agent={evaluating} initialFile={upload ?? undefined} onClose={() => dialogElement?.close()} />{/if}
 </dialog>
 
 <style>
@@ -395,7 +396,7 @@
     background: var(--surface-2);
   }
 
-  .project {
+  .resources {
     display: grid;
     justify-items: start;
     gap: var(--gap-xs);
@@ -405,8 +406,8 @@
     font-size: var(--font-sm);
   }
 
-  .project h3 { margin: 0; font-size: inherit; }
-  .project-links { display: flex; flex-wrap: wrap; gap: var(--gap-md); }
+  .resources h3 { margin: 0; font-size: inherit; }
+  .resource-files { display: flex; flex-wrap: wrap; gap: var(--gap-md); }
 
   .agent-row legend {
     padding-inline: var(--gap-xs);

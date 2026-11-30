@@ -135,7 +135,6 @@ js_library(
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = [
         ":EvaluationDialog",
-        ":evaluationDataset",
         ":evaluationSupport",
         "//typescript/apps/ui:node_modules/@lucide/svelte",
         "//typescript/apps/ui/src/lib/components/primitives:Chip",
@@ -284,6 +283,7 @@ js_library(
     srcs = ["EvaluationDatasetEditor.svelte"],
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = [
+        ":ResourceTableUpload",
         ":evaluationDataset",
         "//typescript/apps/ui/src/lib/components/primitives:Chip",
         "//typescript/apps/ui/src/lib/components/primitives:Select",
@@ -310,4 +310,44 @@ js_library(
     srcs = ["evaluationSupport.ts"],
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = ["//typescript/apps/ui:node_modules/svelte"],
+)
+
+js_library(
+    name = "ResourceTableUpload",
+    srcs = ["ResourceTableUpload.svelte"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+    deps = [
+        ":evaluationDataset",
+        ":resourceWorkbook",
+        "//typescript/apps/ui:node_modules/svelte",
+        "//typescript/apps/ui/src/lib/components/primitives:Chip",
+        "//typescript/apps/ui/src/lib/components/primitives:Select",
+    ],
+)
+
+js_library(
+    name = "resourceWorkbook",
+    srcs = ["resourceWorkbook.ts"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+    deps = [
+        ":evaluationDataset",
+        ":resourceArchive",
+    ],
+)
+
+vitest_test(
+    name = "resourceWorkbook_test",
+    src = "resourceWorkbook.test.mjs",
+    deps = [
+        ":evaluationDataset",
+        ":resourceArchive",
+        ":resourceWorkbook",
+        "//typescript/apps/ui:node_modules/fflate",
+    ],
+)
+
+js_library(
+    name = "resourceArchive",
+    srcs = ["resourceArchive.ts"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
 )

@@ -12,6 +12,54 @@ import skill_eval_runs as runs
 
 
 class EvalTests(unittest.TestCase):
+    def test_managed_instructions_pin_root_and_reject_missing_file_support(self):
+        text = "# 回复规则"
+        root = {"path": "SKILL.md", "sha256Hash": runs.digest(text), "content": text}
+        skill = {"text": text, "files": [root]}
+        binding = {"prompt": "reply", "instruction_source": "skill"}
+        with patch.object(runs, "load_managed_skill", return_value=skill) as load:
+            pin = runs.pin_instructions(None, binding, 3)
+            load.assert_called_once_with(None, "reply", 3)
+            self.assertEqual((pin["sha256"], pin["text"], pin["version"]), (root["sha256Hash"], text, 3))
+            self.assertEqual(pin["files"], [{"path": "SKILL.md", "sha256Hash": root["sha256Hash"]}])
+            skill["files"].append({"path": "resources/rules.md"})
+            with self.assertRaisesRegex(ValueError, "附属文件"):
+                runs.pin_instructions(None, binding, 3)
+
+    def test_selected_binding_checks_source_even_when_names_match(self):
+        req = runs.RunRequest(
+            agent="a", skill="s", dataset="d", versions=[1, 2], prompt="shared", instruction_source="skill"
+        )
+        with self.assertRaises(runs.HTTPException) as exc:
+            runs.check_selected_binding(req, {"prompt": "shared"})
+        self.assertEqual(exc.exception.status_code, 409)
+        runs.check_selected_binding(req, {"prompt": "shared", "instruction_source": "skill"})
+
+    def test_trace_details_are_local_to_the_experiment(self):
+        run_id = uuid.uuid4()
+        arm = {"session": "eval-A", "items": {"item": ["trace1", "score", 1]}}
+        obs = {
+            "traceId": "trace1",
+            "name": "tag.model",
+            "model": "test-model",
+            "startTime": "2026-11-30",
+            "promptName": "rules",
+            "promptVersion": 2,
+        }
+        with (
+            patch.object(pages, "local_evidence", return_value=("a", "s", "d", "m", [arm])),
+            patch.object(pages, "cloud"),
+            patch.object(pages, "fetch", return_value={"data": [obs]}) as lookup,
+        ):
+            with self.assertRaises(pages.HTTPException):
+                pages.trace_page(run_id, "unrelated")
+            lookup.assert_not_called()
+            body = pages.trace_page(run_id, "trace1").body.decode()
+            self.assertIn("rules v2", body)
+            self.assertIn("test-model", body)
+            self.assertNotIn("langfuse", body.lower())
+            self.assertNotIn('href="https:', body)
+
     def test_session_guide_includes_registered_handler_and_selected_session(self):
         registration = {
             "schema": {"handlers": {"classify": {"description": "保存分类"}}, "init_data": {"type": "object"}}
@@ -26,7 +74,9 @@ class EvalTests(unittest.TestCase):
             patch.object(pages, "list_bindings", return_value={"bindings": []}),
         ):
             body = pages.guide(session="session-11").body.decode()
-        self.assertEqual([call.args[0] for call in api.call_args_list], ["/agents", "/agents/agent/registration"])
+        self.assertEqual(
+            [call.args[0] for call in api.call_args_list], ["/agents", "/agents/agent/registration"]
+        )
         for field in (
             "classify",
             "Classify",
@@ -34,6 +84,8 @@ class EvalTests(unittest.TestCase):
             "session-11",
             "/api/messages",
             "/api/attach",
+            "/api/evaluations/managed-skills",
+            "instruction_source",
             "/resume",
             "/docs",
         ):

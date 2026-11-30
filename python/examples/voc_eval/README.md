@@ -53,10 +53,11 @@ export PYTHONPATH="$PWD/python:$PWD/scripts:${PYTHONPATH:-}"
 python scripts/evaluation_server.py
 ```
 
-1. 在「新建会话 → Add agents」顶部的「Langfuse 项目管理」确认目标项目，可从这里打开项目的 Prompts 和 Datasets。新 Agent 复用服务端密钥对应的项目。单个 Agent 选择「注册并配置评估」，已注册或批量注册的 Agent 可在详情中打开「配置评估」。
-2. 新建 Dataset，上传或粘贴 CSV、JSON，将两列映射为输入和预期答案，检查预览后保存。上传时默认使用 `Agent Key/文件名`，可修改。相同数据集中的相同输入再次导入可更新本机参考答案。Langfuse 保存随机样本引用，原文和答案留在本机。直接选择已有云端 Dataset 时，本机需要能够解析其样本引用。
-3. 选择 Skill、Langfuse 文本 Prompt 和评分方式，指定两个版本后启动实验。每臂使用独立 Session，通过同一业务消息接口运行相同的样本快照。`label_exact` 比较完整标签集合，预期标签可用中文分号分隔。`policy_reply` 检查回复非空且成功查询的售后主题集合与参考主题相符。`text_exact` 对去除首尾空白的回复做全文匹配。
-4. 在 Agent 下点击「查看评分与 Trace」。汇总表使用上次已核对的结果。详情按实验、样本和评分名称回读 Langfuse，显示命中数、已读条数、Session、Dataset Run、Trace 和 Score ID。云服务不可用时，页面标明本机快照及上次核对时间。
+1. 在「新建会话 → Add agents」的「Skill 与评测数据」区选择数据集 Excel，填写注册信息并点「注册并预览文件」。已有 Agent 可在「配置评估」中导入数据集。
+2. 在 Langfuse Skills 中维护 `SKILL.md` 并发布版本。在业务控制台选择「托管 Skill」，把已发布的 Skill 关联到本地 Agent 的执行适配器，按数字版本发起 A/B。此执行器将根 `SKILL.md` 注入现有工作流，工具由本地 Worker 提供；含附属文件的版本需要额外的文件加载适配器。老实验仍可使用原有 Prompt 绑定。
+3. 数据集工作表首行放列名，例如「评价」「人工标签」。大工作簿可指定表头行和首条数据行，每次最多预览 500 行。在预览中将两列分别映射为输入和期望输出，再保存样本。支持 Excel `.xlsx`、CSV 和 JSON。工作簿在浏览器内解析，所选样本和人工答案存于本机，远端 Dataset 只存匿名样本引用。重复导入相同数据集的同一输入会更新本机参考答案。
+4. 选择本地执行适配器、指令来源、数据集和评分方式，指定两个版本后启动实验。每臂使用独立 Session 运行相同的样本快照。`label_exact` 比较完整标签集合，多个预期标签用中文分号分隔。`policy_reply` 检查回复非空且成功查询的售后主题集合与参考主题相符。`text_exact` 对去除首尾空白的回复做全文匹配。
+5. 点击「查看评分与 Trace」在控制台核对逐项得分，打开调用明细可查看实际模型、提示词版本及起止时间。
 
 Agent 详情和 Session 顶栏提供与当前工作流、会话对应的 HTTP 文档，可复制创建会话、提交消息、按消息 ID 读取 SSE、启动及恢复评测的请求。[评价回复 Agent 接入文档](http://127.0.0.1:8000/evaluation-guide?agent=review-reply-v1) · [OpenAPI](http://127.0.0.1:8000/docs)
 

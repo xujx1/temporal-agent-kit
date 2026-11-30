@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, PositiveInt
 
 from personal_hub_e2e import API, api
-from skill_eval_bindings import get_binding, load_cases
+from skill_eval_bindings import get_binding, load_cases, load_managed_skill
 from voc_experiment_export import span
 from voc_langfuse import cloud, digest, fetch, post, read, save, uid
 
@@ -63,6 +63,8 @@ class RunRequest(BaseModel):
     skill: str = Field(min_length=1)
     dataset: str = Field(min_length=1)
     versions: list[PositiveInt] = Field(min_length=2, max_length=2)
+    prompt: str | None = None
+    instruction_source: str | None = None
     request_id: uuid.UUID | None = None
 
 
@@ -121,6 +123,24 @@ def fingerprints(registration, skill):
     raise ValueError("该 Agent 尚未声明可执行的版本锁定适配器，请查看接入文档。")
 
 
+def pin_instructions(client, binding, version):
+    name = binding["prompt"]
+    if binding.get("instruction_source") == "skill":
+        skill = load_managed_skill(client, name, version)
+        if [f["path"] for f in skill["files"]] != ["SKILL.md"]:
+            raise ValueError("当前执行器加载根 SKILL.md。此版本包含附属文件，需要支持这些文件的执行器。")
+        return {
+            "version": version,
+            "text": skill["text"],
+            "sha256": digest(skill["text"]),
+            "files": [{"path": f["path"], "sha256Hash": f["sha256Hash"]} for f in skill["files"]],
+        }
+    p = fetch(client, "v2/prompts/" + quote(name, safe=""), version=version)
+    if p["type"] != "text" or p["version"] != version:
+        raise ValueError("本版本支持文本 Prompt，请检查版本号")
+    return {"version": version, "text": p["prompt"], "sha256": digest(p["prompt"])}
+
+
 def prepare(folder, request, binding):
     registration = api("/agents/" + quote(request.agent, safe="") + "/registration")
     pins = fingerprints(registration, request.skill)
@@ -165,10 +185,7 @@ def prepare(folder, request, binding):
         if len(items) != len(local) or {i["ref"] for i in items} != set(lookup):
             raise ValueError("样本数量或引用已变化，无法锁版")
         for version in request.versions:
-            p = fetch(client, "v2/prompts/" + quote(binding["prompt"], safe=""), version=version)
-            if p["type"] != "text" or p["version"] != version:
-                raise ValueError("本版本支持文本 Prompt，请检查版本号")
-            prompts.append({"version": version, "text": p["prompt"], "sha256": digest(p["prompt"])})
+            prompts.append(pin_instructions(client, binding, version))
     arms = [
         {
             "arm": arm,
@@ -264,8 +281,31 @@ def one_message(folder, manifest, arm, item):
     raise ValueError("会话流结束前未收到该消息的完成事件")
 
 
+def observation_instruction(observation, managed):
+    if managed:
+        metadata = observation.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            return None, None
+        return metadata.get("managed_skill"), metadata.get("managed_skill_version")
+    return observation.get("promptName"), observation.get("promptVersion")
+
+
 def export_arm(folder, m, arm, results):
     spans, score_rows, expected, generation_ids = [], [], {}, {}
+    managed = m.get("instruction_source") == "skill"
+    name, version = m["prompt"], arm["version"]
+    instruction_attrs = (
+        {
+            "langfuse.observation.skills_available": json.dumps([{"name": name, "version": version}]),
+            "langfuse.observation.metadata.managed_skill": name,
+            "langfuse.observation.metadata.managed_skill_version": str(version),
+        }
+        if managed
+        else {
+            "langfuse.observation.prompt.name": name,
+            "langfuse.observation.prompt.version": version,
+        }
+    )
     for item, r in zip(m["items"], results, strict=True):
         trace = r["trace"]
         root = digest(trace + "-item")[:16]
@@ -278,8 +318,11 @@ def export_arm(folder, m, arm, results):
             "langfuse.experiment.item.root_observation_id": root,
             "langfuse.experiment.metadata.skill": m["skill"],
             "langfuse.experiment.metadata.agent": m["agent"],
-            "langfuse.experiment.metadata.prompt_version": str(arm["version"]),
+            "langfuse.experiment.metadata.instruction_source": "skill" if managed else "prompt",
+            "langfuse.experiment.metadata.instruction_version": str(version),
         }
+        if not managed:
+            attrs["langfuse.experiment.metadata.prompt_version"] = str(version)
         if item["version"]:
             attrs["langfuse.experiment.item.version"] = item["version"]
         spans.append(span(m["skill"] + ".item", trace, root, attrs, r["start"], r["end"]))
@@ -314,8 +357,7 @@ def export_arm(folder, m, arm, results):
                 **attrs,
                 "langfuse.observation.type": "generation",
                 "langfuse.observation.model.name": record["model"],
-                "langfuse.observation.prompt.name": m["prompt"],
-                "langfuse.observation.prompt.version": arm["version"],
+                **instruction_attrs,
             }
             for source, target in (("prompt_tokens", "input"), ("completion_tokens", "output")):
                 if source in record.get("usage", {}):
@@ -355,7 +397,7 @@ def export_arm(folder, m, arm, results):
             headers={"x-langfuse-ingestion-version": "4"},
         )
         if int(receipt.get("partialSuccess", {}).get("rejectedSpans", 0)):
-            raise ValueError("Langfuse 拒绝了部分 Trace")
+            raise ValueError("部分调用记录未能同步")
         for score in score_rows:
             post(client, "scores", score)
         deadline = time.monotonic() + 120
@@ -364,13 +406,16 @@ def export_arm(folder, m, arm, results):
             if actual == expected:
                 for trace, ids in generation_ids.items():
                     observed = fetch(
-                        client, "v2/observations", traceId=trace, type="GENERATION", fields="core,prompt,io"
+                        client,
+                        "v2/observations",
+                        traceId=trace,
+                        type="GENERATION",
+                        fields="core,prompt,metadata,io",
                     )["data"]
                     correct = {
                         o["id"]
                         for o in observed
-                        if o.get("promptName") == m["prompt"]
-                        and o.get("promptVersion") == arm["version"]
+                        if observation_instruction(o, managed) in ((name, version), (name, str(version)))
                         and not o.get("input")
                         and not o.get("output")
                     }
@@ -383,6 +428,8 @@ def export_arm(folder, m, arm, results):
             time.sleep(2)
     return {
         **arm,
+        "instruction_source": "skill" if managed else "prompt",
+        "instruction_name": name,
         "hits": int(sum(row[2] for row in actual.values())),
         "total": len(actual),
         "generations": sum(map(len, generation_ids.values())),
@@ -450,6 +497,7 @@ def execute(folder):
                 )
             }
             snapshot["prompt_sha256"] = [p["sha256"] for p in m["prompts"]]
+            snapshot["instruction_source"] = m.get("instruction_source", "prompt")
             state.update(
                 snapshot=snapshot, arms=m["arms"].copy(), dataset_id=m["dataset_id"], prompt=m["prompt"]
             )
@@ -520,14 +568,17 @@ def start(request: RunRequest):
             state = run_state(folder)
             if any(state[k] != getattr(request, k) for k in ("agent", "skill", "dataset", "versions")):
                 raise HTTPException(409, "request_id 与已有请求冲突")
+            check_selected_binding(request, state)
             return state
         binding = get_binding(request.agent, request.skill, request.dataset)
+        check_selected_binding(request, binding)
         folder.mkdir(mode=0o700)
         state = {
             **request.model_dump(exclude={"request_id"}),
             "id": str(ident),
             "status": "queued",
             "prompt": binding["prompt"],
+            "instruction_source": binding.get("instruction_source", "prompt"),
             "binding": binding,
             "arms": [],
             "created_at": datetime.now(timezone.utc).isoformat(),
@@ -535,6 +586,14 @@ def start(request: RunRequest):
         save(folder / "status.json", state)
         schedule(folder)
         return state
+
+
+def check_selected_binding(request, binding):
+    if (request.prompt is not None and request.prompt != binding["prompt"]) or (
+        request.instruction_source is not None
+        and request.instruction_source != binding.get("instruction_source", "prompt")
+    ):
+        raise HTTPException(409, "此 Agent 的指令绑定已更新，请刷新后重新选择版本")
 
 
 @router.get("/runs")
