@@ -3,8 +3,8 @@
   import Select from "$lib/components/primitives/Select.svelte";
   import { datasetItems, evaluationError, evaluationRequest, importTable, type ImportTable } from "./evaluationDataset";
 
-  interface Props { onCreated: (name: string, count: number) => void; onCancel: () => void; }
-  let { onCreated, onCancel }: Props = $props();
+  interface Props { agent: string; onCreated: (name: string, count: number) => void; onCancel: () => void; }
+  let { agent, onCreated, onCancel }: Props = $props();
   const uid = $props.id();
   let name = $state("");
   let source = $state("");
@@ -42,7 +42,7 @@
     try {
       const text = await file.text();
       parse(text);
-      if (!name) name = file.name.replace(/\.(csv|json)$/i, "");
+      if (!name) name = agent + "/" + file.name.replace(/\.(csv|json)$/i, "");
     } catch (reason) {
       error = evaluationError(reason);
     } finally {
@@ -77,7 +77,7 @@
 
 <section class="editor" aria-labelledby={uid}>
   <h4 id={uid}>新建数据集</h4>
-  <label>数据集名称<input class="form-control" bind:value={name} disabled={busy} placeholder="例如：售后问答回归" /></label>
+  <label>数据集名称<input class="form-control" bind:value={name} disabled={busy} placeholder={agent + "/售后问答回归"} /></label>
   <label>上传 JSON 或 CSV 文件<input type="file" accept=".json,.csv,application/json,text/csv" disabled={busy} onchange={loadFile} /></label>
   <label>样本数据<textarea class="form-control" rows="4" disabled={busy} value={source} oninput={(event) => parse(event.currentTarget.value)} placeholder={'input,expected\n包裹何时送达,查询物流'}></textarea></label>
   {#if parseError}<p role="alert">{parseError}</p>{/if}

@@ -75,13 +75,7 @@
       ]);
       catalog = available;
       bindings = response.bindings;
-      if (!loaded) {
-        if (bindings.length) selectBinding(bindings[0]);
-        else {
-          prompt = available.prompts[0] ?? "";
-          dataset = available.datasets[0] ?? "";
-        }
-      }
+      if (!loaded && bindings.length) selectBinding(bindings[0]);
       loaded = true;
     } catch (reason) {
       if (!requestSignal.signal.aborted) error = evaluationError(reason);
@@ -181,7 +175,7 @@
       {#if loading}<p role="status">正在读取评估配置…</p>{/if}
       {#if loaded}
         {#if bindings.length}
-          <section><h3>已保存的绑定</h3><div class="bindings">
+          <section><h3>此 Agent 已绑定的资源</h3><div class="bindings">
             {#each bindings as binding}
               <Chip fill="quiet" active={saved === binding} onclick={() => selectBinding(binding)}>{binding.skill} · {binding.prompt} · {binding.dataset} · {scorers.find(s => s.value === binding.scorer)?.label ?? binding.scorer}</Chip>
             {/each}
@@ -212,7 +206,7 @@
             </table>
             {:catch reason}<p role="alert">{evaluationError(reason)}</p>{/await}
           {/if}
-          {#if creating}<EvaluationDatasetEditor onCreated={datasetCreated} onCancel={() => (creating = false)} />{/if}
+          {#if creating}<EvaluationDatasetEditor {agent} onCreated={datasetCreated} onCancel={() => (creating = false)} />{/if}
           <div><Chip fill="solid" tone="accent" disabled={busy || !skill.trim() || !prompt || !dataset || !!saved} onclick={saveBinding}>保存绑定</Chip></div>
           {#if notice}<p role="status">{notice}</p>{/if}
         </section>

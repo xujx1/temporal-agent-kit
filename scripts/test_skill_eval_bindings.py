@@ -82,6 +82,19 @@ def dataset(name="folder/cases", inp="PRIVATE input", expected="PRIVATE expected
     return {"name": name, "items": [{"input": inp, "expected": expected}]}
 
 
+def test_registration_resolves_only_the_connected_project(api):
+    client, _ = api
+    with patch.object(studio, "request", return_value={"data": [
+        {"id": "project-1", "name": "temporal", "organization": {"id": "private"}}
+    ]}) as lookup:
+        assert client.get("project").json() == {
+            "id": "project-1", "name": "temporal", "url": "https://langfuse.invalid/project/project-1",
+        }
+        assert lookup.call_args.args[1:] == ("GET", "projects")
+        lookup.return_value = {"data": []}
+        assert client.get("project").status_code == 409
+
+
 def test_import_merge_and_private_readback(api):
     client, project = api
     rows = dataset()

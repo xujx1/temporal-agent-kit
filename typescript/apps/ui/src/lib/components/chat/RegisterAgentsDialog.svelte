@@ -1,6 +1,7 @@
 <script lang="ts">
   import { FileUp, FolderUp, Plus, Trash2, X } from "@lucide/svelte";
   import { evaluationSupport } from "./evaluationSupport";
+  import { evaluationRequest } from "./evaluationDataset";
   import EvaluationDialog from "./EvaluationDialog.svelte";
   import Chip from "$lib/components/primitives/Chip.svelte";
   import IconButton from "$lib/components/primitives/IconButton.svelte";
@@ -33,6 +34,8 @@
   let failure = $state<string | null>(null);
   let registering = $state(false);
   let evaluating = $state<string | null>(null);
+  const loadProject = () => evaluationRequest<{ name: string; url: string }>("project");
+  let project = $derived($evaluationSupport ? loadProject() : null);
 
   const FIELDS: { field: Exclude<RowField, "description" | "schema">; label: string; placeholder: string }[] = [
     { field: "key", label: "Key", placeholder: "my-agent" },
@@ -180,6 +183,29 @@
     </div>
 
     <div class="rows">
+      {#if project}
+        <section aria-label="Langfuse 项目管理" class="project">
+          <h3>Langfuse 项目管理</h3>
+          {#await project}
+            <p>正在查询评测服务连接的项目…</p>
+          {:then current}
+            <p>共用项目 <a href={current.url} target="_blank" rel="noopener noreferrer">{current.name}</a></p>
+            <p>注册后可为每个 Agent 单独绑定 Skill、Prompt 和 Dataset。</p>
+            <div class="project-links">
+              <a href={current.url + "/prompts"} target="_blank" rel="noopener noreferrer">管理 Prompts</a>
+              <a href={current.url + "/datasets"} target="_blank" rel="noopener noreferrer">管理 Datasets</a>
+            </div>
+            <details>
+              <summary>能为每个 Agent 自动创建独立项目吗？</summary>
+              <p>Langfuse Cloud 的建项目 API 需要 Enterprise 套餐和组织级密钥。当前注册流程使用上方的共用项目。</p>
+              <a href="https://langfuse.com/docs/administration/scim-and-org-api" target="_blank" rel="noopener noreferrer">查看 Langfuse 组织 API 权限</a>
+            </details>
+          {:catch}
+            <p role="status">无法读取项目，请检查服务端的 Langfuse 地址和项目密钥。</p>
+            <Chip fill="quiet" size="sm" onclick={() => { project = loadProject(); }}>重新连接</Chip>
+          {/await}
+        </section>
+      {/if}
       {#each rows as row, index (index)}
         <fieldset class="agent-row" disabled={registering}>
           <legend class="kicker">Agent {index + 1}</legend>
@@ -247,7 +273,6 @@
     </div>
 
     <footer class="register-actions">
-      {#if $evaluationSupport}<p class="import-hint">注册后可在 Agent 详情的「配置评估」中绑定 Skill、Prompt、Dataset 和评分方式。</p>{/if}
       {#if failure}<p class="form-error" role="alert">{failure}</p>{/if}
       <div class="actions">
         <Chip fill="quiet" disabled={registering} onclick={() => dialogElement?.close()}>Cancel</Chip>
@@ -369,6 +394,19 @@
     border: 1px solid var(--border);
     background: var(--surface-2);
   }
+
+  .project {
+    display: grid;
+    justify-items: start;
+    gap: var(--gap-xs);
+    padding: var(--pane-inset);
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    font-size: var(--font-sm);
+  }
+
+  .project h3 { margin: 0; font-size: inherit; }
+  .project-links { display: flex; flex-wrap: wrap; gap: var(--gap-md); }
 
   .agent-row legend {
     padding-inline: var(--gap-xs);

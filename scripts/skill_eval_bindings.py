@@ -113,6 +113,18 @@ def hosted_dataset(client, name):
     return request(client, "GET", "v2/datasets/" + quote(name, safe=""), optional=True)
 
 
+@router.get("/project")
+def current_project():
+    """Resolve the project used by this studio's evaluation credentials."""
+    with cloud() as client:
+        projects = request(client, "GET", "projects")["data"]
+        if len(projects) != 1:
+            raise HTTPException(409, "请为评测服务配置单个 Langfuse 项目的密钥。")
+        project = projects[0]
+        url = str(client.base_url.join("/project/" + quote(project["id"], safe="")))
+        return {"id": project["id"], "name": project["name"], "url": url}
+
+
 @router.get("/catalog")
 def catalog():
     with cloud() as client:

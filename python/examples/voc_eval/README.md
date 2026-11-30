@@ -53,8 +53,8 @@ export PYTHONPATH="$PWD/python:$PWD/scripts:${PYTHONPATH:-}"
 python scripts/evaluation_server.py
 ```
 
-1. 在「新建会话」中注册 Agent，选择「注册并配置评估」。对已注册的 Agent，在详情中打开「配置评估」。
-2. 新建 Dataset，上传或粘贴 CSV、JSON，将两列映射为输入和预期答案，检查预览后保存。相同输入再次导入可更新本机参考答案。Langfuse 保存随机样本引用，原文和答案留在本机。直接选择已有云端 Dataset 时，本机需要能够解析其样本引用。
+1. 在「新建会话 → Add agents」顶部的「Langfuse 项目管理」确认目标项目，可从这里打开项目的 Prompts 和 Datasets。新 Agent 复用服务端密钥对应的项目。单个 Agent 选择「注册并配置评估」，已注册或批量注册的 Agent 可在详情中打开「配置评估」。
+2. 新建 Dataset，上传或粘贴 CSV、JSON，将两列映射为输入和预期答案，检查预览后保存。上传时默认使用 `Agent Key/文件名`，可修改。相同数据集中的相同输入再次导入可更新本机参考答案。Langfuse 保存随机样本引用，原文和答案留在本机。直接选择已有云端 Dataset 时，本机需要能够解析其样本引用。
 3. 选择 Skill、Langfuse 文本 Prompt 和评分方式，指定两个版本后启动实验。每臂使用独立 Session，通过同一业务消息接口运行相同的样本快照。`label_exact` 比较完整标签集合，预期标签可用中文分号分隔。`policy_reply` 检查回复非空且成功查询的售后主题集合与参考主题相符。`text_exact` 对去除首尾空白的回复做全文匹配。
 4. 在 Agent 下点击「查看评分与 Trace」。汇总表使用上次已核对的结果。详情按实验、样本和评分名称回读 Langfuse，显示命中数、已读条数、Session、Dataset Run、Trace 和 Score ID。云服务不可用时，页面标明本机快照及上次核对时间。
 

@@ -135,6 +135,7 @@ js_library(
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = [
         ":EvaluationDialog",
+        ":evaluationDataset",
         ":evaluationSupport",
         "//typescript/apps/ui:node_modules/@lucide/svelte",
         "//typescript/apps/ui/src/lib/components/primitives:Chip",
