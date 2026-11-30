@@ -7,6 +7,7 @@
   import { MediaQuery } from "svelte/reactivity";
   import type { AgentDescriptor, JsonRecord, Session } from "$lib/api/types";
   import type { AgentRegistryActions } from "$lib/state/agentRegistration";
+  import { evaluationSupport } from "./evaluationSupport";
   import EndSessionDialog, { type EndTarget } from "$lib/components/chat/EndSessionDialog.svelte";
   import StartSessionDialog from "$lib/components/chat/StartSessionDialog.svelte";
   import Chip from "$lib/components/primitives/Chip.svelte";
@@ -674,6 +675,7 @@
     {@render identity()}
     {#if sessionId}
       {@const temporalHref = temporalWorkflowUrl(sessionId, globalThis.location?.search, activeSession?.temporal_workflows_url)}
+      <a class="head-button session-docs" href={$evaluationSupport ? '/evaluation-guide?session=' + encodeURIComponent(sessionId) : '/docs'} target="_blank" rel="noopener noreferrer">HTTP 文档</a>
       <a
         class="head-button session-temporal"
         href={temporalHref}
@@ -955,6 +957,13 @@
 {/if}
 
 <style>
+  .session-docs {
+    width: auto;
+    padding-inline: var(--gap-xs);
+    font-size: var(--font-xs);
+    white-space: nowrap;
+  }
+
   .session-controls {
     flex: 0 1 auto;
     min-width: 0;

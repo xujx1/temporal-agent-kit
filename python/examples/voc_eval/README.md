@@ -43,3 +43,21 @@ export VOC_EVAL_SOURCE="$HOME/.personal-agent-hub/voc-live-20261130-220534"
 实验文件在 `PERSONAL_HUB_DATA/voc-product-evaluation/<实验 UUID>`，其中 `PERSONAL_HUB_DATA` 默认是 `~/.personal-agent-hub`。推理已完成而云端导出失败时，发送 `同步 <实验 UUID>` 可从落盘响应重建两组 Run 和 Scores。确定性的记录 ID 使重复同步复用原记录。已发送但结果未知的推理请求保留 intent 供排查，系统不会自动重发。此入口目前手动选版本发起，修改 Langfuse Prompt 后可在同一个 Agent 中输入新的版本号。
 
 若某条推理在连接阶段中断，发送 `恢复 <实验 UUID>`。已落盘的样本直接复用，完整的版本跳过，仅缺失样本回到原执行 Session。对于已经获得发送权而无法确认网关是否收到的请求，保留原始凭据供人工对账。Agent 注册记录的 `schema.x-skills` 可供其他界面读取 Skill、实验、版本、Session、分子和分母。
+
+## 从业务控制台接入另一个 Agent
+
+业务评测服务复用 SDK 的注册、会话、消息和事件接口。注册文件描述工作流和任务队列，部署对应的 Worker 后才能执行任务。在已安装项目依赖、已构建控制台且 Temporal 已启动的环境中，加载与 Worker 相同的 `PERSONAL_HUB_DATA`、模型和 Langfuse 配置。以下命令从仓库根目录启动本机业务控制台。
+
+```sh
+export PYTHONPATH="$PWD/python:$PWD/scripts:${PYTHONPATH:-}"
+python scripts/evaluation_server.py
+```
+
+1. 在「新建会话」中注册 Agent，选择「注册并配置评估」。对已注册的 Agent，在详情中打开「配置评估」。
+2. 新建 Dataset，上传或粘贴 CSV、JSON，将两列映射为输入和预期答案，检查预览后保存。相同输入再次导入可更新本机参考答案。Langfuse 保存随机样本引用，原文和答案留在本机。直接选择已有云端 Dataset 时，本机需要能够解析其样本引用。
+3. 选择 Skill、Langfuse 文本 Prompt 和评分方式，指定两个版本后启动实验。每臂使用独立 Session，通过同一业务消息接口运行相同的样本快照。`label_exact` 比较完整标签集合，预期标签可用中文分号分隔。`policy_reply` 检查回复非空且成功查询的售后主题集合与参考主题相符。`text_exact` 对去除首尾空白的回复做全文匹配。
+4. 在 Agent 下点击「查看评分与 Trace」。汇总表使用上次已核对的结果。详情按实验、样本和评分名称回读 Langfuse，显示命中数、已读条数、Session、Dataset Run、Trace 和 Score ID。云服务不可用时，页面标明本机快照及上次核对时间。
+
+Agent 详情和 Session 顶栏提供与当前工作流、会话对应的 HTTP 文档，可复制创建会话、提交消息、按消息 ID 读取 SSE、启动及恢复评测的请求。[评价回复 Agent 接入文档](http://127.0.0.1:8000/evaluation-guide?agent=review-reply-v1) · [OpenAPI](http://127.0.0.1:8000/docs)
+
+当前版本面向单机，服务与 Worker 共享实验目录。新 Agent 的 Worker 需支持 `ask({text})` 并返回含 `text` 的结果。在注册 schema 的 `x-evaluation-adapters` 中按 Skill 声明 `skill_sha256` 和 `tool_sha256`。执行时从清单读取当前臂的 Prompt 和模型，校验已加载代码与工具的指纹，并在对应实验目录写入 `pin-A.json` 或 `pin-B.json`。可参照 `python/examples/personal_hub/evaluation.py`。基础执行器导出带得分的样本 Trace，模型级 Generation 需要接入对应 Worker 的调用回执。当前已为「评价回复」与「VOC 商品打标评测」接好这条链路。

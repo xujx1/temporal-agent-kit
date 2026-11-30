@@ -181,7 +181,7 @@ describe("StartSessionDialog", () => {
   });
 
   it("wires the grid's and the search's keys, and starts on Enter from either", () => {
-    const handler = source.slice(source.indexOf("function handleKey"), source.indexOf("function close"));
+    const handler = source.slice(source.indexOf("function handleKey"), source.indexOf("function close()"));
     assert.match(handler, /event\.key === "Enter"\) \{\s*event\.preventDefault\(\);\s*void start\(\);/);
     assert.match(handler, /inSearch && \["ArrowLeft", "ArrowRight", "Home", "End"\]\.includes\(event\.key\)/);
     assert.match(handler, /gridMove\(event\.key, selectedIndex, filtered\.length, columns, rtl\)/);
@@ -257,6 +257,8 @@ describe("StartSessionDialog", () => {
     assert.doesNotMatch(without, /Manage/);
 
     const body = html({ agents: fleet(2), registry });
+    assert.doesNotMatch(body, /配置评估/);
+    assert.match(body, /href="\/docs"/);
     assert.match(body, /<button[^>]*class="chip xs solid accent[^"]*head-add[^"]*"[^>]*>[\s\S]*?Add agents\s*<\/button>/);
     assert.match(body, /<button[^>]*class="head-button"[^>]*aria-label="Download agents.toml"/);
     const manage = body.slice(body.indexOf(">Manage<"));

@@ -14,23 +14,21 @@ from pydantic import BaseModel, ConfigDict, Field
 from temporalio import activity
 from temporalio.exceptions import ApplicationError
 
-from examples.personal_hub.observability import observe_generation
-from temporal_agent_kit import agent
+from examples.personal_hub import evaluation
+from examples.personal_hub.observability import observe_generation, trace_id
+from examples.personal_hub.review_policy import PolicyQuery, lookup_policy
 
 
-class PolicyQuery(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    topic: Literal["damaged", "delivery", "general"]
+# Snapshot the code loaded by this worker. A running worker cannot attest to later edits on disk.
+_WORKER_FINGERPRINTS = evaluation.review_fingerprints()
 
 
-@agent.activity_tool_defn(inherently_safe=True)
-async def lookup_policy(topic: str) -> str:
-    """Look up the approved wording for a customer review."""
-    return {
-        "damaged": "请客户通过订单客服提供破损照片和订单号，由客服核实处理。",
-        "delivery": "请客户通过订单客服查询物流进度，避免承诺具体到货时间。",
-        "general": "感谢反馈，如需协助请通过订单客服联系我们。",
-    }[PolicyQuery(topic=topic).topic]
+def _evaluation_pin():
+    session = activity.info().workflow_id if activity.in_activity() else None
+    try:
+        return evaluation.load_review_pin(data_root(), session, _WORKER_FINGERPRINTS)
+    except (KeyError, TypeError, ValueError, IndexError, AttributeError, OSError) as exc:
+        raise ApplicationError(f"Invalid evaluation pin: {exc}", non_retryable=True) from exc
 
 
 class Skill(BaseModel):
@@ -48,10 +46,15 @@ class Skill(BaseModel):
 async def load_review_skill() -> Skill:
     folder = Path(__file__).with_name("review_reply")
     manifest = tomllib.loads((folder / "manifest.toml").read_text(encoding="utf-8"))
+    pin = _evaluation_pin()
+    instructions = (folder / "SKILL.md").read_text(encoding="utf-8")
     model = os.environ.get("OPENAI_MODEL")
-    if not all(os.environ.get(k) for k in ("OPENAI_MODEL", "OPENAI_API_KEY", "OPENAI_BASE_URL")):
+    if pin:
+        instructions = pin.instructions
+        model = pin.receipt["model"]
+    if not model or not all(os.environ.get(k) for k in ("OPENAI_API_KEY", "OPENAI_BASE_URL")):
         raise ApplicationError("Configure OPENAI_MODEL, OPENAI_API_KEY and OPENAI_BASE_URL", non_retryable=True)
-    return Skill(**manifest, instructions=(folder / "SKILL.md").read_text(encoding="utf-8"), model=model)
+    return Skill(**manifest, instructions=instructions, model=model)
 
 
 @activity.defn
@@ -72,11 +75,35 @@ async def model_turn(request: dict) -> dict:
         "tool_choice": request["tool_choice"],
     }
     info = activity.info()
+    pin = _evaluation_pin()
+    experiment = None
+    if pin:
+        if request["model"] != pin.receipt["model"] or request["messages"][0] != {"role": "system", "content": pin.instructions}:
+            raise ApplicationError("Model request differs from the evaluation pin", non_retryable=True)
+        items = [item for item in pin.manifest["items"] if item["input"] == request["messages"][1]["content"]]
+        experiment = {
+            "langfuse.observation.prompt.name": pin.receipt["prompt"],
+            "langfuse.observation.prompt.version": pin.receipt["version"],
+        }
+        if len(items) == 1:
+            item = items[0]
+            root_id = hashlib.sha256((trace_id(request["message_id"]) + "-item").encode()).hexdigest()[:16]
+            experiment.update({
+                "langfuse.experiment.id": pin.arm["experiment"],
+                "langfuse.experiment.name": pin.arm["experiment_name"],
+                "langfuse.experiment.dataset.id": pin.manifest["dataset_id"],
+                "langfuse.experiment.item.id": item["id"],
+                "langfuse.experiment.item.root_observation_id": root_id,
+            })
+            if item.get("version"):
+                experiment["langfuse.experiment.item.version"] = item["version"]
     started = time.time_ns()
     result = {}
     error = None
     try:
-        async with httpx.AsyncClient(timeout=60) as client:
+        # HTTPX retries connection setup only, before any completion request has been sent.
+        transport = httpx.AsyncHTTPTransport(retries=2) if pin else None
+        async with httpx.AsyncClient(timeout=60, transport=transport) as client:
             response = await client.post(
                 base + "/chat/completions",
                 json=payload,
@@ -96,7 +123,19 @@ async def model_turn(request: dict) -> dict:
         error = type(exc).__name__
         raise
     finally:
-        await observe_generation(request, result, started, time.time_ns(), info, error)
+        ended = time.time_ns()
+        if pin:
+            evidence = evaluation.evidence_folder(pin.folder, pin.receipt["arm"], request["message_id"])
+            usage = result.get("usage") or {}
+            evaluation.save_evidence(evidence / f"{info.activity_id}.json", {
+                **pin.receipt, "message_id": request["message_id"], "activity_id": info.activity_id,
+                "workflow_run_id": info.workflow_run_id, "trace_id": trace_id(request["message_id"]),
+                "provider_id": result.get("id"), "provider_model": result.get("model"),
+                "usage": {key: usage[key] for key in ("prompt_tokens", "completion_tokens", "total_tokens") if key in usage},
+                "start_ns": started, "end_ns": ended, "error": error,
+            })
+        if not pin or pin.manifest.get("export_generations") != "coordinator":
+            await observe_generation(request, result, started, ended, info, error, experiment)
 
 
 def data_root() -> Path:

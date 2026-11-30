@@ -40,6 +40,12 @@ const HTML_ALLOWED = [
 /* A dynamic href is fine when it calls safeHref inline; otherwise its exact expression is listed here. */
 const HREF_ALLOWED = [
   { file: "lib/components/agent/TranscriptPanel.svelte", expr: "link.url", why: "comes from citationLinks, which runs safeHref" },
+  { file: "lib/components/chat/StartSessionDialog.svelte", expr: "'/?s=' + encodeURIComponent(row.session)", why: "same-origin console query with an encoded session id" },
+  { file: "lib/components/chat/EvaluationDialog.svelte", expr: "'/?s=' + encodeURIComponent(arm.session)", why: "same-origin console query with an encoded session id" },
+  { file: "lib/components/chat/StartSessionDialog.svelte", expr: "$evaluationSupport ? '/evaluation-guide?agent=' + encodeURIComponent(agent.key) : '/docs'", why: "local HTTP guide with an encoded agent key" },
+  { file: "lib/components/chat/SessionControls.svelte", expr: "$evaluationSupport ? '/evaluation-guide?session=' + encodeURIComponent(sessionId) : '/docs'", why: "local HTTP guide with an encoded session id" },
+  { file: "lib/components/chat/EvaluationDialog.svelte", expr: "'/evaluation-observability/' + encodeURIComponent(run.id)", why: "local evidence page with an encoded run id" },
+  { file: "lib/components/chat/StartSessionDialog.svelte", expr: "'/evaluation-observability/' + encodeURIComponent(row.run)", why: "local evidence page with a validated and encoded run id" },
   { file: "lib/components/chat/SessionControls.svelte", expr: "temporalHref", why: "temporalWorkflowUrl: an http(s) base plus an encoded workflow id" },
   { file: "lib/components/chat/HomeView.svelte", expr: "RELEASES", why: "a fixed releases URL" },
   { file: "lib/components/chat/HomeView.svelte", expr: "sdk.quickstart", why: "a fixed quickstart URL the view builds from its own DOCS constant" },

@@ -1,5 +1,7 @@
 <script lang="ts">
   import { FileUp, FolderUp, Plus, Trash2, X } from "@lucide/svelte";
+  import { evaluationSupport } from "./evaluationSupport";
+  import EvaluationDialog from "./EvaluationDialog.svelte";
   import Chip from "$lib/components/primitives/Chip.svelte";
   import IconButton from "$lib/components/primitives/IconButton.svelte";
   import {
@@ -30,6 +32,7 @@
   let importError = $state<string | null>(null);
   let failure = $state<string | null>(null);
   let registering = $state(false);
+  let evaluating = $state<string | null>(null);
 
   const FIELDS: { field: Exclude<RowField, "description" | "schema">; label: string; placeholder: string }[] = [
     { field: "key", label: "Key", placeholder: "my-agent" },
@@ -111,7 +114,7 @@
     input.value = "";
   }
 
-  async function register(): Promise<void> {
+  async function register(configure = false): Promise<void> {
     if (registering) return;
     failure = null;
     const checked = checkRows(rows);
@@ -124,7 +127,8 @@
     registering = true;
     try {
       await actions.register(checked.registrations);
-      dialogElement?.close();
+      if (configure) evaluating = checked.registrations[0].key;
+      else dialogElement?.close();
     } catch (error) {
       failure = error instanceof Error ? error.message : "Could not register these agents.";
     } finally {
@@ -243,15 +247,18 @@
     </div>
 
     <footer class="register-actions">
+      {#if $evaluationSupport}<p class="import-hint">注册后可在 Agent 详情的「配置评估」中绑定 Skill、Prompt、Dataset 和评分方式。</p>{/if}
       {#if failure}<p class="form-error" role="alert">{failure}</p>{/if}
       <div class="actions">
         <Chip fill="quiet" disabled={registering} onclick={() => dialogElement?.close()}>Cancel</Chip>
+        {#if $evaluationSupport && rows.length === 1}<Chip fill="quiet" disabled={registering} onclick={() => register(true)}>注册并配置评估</Chip>{/if}
         <Chip type="submit" fill="solid" tone="accent" disabled={registering}>
           {registering ? "Registering…" : rows.length === 1 ? "Register agent" : `Register ${rows.length} agents`}
         </Chip>
       </div>
     </footer>
   </form>
+  {#if evaluating}<EvaluationDialog agent={evaluating} onClose={() => dialogElement?.close()} />{/if}
 </dialog>
 
 <style>

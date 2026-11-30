@@ -169,6 +169,9 @@
   import { untrack } from "svelte";
   import type { Attachment } from "svelte/attachments";
   import type { JsonRecord } from "$lib/api/types";
+  import { evaluationSupport } from "./evaluationSupport";
+  import EvaluationDialog from "./EvaluationDialog.svelte";
+  import { evaluationRequest } from "./evaluationDataset";
   import AgentManagement from "$lib/components/chat/AgentManagement.svelte";
   import MarkdownMessage from "$lib/components/chat/MarkdownMessage.svelte";
   import RegisterAgentsDialog from "$lib/components/chat/RegisterAgentsDialog.svelte";
@@ -227,9 +230,25 @@
   let chosenKey = $state<string | null>(null);
   const preferredKey = $derived(agents.find((agent) => agent.workflow_type === preferredAgentType)?.key ?? null);
   const selectedKey = $derived(keptHighlight(filteredKeys, chosenKey ?? preferredKey));
-  const skillsRequest = $derived(registry && selectedKey
-    ? registry.registration(selectedKey).then((r) => skillEvaluations(r.schema?.["x-skills"])).catch(() => [])
-    : null);
+  let evaluationRevision = $state(0);
+  async function readSkills(actions: AgentRegistryActions, key: string, revision: number, supported: boolean) {
+    if (supported) {
+      try {
+        const result = await evaluationRequest<{ skills: unknown }>("skills/" + encodeURIComponent(key) + "?revision=" + revision);
+        if (Array.isArray(result.skills)) return skillEvaluations(result.skills);
+      } catch {
+        // Older deployments keep their evaluation history in the registration schema.
+      }
+    }
+    return actions.registration(key).then(entry => skillEvaluations(entry.schema?.["x-skills"])).catch(() => []);
+  }
+
+  const skillsRequest = $derived(registry && selectedKey && $evaluationSupport !== null
+    ? readSkills(registry, selectedKey, evaluationRevision, $evaluationSupport) : null);
+  function closeEvaluation() {
+    evaluating = null;
+    evaluationRevision++;
+  }
   const selectedIndex = $derived(selectedKey == null ? -1 : filteredKeys.indexOf(selectedKey));
   const selected = $derived(selectedIndex >= 0 ? filtered[selectedIndex] : null);
   const agent = $derived(selected?.agent ?? null);
@@ -239,6 +258,7 @@
   let listElement = $state<HTMLElement | null>(null);
   let submitting = $state(false);
   let managing = $state(false);
+  let evaluating = $state<string | null>(null);
   const busy = $derived(starting || submitting || managing);
 
   /* One form per agent, kept while the dialog is open: a search that moves the selection away
@@ -649,6 +669,12 @@
             </h3>
             <code class="detail-type">{agent.workflow_type}</code>
             {#if selected.tags.length > 0}<p class="agent-tags">{#each selected.tags as tag (tag)}<span class="tag">{tag}</span>{/each}</p>{/if}
+            {#if registry && !agent.retired}
+              <div class="actions">
+                {#if $evaluationSupport}<Chip fill="quiet" tone="accent" onclick={() => (evaluating = agent.key)}>配置评估</Chip>{/if}
+                <Chip fill="quiet" href={$evaluationSupport ? '/evaluation-guide?agent=' + encodeURIComponent(agent.key) : '/docs'} target="_blank" rel="noopener noreferrer">HTTP 文档</Chip>
+              </div>
+            {/if}
             {#if skillsRequest}
               {#await skillsRequest then skills}
                 {#each skills as skill}
@@ -661,9 +687,11 @@
                         <tbody>
                           {#each skill.rows as row}
                             <tr>
-                              <td title={row.run}>{row.run.slice(0, 8)}</td><td>v{row.version}</td>
+                              <td title={row.run}>{row.run.slice(0, 8)}{#if $evaluationSupport && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.run)}
+                                <a href={'/evaluation-observability/' + encodeURIComponent(row.run)} target="_blank" rel="noopener noreferrer">查看评分与 Trace</a>
+                              {/if}</td><td>v{row.version}</td>
                               <td>{row.hits}/{row.total} · {(100 * row.hits / row.total).toFixed(1)}%</td>
-                              <td><a href={`/?s=${encodeURIComponent(row.session)}`}>打开</a></td>
+                              <td><a href={'/?s=' + encodeURIComponent(row.session)}>打开</a></td>
                             </tr>
                           {/each}
                         </tbody>
@@ -757,8 +785,9 @@
       </section>
     </div>
   </form>
+  {#if evaluating}<EvaluationDialog agent={evaluating} onClose={closeEvaluation} />{/if}
   {#if registry && adding}
-    <RegisterAgentsDialog actions={registry} rows={adding} onClose={() => (adding = null)} />
+    <RegisterAgentsDialog actions={registry} rows={adding} onClose={() => { adding = null; evaluationRevision++; }} />
   {/if}
 </dialog>
 

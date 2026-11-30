@@ -12,8 +12,9 @@ py_library(
     imports = ["../.."],
     visibility = ["//:__subpackages__"],
     deps = [
+        ":evaluation",
         ":observability",
-        "//python/temporal_agent_kit:agent",
+        ":review_policy",
         "@pypi//httpx",
         "@pypi//pydantic",
         "@pypi//temporalio",
@@ -90,4 +91,32 @@ agent_kit_agent_registry(
         ":DocumentReportV1",
     ],
     visibility = ["//:__subpackages__"],
+)
+
+py_library(
+    name = "evaluation",
+    srcs = ["evaluation.py"],
+    # Files hashed in both the runner and worker to attest the executed release.
+    data = [
+        "activities.py",
+        "observability.py",
+        "review_policy.py",
+        "review_reply/SKILL.md",
+        "review_reply/manifest.toml",
+        "worker.py",
+        "workflow.py",
+    ],
+    imports = ["../.."],
+    visibility = ["//python:__subpackages__"],
+)
+
+py_library(
+    name = "review_policy",
+    srcs = ["review_policy.py"],
+    imports = ["../.."],
+    visibility = ["//python:__subpackages__"],
+    deps = [
+        "//python/temporal_agent_kit:agent",
+        "@pypi//pydantic",
+    ],
 )

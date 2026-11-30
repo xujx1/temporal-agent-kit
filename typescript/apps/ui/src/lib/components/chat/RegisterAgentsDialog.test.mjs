@@ -39,6 +39,7 @@ describe("RegisterAgentsDialog", () => {
       assert.match(body, new RegExp(`<label[^>]*for="[^"]+"[^>]*>${label}`));
     }
     assert.match(body, />\s*Register agent\s*<\/button>/);
+    assert.doesNotMatch(body, /注册并配置评估/);
     assert.doesNotMatch(body, /aria-label="Remove agent 1"/, "the last agent cannot be removed");
   });
 

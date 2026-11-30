@@ -58,6 +58,7 @@ js_library(
         ":EndSessionDialog",
         ":MarkdownMessage",
         ":StartSessionDialog",
+        ":evaluationSupport",
         "//typescript/apps/ui:node_modules/@lucide/svelte",
         "//typescript/apps/ui:node_modules/@tanstack/svelte-virtual",
         "//typescript/apps/ui:node_modules/svelte",
@@ -133,6 +134,8 @@ js_library(
     srcs = ["RegisterAgentsDialog.svelte"],
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = [
+        ":EvaluationDialog",
+        ":evaluationSupport",
         "//typescript/apps/ui:node_modules/@lucide/svelte",
         "//typescript/apps/ui/src/lib/components/primitives:Chip",
         "//typescript/apps/ui/src/lib/components/primitives:IconButton",
@@ -146,9 +149,12 @@ js_library(
     visibility = ["//typescript/apps/ui:__subpackages__"],
     deps = [
         ":AgentManagement",
+        ":EvaluationDialog",
         ":MarkdownMessage",
         ":RegisterAgentsDialog",
         ":SchemaForm",
+        ":evaluationDataset",
+        ":evaluationSupport",
         ":schemaForm",
         "//typescript/apps/ui:node_modules/@lucide/svelte",
         "//typescript/apps/ui:node_modules/@tanstack/svelte-virtual",
@@ -256,4 +262,51 @@ vitest_test(
         "//typescript/apps/ui/src:App",
         "//typescript/apps/ui/tests/support:controllerHarness",
     ],
+)
+
+js_library(
+    name = "EvaluationDialog",
+    srcs = ["EvaluationDialog.svelte"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+    deps = [
+        ":EvaluationDatasetEditor",
+        ":evaluationDataset",
+        "//typescript/apps/ui:node_modules/@lucide/svelte",
+        "//typescript/apps/ui:node_modules/svelte",
+        "//typescript/apps/ui/src/lib/components/primitives:Chip",
+        "//typescript/apps/ui/src/lib/components/primitives:Select",
+    ],
+)
+
+js_library(
+    name = "EvaluationDatasetEditor",
+    srcs = ["EvaluationDatasetEditor.svelte"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+    deps = [
+        ":evaluationDataset",
+        "//typescript/apps/ui/src/lib/components/primitives:Chip",
+        "//typescript/apps/ui/src/lib/components/primitives:Select",
+    ],
+)
+
+js_library(
+    name = "evaluationDataset",
+    srcs = ["evaluationDataset.ts"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+)
+
+vitest_test(
+    name = "evaluationDataset_test",
+    src = "evaluationDataset.test.mjs",
+    deps = [
+        ":evaluationDataset",
+        ":evaluationSupport",
+    ],
+)
+
+js_library(
+    name = "evaluationSupport",
+    srcs = ["evaluationSupport.ts"],
+    visibility = ["//typescript/apps/ui:__subpackages__"],
+    deps = ["//typescript/apps/ui:node_modules/svelte"],
 )

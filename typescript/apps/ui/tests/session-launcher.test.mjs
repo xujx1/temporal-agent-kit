@@ -163,6 +163,7 @@ describe("the session anchor in the app chrome", () => {
 
     it("falls back to the workflow type in words, never the raw type", () => {
       const { body, attr } = anchor([]);
+      assert.match(body, /href="\/docs"[^>]*>HTTP 文档<\/a>/);
       assert.match(body, /session-name[^"]*"[^>]*>Pydantic AI Hello Agent<\/span>/);
       assert.doesNotMatch(body, />PydanticAIHelloAgent</);
       assert.equal(attr("data-tip"), "What is the weather in Paris?\nPydantic AI Hello Agent");

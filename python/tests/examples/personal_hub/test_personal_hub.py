@@ -1,6 +1,8 @@
 import asyncio
+import hashlib
 import json
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 from pathlib import Path
@@ -13,7 +15,7 @@ from temporalio.testing import ActivityEnvironment, WorkflowEnvironment
 from temporalio.worker.workflow_sandbox import SandboxedWorkflowRunner
 from temporalio.workflow import _Definition
 
-from examples.personal_hub import activities, worker
+from examples.personal_hub import activities, evaluation, worker
 from examples.personal_hub.workflow import DocumentReport, DocumentWorkflow, ReviewReply
 from examples.personal_hub.worker import make_worker
 from temporal_agent_kit import agent
@@ -58,7 +60,7 @@ def backend(monkeypatch):
             return httpx.Response(200, json={})
         assert request.url == "https://model.test/v1/chat/completions"
         assert request.headers["authorization"] == "Bearer test-model-key"
-        assert body["model"] == "test-model"
+        assert body["model"] in {"test-model", "provider/test-model"}
         if body["messages"][-1]["role"] == "tool":
             assert "破损照片" in body["messages"][-1]["content"]
             message = {"content": "请通过订单客服联系并提供破损照片。"}
@@ -68,7 +70,7 @@ def backend(monkeypatch):
             message = {"tool_calls": [{"id": "test-call", "type": "function", "function": {
                 "name": "lookup_policy", "arguments": json.dumps({"topic": "damaged"})}}]}
             reason = "tool_calls"
-        return httpx.Response(200, json={"model": body["model"], "choices": [
+        return httpx.Response(200, json={"id": "provider-response-id", "model": body["model"], "choices": [
             {"message": message, "finish_reason": reason}], "usage": {"prompt_tokens": 15, "completion_tokens": 7}})
 
     monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", send)
@@ -168,6 +170,8 @@ async def test_review_loop_and_tool_activity(backend, monkeypatch):
         yield publisher
 
     async def execute(fn, *args, **options):
+        if fn is activities.model_turn:
+            assert options["retry_policy"].maximum_attempts == 1
         return await env.run(fn, *args)
 
     async def run_tool(call_id, fn, topic):
@@ -188,7 +192,85 @@ async def test_review_loop_and_tool_activity(backend, monkeypatch):
     ]
 
 
-async def test_sessions_e2e(tmp_path, monkeypatch, backend):
+
+@pytest.fixture
+def evaluation_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("PERSONAL_HUB_DATA", str(tmp_path))
+    run = "b74397d2-6c7d-42cb-98bd-e0bf3f2d134d"
+    folder = tmp_path / "evaluation-studio" / "runs" / run
+    folder.mkdir(parents=True)
+    prompts = [{"version": v, "text": text, "sha256": hashlib.sha256(text.encode()).hexdigest()}
+               for v, text in [(4, "First draft"), (6, "Second draft")]]
+    manifest = {
+        "agent": "review-reply-v1", "skill": "review-reply", "prompt": "shop-reply", "model": "test-model",
+        **evaluation.review_fingerprints(), "prompts": prompts, "versions": [4, 6], "dataset_id": "dataset",
+        "arms": [{"arm": arm, "session": f"eval-{run}-{arm}", "experiment": f"experiment-{arm}",
+                  "experiment_name": f"Draft {arm}"} for arm in ("A", "B")],
+        "items": [{"id": "item", "input": "运输破损", "expected": "damaged", "version": "2026-11-30"}],
+    }
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    return folder, manifest
+
+
+@pytest.mark.parametrize("upstream_failure", [False, True])
+async def test_coordinator_owns_generation_export(evaluation_run, backend, monkeypatch, upstream_failure):
+    folder, manifest = evaluation_run
+    manifest.update(export_generations="coordinator", model="provider/test-model")
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    env = ActivityEnvironment()
+    env.info = replace(env.info, workflow_id=manifest["arms"][0]["session"])
+    request = {"model": manifest["model"], "release": manifest["agent"], "message_id": "message-A",
+               "tool_choice": "required", "messages": [{"role": "system", "content": manifest["prompts"][0]["text"]},
+               {"role": "user", "content": manifest["items"][0]["input"]}]}
+    transport_init = httpx.AsyncHTTPTransport.__init__
+    transports = []
+
+    def initialize_transport(self, *args, **kwargs):
+        transports.append(kwargs.get("retries", 0))
+        transport_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncHTTPTransport, "__init__", initialize_transport)
+    if upstream_failure:
+        provider = AsyncMock(return_value=httpx.Response(503))
+        monkeypatch.setattr(httpx.AsyncHTTPTransport, "handle_async_request", provider)
+        with pytest.raises(httpx.HTTPStatusError):
+            await env.run(activities.model_turn, request)
+        provider.assert_awaited_once()
+    else:
+        reply = await env.run(activities.model_turn, request)
+        assert reply["tool_calls"]
+    assert transports == [2]
+    assert not backend
+    record, = evaluation.read_review_evidence(folder, "A", "message-A")
+    assert record["model"] == "provider/test-model"
+    if upstream_failure:
+        assert record["error"] == "HTTPStatusError" and record["provider_id"] is None
+    else:
+        assert record["error"] is None and record["provider_id"] == "provider-response-id"
+        assert record["provider_model"] == "provider/test-model"
+        assert record["usage"]["prompt_tokens"] == 15
+
+
+@pytest.mark.parametrize("corruption", ["skill_sha256", "tool_sha256", "session", "prompt", "version"])
+def test_invalid_evaluation_fails_before_inference(evaluation_run, tmp_path, corruption):
+    folder, manifest = evaluation_run
+    session = manifest["arms"][0]["session"]
+    if corruption == "session":
+        manifest["arms"][0]["session"] = "other-session"
+    elif corruption == "prompt":
+        manifest["prompts"][0]["text"] = "changed"
+    elif corruption == "version":
+        manifest["versions"][0] = 7
+    else:
+        manifest[corruption] = "0" * 64
+    (folder / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(ValueError):
+        evaluation.load_review_pin(tmp_path, session, evaluation.review_fingerprints())
+    assert not (folder / "pin-A.json").exists()
+    assert evaluation.load_review_pin(tmp_path, "eval-test-A", evaluation.review_fingerprints()) is None
+
+
+async def test_sessions_e2e(tmp_path, monkeypatch, backend, evaluation_run):
     """Real dev server, production worker and ASGI routes; only model and collector HTTP are simulated."""
     monkeypatch.setenv("PERSONAL_HUB_DATA", str(tmp_path))
     inbox = tmp_path / "inbox"
@@ -204,8 +286,16 @@ async def test_sessions_e2e(tmp_path, monkeypatch, backend):
         async with make_worker(env.client), app.router.lifespan_context(app), httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
         ) as client, asyncio.timeout(120):
-            for agent, text in (("ReviewReplyV1", "运输破损"), ("DocumentReportV1", "notes.md")):
-                start = await client.post("/api/sessions", json={"agent_workflow_type": agent})
+            folder, manifest = evaluation_run
+            for agent, text, arm in (("ReviewReplyV1", "运输破损", None), ("DocumentReportV1", "notes.md", None),
+                                     ("ReviewReplyV1", "运输破损", "A"), ("ReviewReplyV1", "运输破损", "B")):
+                start_args = {"agent_workflow_type": agent}
+                if arm:
+                    monkeypatch.setenv("OPENAI_MODEL", "wrong-for-evaluation")
+                    monkeypatch.setenv("LANGFUSE_CAPTURE_REVIEW_CONTENT", "true")
+                    start_args["session_id"] = f"eval-{folder.name}-{arm}"
+                backend.clear()
+                start = await client.post("/api/sessions", json=start_args)
                 sid = start.raise_for_status().json()["workflow_id"]
                 message = {"session_id": sid, "request_id": "one", "message": {"type": "ask", "payload": {"text": text}}}
                 sent = await client.post("/api/messages", json=message)
@@ -216,9 +306,29 @@ async def test_sessions_e2e(tmp_path, monkeypatch, backend):
                 replies = [e["output"]["text"] for e in events if e.get("message_id") == mid and e["type"] == "message_handler_end"]
                 assert len(replies) == 1
                 if agent == "ReviewReplyV1":
-                    assert any(e["type"] == "tool_end" for e in events)
+                    tool_start, = [e for e in events if e.get("message_id") == mid and e["type"] == "tool_start"]
+                    tool_end, = [e for e in events if e.get("message_id") == mid and e["type"] == "tool_end"]
+                    assert tool_start["tool_name"] == tool_end["tool_name"] == "lookup_policy"
+                    assert tool_start["tool_input"] == {"topic": "damaged"}
+                    assert tool_start["tool_id"] == tool_end["tool_id"] and "破损照片" in tool_end["tool_output"]
                     assert "破损照片" in replies[0]
                     assert len(backend) == 2 and backend[0]["traceId"] == backend[1]["traceId"]
+                    if arm:
+                        index = ("A", "B").index(arm)
+                        receipt = json.loads((folder / f"pin-{arm}.json").read_text())
+                        assert receipt["prompt_sha256"] == manifest["prompts"][index]["sha256"]
+                        assert receipt["version"] == manifest["versions"][index]
+                        entries = evaluation.read_review_evidence(folder, arm, mid)
+                        assert len(entries) == 2
+                        assert all(e["model"] == "test-model" and e["error"] is None for e in entries)
+                        assert all(e["usage"]["prompt_tokens"] == 15 for e in entries)
+                        assert all(e["trace_id"] == backend[0]["traceId"] for e in entries)
+                        for span in backend:
+                            attrs = {e["key"]: e["value"] for e in span["attributes"]}
+                            assert attrs["langfuse.observation.prompt.version"] == {"intValue": str(receipt["version"])}
+                            assert attrs["langfuse.experiment.item.id"] == {"stringValue": "item"}
+                            assert "langfuse.observation.input" not in attrs
+                            assert span["parentSpanId"] == hashlib.sha256((span["traceId"] + "-item").encode()).hexdigest()[:16]
                 else:
                     assert "# 资料整理\n\n- alpha\n- beta\n" in replies[0]
                     (artifact,) = (tmp_path / "reports").iterdir()

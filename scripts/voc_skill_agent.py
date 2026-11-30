@@ -178,6 +178,14 @@ def submit_arm(run, arm, recovery_id=None):
 
 
 @activity.defn
+async def evaluate_registered_case(spec: dict) -> str:
+    from skill_eval_voc import execute_item
+    info = activity.info()
+    async with MODEL_SLOTS:
+        return await asyncio.to_thread(execute_item, info.workflow_id, spec["input"], spec["message"], info, WORKER_HASHES)
+
+
+@activity.defn
 async def run_arm(spec: dict) -> str:
     return await asyncio.to_thread(submit_arm, spec["run"], spec["arm"], spec.get("recovery_id"))
 
@@ -212,6 +220,9 @@ class ProductAgent:
     @agent.accepts
     async def ask(self, message: TextMessage) -> TextReply:
         """发送 AB 1 2 运行指定版本，或发送「比较」查看跨会话命中率。"""
+        if workflow.info().workflow_id.startswith("eval-"):
+            payload = {"input": message.text, "message": self._runner.current_stream_context.message_id}
+            return TextReply(text=await step(evaluate_registered_case, payload))
         parts = message.text.split()
         if len(parts) == 2 and parts[0] in ("同步", "恢复"):
             try:
@@ -241,11 +252,14 @@ class ProductAgent:
 
 
 async def main():
+    global WORKER_HASHES
+    from skill_eval_voc import voc_fingerprints
+    WORKER_HASHES = voc_fingerprints()
     os.umask(0o077)
     ROOT.mkdir(mode=0o700, parents=True, exist_ok=True)
     client = await Client.connect("localhost:7233", plugins=[AgentKitPlugin()])
     async with Worker(client, task_queue=AGENT, workflows=[ProductAgent], workflow_runner=UnsandboxedWorkflowRunner(),
-                      activities=[compare_history, prepare, run_arm, case_numbers, tag_item, finish]):
+                      activities=[compare_history, prepare, run_arm, case_numbers, tag_item, evaluate_registered_case, finish]):
         register()
         await asyncio.Event().wait()
 

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "vite";
 
 const client = resolve("../../packages/client/src/index.ts");
+const apiOrigin = "http://127.0.0.1:8000";
 
 export default defineConfig({
   plugins: [svelte()],
@@ -31,7 +32,11 @@ export default defineConfig({
     port: 5173,
     strictPort: false,
     proxy: {
-      "/api": "http://127.0.0.1:8000"
+      "/api": apiOrigin,
+      "/docs": apiOrigin,
+      "/openapi.json": apiOrigin,
+      "/evaluation-guide": apiOrigin,
+      "/evaluation-observability": apiOrigin
     }
   },
   preview: {

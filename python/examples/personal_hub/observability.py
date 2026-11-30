@@ -13,7 +13,7 @@ def trace_id(message_id: str) -> str:
     return hashlib.sha256(message_id.encode()).hexdigest()[:32]
 
 
-async def observe_generation(request, response, start_ns, end_ns, info, error):
+async def observe_generation(request, response, start_ns, end_ns, info, error, experiment=None):
     public = os.environ.get("LANGFUSE_PUBLIC_KEY")
     secret = os.environ.get("LANGFUSE_SECRET_KEY")
     if not public and not secret:
@@ -38,7 +38,9 @@ async def observe_generation(request, response, start_ns, end_ns, info, error):
         for source, target in (("prompt_tokens", "input"), ("completion_tokens", "output")):
             if isinstance(usage.get(source), int):
                 fields[f"gen_ai.usage.{target}_tokens"] = usage[source]
-        if os.environ.get("LANGFUSE_CAPTURE_REVIEW_CONTENT", "").lower() == "true":
+        if experiment:
+            fields.update(experiment)
+        elif os.environ.get("LANGFUSE_CAPTURE_REVIEW_CONTENT", "").lower() == "true":
             fields["langfuse.observation.input"] = json.dumps(request["messages"], ensure_ascii=False)
             fields["langfuse.observation.output"] = json.dumps(response.get("choices", []), ensure_ascii=False)
         attrs = []
@@ -55,6 +57,8 @@ async def observe_generation(request, response, start_ns, end_ns, info, error):
             "attributes": attrs,
             "status": {"code": 2, "message": error} if error else {"code": 1},
         }
+        if experiment and (root := experiment.get("langfuse.experiment.item.root_observation_id")):
+            span["parentSpanId"] = root
         scopes = [{"scope": {"name": "personal-agent-hub"}, "spans": [span]}]
         resource = {"attributes": [{"key": "service.name", "value": {"stringValue": "personal-agent-hub"}}]}
         async with httpx.AsyncClient(timeout=5, auth=(public, secret)) as client:
