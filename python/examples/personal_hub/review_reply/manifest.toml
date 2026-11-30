@@ -1,0 +1,5 @@
+release = "review-reply-v1"
+model_profile = "review"
+tools = ["lookup_policy"]
+max_model_calls = 3
+max_tool_calls = 2

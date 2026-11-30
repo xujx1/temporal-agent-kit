@@ -1,0 +1,93 @@
+load("@aspect_rules_py//py:defs.bzl", "py_library")
+load("//bazel:agents.bzl", "agent_kit_agent", "agent_kit_agent_registry")
+load("//bazel:binary.bzl", "agent_kit_module_binary")
+
+py_library(
+    name = "activities",
+    srcs = ["activities.py"],
+    data = [
+        "review_reply/SKILL.md",
+        "review_reply/manifest.toml",
+    ],
+    imports = ["../.."],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":observability",
+        "//python/temporal_agent_kit:agent",
+        "@pypi//httpx",
+        "@pypi//pydantic",
+        "@pypi//temporalio",
+    ],
+)
+
+py_library(
+    name = "observability",
+    srcs = ["observability.py"],
+    imports = ["../.."],
+    visibility = ["//:__subpackages__"],
+    deps = ["@pypi//httpx"],
+)
+
+agent_kit_module_binary(
+    name = "worker",
+    srcs = ["worker.py"],
+    imports = ["../.."],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":activities",
+        ":workflow",
+        "//python/temporal_agent_kit:plugin",
+        "//python/temporal_agent_kit/utils:task_queue",
+        "@pypi//temporalio",
+    ],
+)
+
+py_library(
+    name = "workflow",
+    srcs = ["workflow.py"],
+    imports = ["../.."],
+    visibility = ["//:__subpackages__"],
+    deps = [
+        ":activities",
+        "//python/temporal_agent_kit:agent",
+        "//python/temporal_agent_kit:agent_workflow",
+        "//python/temporal_agent_kit/agent_protocol:__init__",
+        "//python/temporal_agent_kit/agent_protocol:events",
+        "//python/temporal_agent_kit/state:__init__",
+        "@pypi//temporalio",
+    ],
+)
+
+agent_kit_agent(
+    name = "ReviewReplyV1",
+    agent = "examples.personal_hub.workflow:ReviewReply",
+    description = "根据客户评价查询售后规则，生成供人工审核的回复草稿。",
+    key = "review-reply-v1",
+    label = "评价回复",
+    task_queue = "personal-hub-v1",
+    deps = [":workflow"],
+)
+
+agent_kit_agent(
+    name = "DocumentReportV1",
+    agent = "examples.personal_hub.workflow:DocumentReport",
+    description = "读取收件目录中的文本，整理重复条目并生成 Markdown 报告。",
+    key = "document-report-v1",
+    label = "资料整理",
+    task_queue = "personal-hub-v1",
+    deps = [":workflow"],
+)
+
+agent_kit_agent_registry(
+    name = "agents",
+    srcs = [
+        "DocumentReportV1.schema.json",
+        "ReviewReplyV1.schema.json",
+        "agents.toml",
+    ],
+    agents = [
+        ":ReviewReplyV1",
+        ":DocumentReportV1",
+    ],
+    visibility = ["//:__subpackages__"],
+)

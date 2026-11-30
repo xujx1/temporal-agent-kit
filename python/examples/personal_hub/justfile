@@ -1,0 +1,21 @@
+# Run from this directory with the private hub's own runtime configuration.
+set dotenv-path := ".env"
+set dotenv-load := true
+
+root := justfile_directory() / "../../.."
+
+temporal:
+    #!/usr/bin/env bash
+    set -eu
+    data="${PERSONAL_HUB_DATA:-$HOME/.personal-agent-hub}"
+    mkdir -p "$data/inbox" "$data/reports"
+    temporal server start-dev --ip 127.0.0.1 --db-filename "$data/temporal.db"
+
+server:
+    cd "{{root}}" && bazel run //python/temporal_agent_kit/web:cli -- serve python/examples/personal_hub/agents.toml --host 127.0.0.1 --port 8000
+
+worker:
+    cd "{{root}}" && bazel run //python/examples/personal_hub:worker
+
+e2e:
+    cd "{{root}}" && python3 scripts/personal_hub_e2e.py

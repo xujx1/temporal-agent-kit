@@ -1,0 +1,24 @@
+load("//bazel:pytest.bzl", "agent_kit_pytest_test")
+
+agent_kit_pytest_test(
+    name = "test_personal_hub",
+    srcs = ["test_personal_hub.py"],
+    data = ["//python/examples/personal_hub:agents_files"],
+    imports = ["../../.."],
+    deps = [
+        "//python/examples/personal_hub:activities",
+        "//python/examples/personal_hub:worker_lib",
+        "//python/examples/personal_hub:workflow",
+        "//python/temporal_agent_kit:agent",
+        "//python/temporal_agent_kit:agent_schema",
+        "//python/temporal_agent_kit:agent_workflow",
+        "//python/temporal_agent_kit:plugin",
+        "//python/temporal_agent_kit:stream_context",
+        "//python/temporal_agent_kit/agent_protocol:__init__",
+        "//python/temporal_agent_kit/web:__init__",
+        "//python/tests:conftest",
+        "@pypi//httpx",
+        "@pypi//pytest",
+        "@pypi//temporalio",
+    ],
+)

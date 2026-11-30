@@ -1,0 +1,73 @@
+{
+  "agent": "DocumentReportV1",
+  "source": "examples.personal_hub.workflow:DocumentReport",
+  "init_data": null,
+  "handlers": {
+    "ask": {
+      "description": "输入收件目录中的 UTF-8 文本文件名，整理后保存为 Markdown 报告。",
+      "mid_turn": "reject",
+      "input": {
+        "$ref": "#/$defs/TextMessage"
+      },
+      "output": {
+        "$ref": "#/$defs/TextReply"
+      }
+    }
+  },
+  "states": {
+    "progress": {
+      "$ref": "#/$defs/ReportProgress"
+    }
+  },
+  "$defs": {
+    "ReportProgress": {
+      "additionalProperties": false,
+      "properties": {
+        "workflow_id": {
+          "default": "",
+          "title": "Workflow Id",
+          "type": "string"
+        },
+        "stage": {
+          "default": "",
+          "title": "Stage",
+          "type": "string"
+        }
+      },
+      "required": [
+        "workflow_id",
+        "stage"
+      ],
+      "title": "ReportProgress",
+      "type": "object"
+    },
+    "TextMessage": {
+      "description": "Free-form natural-language text from the user (the input to a plain chat handler).",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextMessage",
+      "type": "object"
+    },
+    "TextReply": {
+      "description": "A free-form natural-language reply (the output of a plain chat handler).",
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TextReply",
+      "type": "object"
+    }
+  }
+}
