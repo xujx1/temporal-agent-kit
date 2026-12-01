@@ -8,7 +8,7 @@ import type {
 } from "$lib/api/types";
 import { kindFromState } from "$lib/components/flow/AgentStateNode.svelte";
 import type { Metric } from "$lib/components/primitives/metrics";
-import { STATUS_TONES } from "$lib/components/primitives/StatusChip.svelte";
+import { STATUS_TONES, statusLabel } from "$lib/components/primitives/StatusChip.svelte";
 import {
   costLedger,
   formatTokens,
@@ -147,16 +147,16 @@ const unreadableLooks: Record<UnreadableChildState, AgentNodeTone> = {
 
 /** The one line a boundary says about why its detail is missing. */
 export function unreadableReasonLine(code: SubagentUnavailableCode | undefined, reason: string): string {
-  if (code === undefined) return reason.trim() || "Its detail could not be read";
+  if (code === undefined) return reason.trim() || "无法读取详情";
   switch (code) {
     case "closed_not_replayable":
-      return "Finished before its detail could be replayed";
+      return "运行已结束，未能回放详情";
     case "read_failed":
-      return "Its detail could not be read";
+      return "无法读取详情";
     case "ended_mid_turn":
-      return "Ended mid-turn, before its detail was delivered";
+      return "本轮中途结束，未收到详情";
     case "stalled":
-      return "Stalled without delivering its turn";
+      return "运行停滞，未返回本轮结果";
     default: {
       const unhandled: never = code;
       throw new Error(`No reason line for ${String(unhandled)}`);
@@ -169,14 +169,14 @@ function unreadableContext(record: DelegationRecord, executionStatus: string | u
   const line = unreadableReasonLine(record.reasonCode, record.reason);
   const reported = record.reason.trim();
   return {
-    label: "Why the detail is missing",
+    label: "缺少详情的原因",
     text: [
       line,
-      reported && reported !== line ? `Reported: ${reported}` : "",
-      `Parent reply: ${record.reply ?? "none yet"}`,
-      record.stoppedByParent ? "Stopped by its parent" : "",
+      reported && reported !== line ? `报告状态：${reported}` : "",
+      `父智能体回复：${record.reply ?? "暂无"}`,
+      record.stoppedByParent ? "父智能体已停止此运行" : "",
       /* Asked once, on the marker, which lands before the parent's reply and any stop. */
-      `Temporal status when last asked: ${executionStatus ?? "not known"}`
+      `上次查询的 Temporal 状态：${executionStatus ?? "未知"}`
     ]
       .filter(Boolean)
       .join("\n"),
@@ -523,7 +523,7 @@ function node(
     position,
     data,
     /* The whole title, which the card may have to clip, and the state it is in. */
-    ariaLabel: `${data.title}, ${data.state}`,
+    ariaLabel: `${data.title}，${statusLabel(data.state)}`,
     draggable: false,
     selectable: type !== "agentWorkflow",
     zIndex: type === "agentWorkflow" ? 0 : 10
@@ -1338,9 +1338,9 @@ function tokenMetric(label: string, settled: number, streaming: boolean, unrepor
   }
   return {
     label,
-    value: settled > 0 ? `${formatTokens(settled)} + streaming\u2026` : "streaming\u2026",
+    value: settled > 0 ? `${formatTokens(settled)} + 正在生成…` : "正在生成…",
     tone: "pending",
-    note: "Usage is reported when the model interaction ends"
+    note: "模型交互结束后将报告用量"
   };
 }
 
@@ -1536,13 +1536,13 @@ function initialState(): AgentFoldState {
     activeTurn: null,
     status: "idle",
     failed: false,
-    currentUserMessage: "No message received",
+    currentUserMessage: "尚未收到消息",
     queuedMessage: "",
     currentUserEnvelope: "",
     currentHandler: "",
     handlerState: "joined",
     inputState: "waiting",
-    currentModel: "model idle",
+    currentModel: "模型空闲",
     modelState: "idle",
     reasoningState: "idle",
     reasoningDetail: "",
@@ -1638,7 +1638,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       message,
       envelope: JSON.stringify({ type: frame.data.handler, payload: frame.data.payload }),
       handlerState: "joined",
-      currentModel: "model idle",
+      currentModel: "模型空闲",
       modelState: "idle",
       reasoningState: "idle",
       reasoningDetail: "",
@@ -1669,7 +1669,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         return true;
       case "model_interaction_started":
         markRuntimeNode(pair.model);
-        laneState.currentModel = frame.data.model ?? "unknown model";
+        laneState.currentModel = frame.data.model ?? "未知模型";
         laneState.modelState = "running";
         laneState.reasoningState = "waiting";
         return true;
@@ -1777,7 +1777,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       status: "requested",
       tone: "tool",
       statusTone: "queue",
-      subtitle: parentToolId ? "Code Mode host call" : "waiting to dispatch",
+      subtitle: parentToolId ? "Code Mode 宿主调用" : "等待分发",
       parentToolId,
       flowGroup: flowGroupForTool(toolId, parentToolId)
     };
@@ -1876,11 +1876,11 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           s.currentUserEnvelope,
           frame.data.handler
         ]);
-        s.inputState = `${s.queued} queued`;
+        s.inputState = `${s.queued} 项排队中`;
       } else {
         // The card now shows this message, and turn_started is at least a frame away (the
         // frame a turn jump lands on), so the label can't wait for it.
-        s.inputState = `turn ${frame.data.turn_number}`;
+        s.inputState = `第 ${frame.data.turn_number} 轮`;
       }
     }
     if (frame.event === "turn_started") {
@@ -1888,7 +1888,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       s.activeTurn = frame.data.turn_number;
       s.status = "running";
       s.failed = false;
-      s.inputState = `turn ${frame.data.turn_number}`;
+      s.inputState = `第 ${frame.data.turn_number} 轮`;
       // Later queued messages overwrote the card's text; the turn starting now is about its own.
       const opening = s.queuedByTurn.get(frame.data.turn_number);
       if (opening) [s.currentUserMessage, s.currentUserEnvelope, s.currentHandler] = opening;
@@ -1910,7 +1910,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (s.queued > 0) s.queued -= 1;
     } else if (frame.event === "model_interaction_started") {
       markRuntimeNode("model");
-      s.currentModel = frame.data.model ?? "unknown model";
+      s.currentModel = frame.data.model ?? "未知模型";
       s.modelState = "running";
       s.reasoningState = "waiting";
       s.reasoningStartTs = frame.data.timestamp;
@@ -1987,7 +1987,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
          model_interaction_ended above, and downgrading it here would drop the note the
          card shows in place of the summary it never got. */
       s.reasoningState = s.reasoningDetail || s.reasoningState === "captured" ? "captured" : "idle";
-      s.runtimeHeaderPrefix = "Turn end";
+      s.runtimeHeaderPrefix = "轮次结束";
       s.latestNodeId = null;
     } else if (
       frame.event === "tool_requested" ||
@@ -2009,7 +2009,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (script) {
         runtime.isCodeMode = true;
         runtime.script = script;
-        runtime.subtitle = "Code Mode script";
+        runtime.subtitle = "Code Mode 脚本";
       }
       if ("tool_input" in frame.data) {
         // tool_requested carries null when the model streamed arguments the backend could not
@@ -2026,31 +2026,31 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         runtime.tone = "tool";
         runtime.statusTone = "queue";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode script"
+          ? "Code Mode 脚本"
           : parentToolId
-            ? "Code Mode host call"
+            ? "Code Mode 宿主调用"
             : s.modelState === "running"
-              ? "model still running"
-              : "waiting to dispatch";
+              ? "模型仍在运行"
+              : "等待分发";
       } else if (frame.event === "tool_start") {
         runtime.status = "running";
         runtime.tone = "tool";
         runtime.statusTone = "tool";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode running"
+          ? "Code Mode 运行中"
           : parentToolId
-            ? "host call running"
-            : "execution started";
+            ? "宿主调用运行中"
+            : "已开始执行";
         if (runtime.isCodeMode) markCodeModeStarted(frame.data.tool_id);
       } else if (frame.event === "tool_progress_delta") {
         runtime.status = "running";
         runtime.tone = "tool";
         runtime.statusTone = "tool";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode running"
+          ? "Code Mode 运行中"
           : parentToolId
-            ? "host call running"
-            : "execution in progress";
+            ? "宿主调用运行中"
+            : "正在执行";
         runtime.detail = frame.data.progress_delta;
         runtime.output = frame.data.progress_delta;
       } else if (frame.event === "tool_end") {
@@ -2058,10 +2058,10 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         runtime.tone = "done";
         runtime.statusTone = "done";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode completed"
+          ? "Code Mode 已完成"
           : parentToolId
-            ? "host call completed"
-            : "execution completed";
+            ? "宿主调用已完成"
+            : "执行完毕";
         runtime.detail = toolOutputText(frame.data.tool_output);
         runtime.output = runtime.detail;
         if (runtime.isCodeMode) markCodeModeFinished(frame.data.tool_id);
@@ -2071,10 +2071,10 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         runtime.tone = "error";
         runtime.statusTone = "error";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode failed"
+          ? "Code Mode 失败"
           : parentToolId
-            ? "host call failed"
-            : "execution failed";
+            ? "宿主调用失败"
+            : "执行失败";
         runtime.detail = frame.data.message;
         runtime.output = frame.data.message;
         if (runtime.isCodeMode) markCodeModeFinished(frame.data.tool_id);
@@ -2121,8 +2121,8 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         evaluation.tone = "neutral";
         evaluation.statusTone = "neutral";
         evaluation.detail = frame.data.verdict
-          ? `cancelled — had reached "${frame.data.verdict}"`
-          : "cancelled — the gate was decided first";
+          ? `已取消，取消前判定为「${frame.data.verdict}」`
+          : "已取消，审批已先行处理";
       } else if (frame.event === "auto_approval_evaluation_error") {
         evaluation.status = "failed";
         evaluation.tone = "error";
@@ -2160,17 +2160,17 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         runtime.tone = "approval";
         runtime.statusTone = "approval";
         runtime.subtitle = runtime.isCodeMode
-          ? "Code Mode approval gate"
+          ? "Code Mode 审批"
           : parentToolId
-            ? "host call approval gate"
-            : "human approval gate";
+            ? "宿主调用审批"
+            : "人工审批";
         runtime.detail = JSON.stringify(frame.data.tool_input, null, 2);
         runtime.input = runtime.detail;
       } else {
         runtime.status = frame.data.approved ? "approved" : "denied";
         runtime.tone = frame.data.approved ? "done" : "error";
         runtime.statusTone = frame.data.approved ? "done" : "error";
-        runtime.subtitle = frame.data.approved ? "approval granted" : "approval denied";
+        runtime.subtitle = frame.data.approved ? "审批已通过" : "审批已拒绝";
         runtime.detail = frame.data.reason ?? runtime.detail;
         s.resolvedApprovalToolIds.add(frame.data.tool_id);
         if (!frame.data.approved) {
@@ -2189,14 +2189,14 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         runtime.status = "awaiting";
         runtime.tone = "approval";
         runtime.statusTone = "approval";
-        runtime.subtitle = "waiting on client";
+        runtime.subtitle = "等待客户端";
         runtime.detail = JSON.stringify(frame.data.tool_input, null, 2);
         runtime.input = runtime.detail;
       } else {
         runtime.status = "running";
         runtime.tone = "tool";
         runtime.statusTone = "tool";
-        runtime.subtitle = "callback answered";
+        runtime.subtitle = "已收到回调回应";
       }
       s.tools.set(frame.data.tool_id, runtime);
     } else if (
@@ -2217,7 +2217,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (frame.event === "subagent_started") {
         s.subagentState = "started";
       } else if (frame.event === "subagent_message_sent") {
-        s.subagentState = `${frame.data.handler} → turn ${frame.data.subagent_turn}`;
+        s.subagentState = `${frame.data.handler} → 第 ${frame.data.subagent_turn} 轮`;
       } else if (frame.event === "subagent_reply_received") {
         s.subagentState = `reply ${frame.data.outcome}`;
       } else if (frame.event === "subagent_stream_unavailable") {
@@ -2365,8 +2365,8 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
 
     function messageSections(message: string, envelope: string): Array<AgentNodeContext | null> {
       return [
-        textSection("User message", message, "markdown"),
-        envelope && envelope !== message ? maybeJsonSection("Raw message", envelope) : null
+        textSection("用户消息", message, "markdown"),
+        envelope && envelope !== message ? maybeJsonSection("原始消息", envelope) : null
       ];
     }
 
@@ -2377,45 +2377,45 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
 
       if (scoped && scopedLane) {
         if (scoped.kind === "input") sections.push(...messageSections(scopedLane.message, scopedLane.envelope));
-        else if (scoped.kind === "output") sections.push(replySection("Reply", scopedLane.replyText));
-        else if (scoped.kind === "model") sections.push(textSection("Model", scopedLane.currentModel));
-        else sections.push(textSection("Thought summary", scopedLane.reasoningDetail, "markdown"));
+        else if (scoped.kind === "output") sections.push(replySection("回复", scopedLane.replyText));
+        else if (scoped.kind === "model") sections.push(textSection("模型", scopedLane.currentModel));
+        else sections.push(textSection("思考摘要", scopedLane.reasoningDetail, "markdown"));
       } else if (isSteerNodeId(id)) {
         const steer = s.steers.get(id.slice("steer:".length));
         sections.push(
-          textSection("Steering sent to the model", steer?.text, "markdown"),
-          textSection("Carried by tool call", steer?.toolId ?? undefined)
+          textSection("已发送给模型的引导消息", steer?.text, "markdown"),
+          textSection("随工具调用发送", steer?.toolId ?? undefined)
         );
       } else if (id === "input") {
         const rendered = s.currentUserMessage || s.queuedMessage;
-        sections.push(textSection("User message", rendered, "markdown"));
+        sections.push(textSection("用户消息", rendered, "markdown"));
         if (s.currentUserEnvelope && s.currentUserEnvelope !== rendered) {
-          sections.push(maybeJsonSection("Raw message", s.currentUserEnvelope));
+          sections.push(maybeJsonSection("原始消息", s.currentUserEnvelope));
         }
       } else if (id === "model") {
         /* The model's own output and its thinking — the two things asked for by
            name. Both were already in this scope; nothing reached them because the
            inspector only ever read `detail`, and this node has never had one. */
         sections.push(
-          replySection("Model output"),
-          textSection("Thought summary", reasoningSummary, "markdown"),
-          textSection("Model", s.currentModel)
+          replySection("模型输出"),
+          textSection("思考摘要", reasoningSummary, "markdown"),
+          textSection("模型", s.currentModel)
         );
       } else if (id === "reasoning") {
-        sections.push(textSection("Thought summary", reasoningSummary, "markdown"));
+        sections.push(textSection("思考摘要", reasoningSummary, "markdown"));
       } else if (id === "output") {
-        sections.push(replySection("Reply"));
+        sections.push(replySection("回复"));
       } else if (id === "subagent") {
         sections.push(
-          textSection("Subagent", s.subagentSubtitle),
-          textSection("Workflow", s.subagentDetail)
+          textSection("子智能体", s.subagentSubtitle),
+          textSection("工作流", s.subagentDetail)
         );
       } else if (isToolRuntimeNodeId(id)) {
         const runtime = shownTools.get(toolIdFromRuntimeNodeId(id));
         sections.push(
-          runtime?.script ? { label: "Script", text: runtime.script, kind: "code" } : null,
-          maybeJsonSection("Tool input", runtime?.input),
-          maybeJsonSection("Tool output", runtime?.output)
+          runtime?.script ? { label: "脚本", text: runtime.script, kind: "code" } : null,
+          maybeJsonSection("工具输入", runtime?.input),
+          maybeJsonSection("工具输出", runtime?.output)
         );
       } else if (isApprovalEvaluationNodeId(id)) {
         /* The EVALUATION's own content. Before this node existed the events were folded into
@@ -2423,18 +2423,18 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
            one thing it is not about. */
         const evaluation = s.evaluations.get(id.slice("approval:".length));
         sections.push(
-          textSection("Evaluator", evaluation?.evaluator),
-          textSection("Verdict", evaluation?.verdict ?? evaluation?.status),
-          textSection("Reason", evaluation?.detail, "markdown"),
+          textSection("评估器", evaluation?.evaluator),
+          textSection("判定", evaluation?.verdict ?? evaluation?.status),
+          textSection("原因", evaluation?.detail, "markdown"),
           evaluation?.reasoning
-            ? { label: "Evaluator reasoning", text: evaluation.reasoning, kind: "json" }
+            ? { label: "评估器推理过程", text: evaluation.reasoning, kind: "json" }
             : null,
-          textSection("Gated call", evaluation?.toolName)
+          textSection("需要审批的调用", evaluation?.toolName)
         );
       } else if (id === "tool-container") {
         sections.push(
           valueSection(
-            "Delegated runtimes",
+            "委派的运行实例",
             (options.embeddedToolGraphs ?? []).map((graph) => ({
               status: graph.status,
               activeTurn: graph.activeTurn,
@@ -2444,11 +2444,11 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         );
       }
 
-      sections.push(valueSection("Event payload", s.lastFrameByNode.get(id)));
+      sections.push(valueSection("事件载荷", s.lastFrameByNode.get(id)));
       const built = sections.filter((section): section is AgentNodeContext => section != null);
       /* Unreachable for every id above, and the reason there is no apology string
          left in this file: a node with nothing else still describes itself. */
-      return built.length > 0 ? built : [{ label: "Node", text: id, kind: "text" }];
+      return built.length > 0 ? built : [{ label: "节点", text: id, kind: "text" }];
     }
 
     function nodeDataFor(id: LocalNodeId): AgentNodeData {
@@ -2463,7 +2463,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           title: laneState.handler,
           variant: "prompt",
           state: "joined",
-          subtitle: "mid-turn message",
+          subtitle: "轮次中的消息",
           detail: laneState.message,
           nodeHeight: stateNodeHeight,
           active
@@ -2479,7 +2479,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
                 : "neutral",
           title: laneState.handler,
           state: laneState.replyState,
-          subtitle: "reply",
+          subtitle: "回复",
           detail: laneState.replyText,
           markdown: !laneState.replyIsData && laneState.replyState !== "error",
           nodeHeight: stateNodeHeight,
@@ -2489,7 +2489,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (kind === "model") {
         return {
           tone: laneState.modelState === "running" ? "model" : "neutral",
-          title: "Model interaction",
+          title: "模型交互",
           state: laneState.modelState,
           subtitle: laneState.currentModel,
           size: "large",
@@ -2501,9 +2501,9 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           laneState.reasoningState === "running" || laneState.reasoningState === "captured"
             ? "reasoning"
             : "neutral",
-        title: "Thought summary",
+        title: "思考摘要",
         state: laneState.reasoningState,
-        subtitle: "thinking trace",
+        subtitle: "思考记录",
         detail: laneState.reasoningDetail || NO_THOUGHT_SUMMARY,
         nodeHeight: resultNodeHeight,
         active
@@ -2518,16 +2518,16 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       const justClaimed = status === "claimed" && lingeringTools.has(id);
       return {
         tone: justClaimed ? "done" : status === "claimed" ? "neutral" : status === "dropped" ? "error" : "queue",
-        title: "Steer",
+        title: "引导消息",
         state: status,
         subtitle:
           status === "claimed"
             ? carrier
-              ? `sent with ${carrier}`
-              : "sent to the model"
+              ? `已随 ${carrier} 发送`
+              : "已发送给模型"
             : status === "dropped"
-              ? "never reached the model"
-              : "waiting for the next tool result",
+              ? "未送达模型"
+              : "等待下一条工具结果",
         detail: steer?.text ?? "",
         markdown: true,
         nodeHeight: stateNodeHeight,
@@ -2547,10 +2547,10 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           tone: s.queuedByTurn.size > 0 ? "queue" : "neutral",
           /* Named for the handler it is input to: which handler a message reached is the
              question the card answers. */
-          title: s.currentHandler || "Input",
+          title: s.currentHandler || "输入",
           variant: "prompt",
           state: s.inputState,
-          subtitle: "user message",
+          subtitle: "用户消息",
           /* The text, not the envelope it arrived in. The card used to show the
              raw `{"type":"ask","payload":{...}}` — barely legible in four lines
              and plainly wrong now the Result region is big enough to read. The
@@ -2563,14 +2563,14 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (id === "model") {
         return {
           tone: s.modelState === "running" ? "model" : "neutral",
-          title: "Model interaction",
+          title: "模型交互",
           state: s.modelState,
           subtitle: s.currentModel,
           active: activeNodeId === id,
           size: "large",
           metrics: [
-            tokenMetric("input", usage.tokens.input, s.modelState === "running", usage.unreportedCalls),
-            tokenMetric("output", usage.tokens.output, s.modelState === "running", usage.unreportedCalls)
+            tokenMetric("输入", usage.tokens.input, s.modelState === "running", usage.unreportedCalls),
+            tokenMetric("输出", usage.tokens.output, s.modelState === "running", usage.unreportedCalls)
           ]
         };
       }
@@ -2580,16 +2580,16 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
             s.reasoningState === "running" || s.reasoningState === "captured"
               ? "reasoning"
               : "neutral",
-          title: "Thought summary",
+          title: "思考摘要",
           state: s.reasoningState,
           /* How long it thought, once that is a settled number, because that is the question
              a finished thought card is asked; the token count is what it answers until then. */
           subtitle:
             reasoningSeconds != null && reasoningSeconds >= 1
-              ? `Thought for ${formatDuration(reasoningSeconds)}`
+              ? `思考用时 ${formatDuration(reasoningSeconds)}`
               : usage.tokens.thought > 0
-                ? `${formatTokens(usage.tokens.thought)} thought tokens`
-                : "thinking trace",
+                ? `${formatTokens(usage.tokens.thought)} 个思考词元`
+                : "思考记录",
           detail: reasoningSummary,
           nodeHeight: resultNodeHeight,
           active: activeNodeId === id
@@ -2609,10 +2609,10 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
         const retryCount = runtime?.retryCount ?? 1;
         return {
           tone: runtime?.tone ?? "neutral",
-          title: runtime?.name ?? "Tool",
+          title: runtime?.name ?? "工具",
           state: retryCount > 1 ? `${toolStatus} ×${retryCount}` : toolStatus,
           statusTone: runtime?.statusTone,
-          subtitle: runtime?.subtitle ?? "tool lifecycle",
+          subtitle: runtime?.subtitle ?? "工具生命周期",
           detail,
           size: codeModeDimensions ? "container" : undefined,
           nodeWidth: codeModeDimensions?.width,
@@ -2633,10 +2633,10 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           tone: evaluation?.tone ?? "approval",
           /* The evaluator, not the tool: this card is about who judged, and the tool it
              judged is one edge away. */
-          title: evaluation?.evaluator ?? "approval evaluator",
+          title: evaluation?.evaluator ?? "审批评估器",
           state: evaluation?.status ?? "evaluating",
           statusTone: evaluation?.statusTone,
-          subtitle: evaluation ? `auto approval · ${evaluation.toolName}` : "auto approval",
+          subtitle: evaluation ? `自动审批 · ${evaluation.toolName}` : "自动审批",
           detail: evaluation?.detail ?? "",
           nodeHeight: stateNodeHeight,
           active: activeNodeId === id
@@ -2645,8 +2645,8 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       if (id === "tool-container") {
         return {
           ...delegatedState(options.embeddedToolGraphs ?? []),
-          title: "Subagent activity",
-          subtitle: "delegated runtimes",
+          title: "子智能体活动",
+          subtitle: "委派的运行实例",
           active: activeNodeId === id,
           size: "container",
           nodeWidth: embeddedToolLayout?.dimensions.width ?? stateNodeWidth,
@@ -2661,7 +2661,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
               : s.subagentState === "stopped"
                 ? "done"
                 : "agent",
-          title: "Subagent",
+          title: "子智能体",
           state: s.subagentState,
           subtitle: s.subagentSubtitle,
           detail: s.subagentDetail,
@@ -2676,9 +2676,9 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
              moment a failed turn ended (the error is reply text too) while it still said ERROR. */
           tone: s.replyState === "error" ? "error" : s.replyText ? "done" : "neutral",
           /* Named for the handler whose reply it is, as the Input card is for the handler it reached. */
-          title: s.currentHandler || "Output",
+          title: s.currentHandler || "输出",
           state: s.replyState,
-          subtitle: "streaming response",
+          subtitle: "流式回复",
           detail: s.replyText,
           markdown: !s.replyIsData && s.replyState !== "error",
           nodeHeight: resultNodeHeight,
@@ -2687,7 +2687,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       }
       return {
         tone: "neutral",
-        title: "Unknown",
+        title: "未知",
         state: "unknown"
       };
     }
@@ -2790,9 +2790,9 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       layout.runtime,
       {
         tone: runtimeStatus === "error" ? "error" : "agent",
-        title: "Agent runtime",
+        title: "智能体运行时",
         state: runtimeStatus === "idle" ? "idle" : runtimeStatus,
-        subtitle: "model calls, tool execution, and internal state",
+        subtitle: "模型调用、工具执行和内部状态",
         headerPrefix: s.runtimeHeaderPrefix,
         boundaryWidth,
         boundaryHeight,
@@ -2802,7 +2802,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
            exposes, of which the card itself only has room for two. */
         context: [
           {
-            label: "Runtime",
+            label: "运行时",
             text: JSON.stringify(
               {
                 status: s.status,
@@ -2819,7 +2819,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           ...(agentInterface.length > 0
             ? [
                 {
-                  label: "Agent interface",
+                  label: "智能体接口",
                   text: JSON.stringify(agentInterface, null, 2),
                   kind: "json" as const
                 }
@@ -2839,7 +2839,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
       return {
         tone: handlerState === "error" ? "error" : handlerState === "replied" ? "done" : "agent",
         title: handler,
-        subtitle: joined ? "joined" : "turn opener",
+        subtitle: joined ? "已加入本轮" : "本轮首条消息",
         state: handlerState,
         nodeWidth: boundaryWidth - laneBox.insetX * 2,
         nodeHeight: geometry.laneHeight,
@@ -2849,7 +2849,7 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
           ...(joined
             ? messageSections(joined.message, joined.envelope)
             : messageSections(s.currentUserMessage, s.currentUserEnvelope)),
-          joined ? replySection("Reply", joined.replyText) : replySection("Reply")
+          joined ? replySection("回复", joined.replyText) : replySection("回复")
         ].filter((section): section is AgentNodeContext => section != null)
       };
     }
@@ -3143,16 +3143,16 @@ function agentGraphFold(foldOptions: AgentGraphOptions): AgentGraphFold {
 }
 
 function graphSourceLabel(agent: AgentGraphSource): string {
-  if (agent.role === "parent") return "Parent agent";
-  return `${agent.agentKey ?? "subagent"} subagent`;
+  if (agent.role === "parent") return "父智能体";
+  return `子智能体${agent.agentKey ? ` ${agent.agentKey}` : ""}`;
 }
 
 /* The parent's label is the agent name the console header already shows, so
    repeating it here only pushes the real description off the card. */
 function graphSourceSubtitle(agent: AgentGraphSource): string {
   const bits = [agent.role === "parent" ? "" : agent.label];
-  if (agent.subagentId) bits.unshift(`subagent ${agent.subagentId}`);
-  if (agent.stopped) bits.push("stopped");
+  if (agent.subagentId) bits.unshift(`子智能体 ${agent.subagentId}`);
+  if (agent.stopped) bits.push("已停止");
   return bits.filter(Boolean).join(" · ");
 }
 
@@ -3231,7 +3231,7 @@ function scopedGraph(
       boundaryHeight:
         (emptyBoundary ? runtimeHeaderHeight : numericData(item.data, "boundaryHeight", runtimeHeaderHeight)) +
         reasonShift,
-      title: `${graphSourceLabel(agent)} runtime`,
+      title: `${graphSourceLabel(agent)}运行时`,
       /* The runtime's own "model calls, tool execution…" describes cards an empty one lacks. */
       subtitle: [graphSourceSubtitle(agent), emptyBoundary ? "" : item.data.subtitle]
         .filter(Boolean)
@@ -3239,7 +3239,7 @@ function scopedGraph(
     };
     /* Rebuilt from the rewritten title and state, or every child announces itself as the
        generic "Agent runtime, idle" buildAgentGraph named it. */
-    const ariaLabel = [data.title, data.state, reason].filter(Boolean).join(", ");
+    const ariaLabel = [data.title, statusLabel(data.state), reason].filter(Boolean).join("，");
     return { ...item, id: scopedNodeId(item.id), position, data, ariaLabel };
   });
   const edges = graph.edges.map((item) => ({

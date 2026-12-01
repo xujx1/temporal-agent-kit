@@ -207,7 +207,7 @@ describe("the transport lane", () => {
     assert.match(html, /<span class="segment\b/);
     assert.match(html, /<input class="scrub-input\b[^>]*type="range"/);
     assert.doesNotMatch(html, /<button[^>]*class="segment\b/);
-    assert.match(html, /aria-valuetext="Replay start, event 12 of 24"/);
+    assert.match(html, /aria-valuetext="回放起点, 第 12 个事件，共 24 个"/);
     assert.doesNotMatch(html, /class="(?:ridge|tip|knob)\b/);
 
     const source = readFileSync(new URL("./StepController.svelte", import.meta.url), "utf8");
@@ -249,7 +249,7 @@ describe("the replay event card", () => {
     assert.match(source, /<TipCard\s+class="now-card"\s+id="now-card"[\s\S]{0,200}?heading=\{eventTitle\}\s+fields=\{eventFields\}\s+body=\{eventBody\}/);
     const fields = source.slice(source.indexOf("const eventFields"), source.indexOf("const nextSpeed"));
     assert.doesNotMatch(fields, /of \$\{total\}|viewIndex/, "the readout has the position");
-    assert.match(fields, /key: "Agent", value: row\.parentTurnNumber == null \? null : row\.sourceLabel/, "the header has the run's own agent");
+    assert.match(fields, /key: "智能体", value: row\.parentTurnNumber == null \? null : row\.sourceLabel/, "the header has the run's own agent");
     assert.match(fields, /row\.timestamp > 0 \?/, "a zero timestamp is left out, not shown as 1970");
     assert.doesNotMatch(css, /\.now-(head|type|where|body)\b/, "no second copy of the card's layout");
   });
@@ -276,7 +276,7 @@ describe("the position readout", () => {
     const readout = html.slice(nowAt, asideAt);
     assert.match(readout, />12\/24</);
     assert.match(readout, /class="[^"]*\bpos\b[^"]*\bdone\b/);
-    assert.match(readout, /aria-label="12\/24, done"/);
+    assert.match(readout, /aria-label="12\/24，已完成"/);
     assert.doesNotMatch(readout, /class="[^"]*\bdot\b/);
     assert.match(html.slice(0, nowAt), /class="[^"]*\bdot\b/);
 

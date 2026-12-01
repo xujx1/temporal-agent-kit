@@ -167,7 +167,7 @@ describe("a thought card", () => {
     const timed = reasoningCard(turn(SHAPES.openai));
     assert.equal(
       timed.subtitle,
-      "Thought for 3s",
+      "思考用时 3s",
       `the finished card should say how long: ${timed.subtitle}`
     );
     /* Still streaming — the end has not happened yet, so there is no duration to state. */
@@ -178,7 +178,7 @@ describe("a thought card", () => {
     ]).nodes.find((candidate) => candidate.id === "reasoning");
     assert.doesNotMatch(
       midStream.data.subtitle,
-      /Thought for/,
+      /思考 for/,
       "a thought still arriving has no settled duration"
     );
   });
@@ -224,7 +224,7 @@ describe("folding a turn's reasoning into one row", () => {
 
   it("sums each model call's thinking from frame timestamps, not the turn's span", () => {
     const thought = foldTurnThought(rows);
-    assert.equal(thought.seconds, 5, "the tool call between the two thoughts is not thinking");
+    assert.equal(thought.seconds, 5, "the 工具调用 between the two thoughts is not thinking");
     assert.equal(thought.text, "Weighing options. Done.");
     assert.equal(thought.thinking, false);
     assert.equal(thought.firstRowId, "r1");

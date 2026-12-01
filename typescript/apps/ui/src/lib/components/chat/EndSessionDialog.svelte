@@ -46,7 +46,7 @@
       await onConfirm(target.workflowId);
       dialogElement?.close();
     } catch (error) {
-      failure = error instanceof Error ? error.message : "Could not end the session.";
+      failure = error instanceof Error ? error.message : "无法结束会话。";
     } finally {
       ending = false;
     }
@@ -72,16 +72,16 @@
   }}
 >
   {#if target}
-    <h2 id={`${id}-title`}>End this session?</h2>
+    <h2 id={`${id}-title`}>结束此会话？</h2>
     <p class="end-name">{target.name}</p>
-    <p id={`${id}-body`}>The agent stops and you can't send to it again. Its history stays viewable.</p>
+    <p id={`${id}-body`}>智能体将停止运行。你仍可查看会话历史，但无法继续发送消息。</p>
     {#if failure}
       <p class="end-failure" role="alert">{failure}</p>
     {/if}
     <div class="end-actions">
-      <Chip class="end-cancel" size="sm" fill="quiet" onclick={() => dialogElement?.close()}>Cancel</Chip>
+      <Chip class="end-cancel" size="sm" fill="quiet" onclick={() => dialogElement?.close()}>取消</Chip>
       <Chip class="end-confirm" size="sm" fill="solid" tone="error" disabled={ending} onclick={() => void confirm()}>
-        {ending ? "Ending…" : "End session"}
+        {ending ? "正在结束…" : "结束会话"}
       </Chip>
     </div>
   {/if}

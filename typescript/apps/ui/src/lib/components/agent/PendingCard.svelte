@@ -42,7 +42,7 @@
     {:else}
       <strong class="fade-end" dir="auto" {title}>{title}</strong>
     {/if}
-    <span class="when">{when ?? `Turn ${row.turnNumber} · ${formatTimestamp(row.timestamp)}`}</span>
+    <span class="when">{when ?? `第 ${row.turnNumber} 轮 · ${formatTimestamp(row.timestamp)}`}</span>
     {#if action}<span class="action">{@render action()}</span>{/if}
   </header>
   <CallInput input={row.input} />
@@ -50,7 +50,7 @@
   {#if ahead}
     <!-- Live state, not history: the agent is blocked on this now, so it stays answerable
          however far back the cursor is. -->
-    <p class="note">Requested ahead of the replay cursor · waiting on you now</p>
+    <p class="note">请求位于回放位置之后，正在等待你处理</p>
   {/if}
   <!-- The status rides the sticky footer, so a reason field opened on a card taller than the
        queue is in view without scrolling to it, and so is what went wrong with a decision. -->

@@ -512,10 +512,10 @@ export function unpricedModels(usage: CostSummary): string[] {
 /** Hover text for a cost we could not compute. Null when the cost is real. */
 export function unpricedNote(models: string[]): string | null {
   if (models.length === 0) return null;
-  return `No price configured for ${models.join(", ")} — token counts are exact, cost is not estimated.`;
+  return `尚未配置 ${models.join("、")} 的价格。已统计实际词元数，暂时无法估算费用。`;
 }
 
-const tokenFormat = new Intl.NumberFormat("en-US");
+const tokenFormat = new Intl.NumberFormat("zh-CN");
 
 export function formatTokens(value: number): string {
   return tokenFormat.format(value);
@@ -534,5 +534,5 @@ export function tokenFigure(value: number, unreportedCalls: number): string {
 }
 
 export const UNREPORTED_TIP =
-  "A model call ended without reporting token usage, so this counts only the calls that did: " +
-  "a lower bound, not a total.";
+  "部分模型调用未上报词元用量。" +
+  "此处仅统计已上报的调用，实际总用量可能更高。";

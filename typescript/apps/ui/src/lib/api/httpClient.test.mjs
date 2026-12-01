@@ -59,6 +59,12 @@ describe("a failed approval", () => {
 const FALLBACK = "Request failed (502)";
 
 describe("errorFromBody", () => {
+  it("displays the standard server failure in Chinese and retains its HTTP status", () => {
+    const error = errorFromBody("Internal Server Error", FALLBACK, 500);
+    assert.equal(error.message, "服务器内部错误");
+    assert.equal(error.status, 500);
+  });
+
   it("reads the harness's message and keeps its error code", () => {
     const error = errorFromBody(
       JSON.stringify({ error: "ToolApprovalAlreadyResolved", message: "Already decided." }),

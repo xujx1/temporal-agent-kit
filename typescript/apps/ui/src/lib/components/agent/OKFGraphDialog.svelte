@@ -153,16 +153,16 @@
   });
 
   const tierLabel = {
-    unverified: "Unverified",
-    "machine-confirmed": "Machine-confirmed",
-    "human-reviewed": "Confirmed by a person"
+    unverified: "未验证",
+    "machine-confirmed": "机器已确认",
+    "human-reviewed": "人工已确认"
   } as const;
 </script>
 
 <dialog
   bind:this={dialog}
   class="okf-graph"
-  aria-label={`${mount.mount} knowledge graph`}
+  aria-label={`${mount.mount} 知识图谱`}
   onclose={onClose}
   onclick={(event) => {
     if (event.target === dialog) dialog?.close();
@@ -170,13 +170,13 @@
 >
   <header class="surface-head">
     <div class="head-name">
-      <h2 class="head-title" title={`${mount.mount} knowledge graph`}>{mount.mount} knowledge graph</h2>
+      <h2 class="head-title" title={`${mount.mount} 知识图谱`}>{mount.mount} 知识图谱</h2>
       <p class="head-subtitle">
         {#if graph}
-          {plural(graph.concepts.length, "concept")} · {plural(graph.links.length, "link")}
-          {#if graph.truncated}<span class="truncated"> · Only part of the bundle: it is larger than the graph reads.</span>{/if}
+          {plural(graph.concepts.length, "个概念")} · {plural(graph.links.length, "条链接")}
+          {#if graph.truncated}<span class="truncated"> · 知识包超出读取上限，仅显示部分内容。</span>{/if}
         {:else if loading}
-          Reading the bundle…
+          正在读取知识包…
         {/if}
       </p>
     </div>
@@ -185,9 +185,9 @@
     <button
       type="button"
       class="head-button"
-      aria-label="Reload graph"
+      aria-label="重新加载图谱"
       aria-disabled={loading}
-      data-tip="Walk the bundle again"
+      data-tip="重新扫描知识包"
       data-tip-below
       data-tip-align="end"
       disabled={!mount.source}
@@ -196,8 +196,8 @@
     <button
       type="button"
       class="head-button"
-      aria-label="Close graph"
-      data-tip="Close graph"
+      aria-label="关闭图谱"
+      data-tip="关闭图谱"
       data-tip-below
       data-tip-align="end"
       onclick={() => dialog?.close()}
@@ -207,37 +207,35 @@
   <div class="graph-body">
 
     <p class="provenance">
-      The whole bundle as it is in its store <strong>now</strong>{graph
-        ? `, read at ${formatTimestamp(graph.walked_at)}`
-        : ""}: every concept, not only the ones this session touched, and not as of this point
-      in the session.
+      存储中知识包的 <strong>当前内容</strong>{graph
+        ? `，读取于 ${formatTimestamp(graph.walked_at)}`
+        : ""}，包含所有概念。
     </p>
     {#if !live}
       <div class="scrubbed callout-warning" role="note">
         <p>
-          You're looking at an earlier point in the session. The graph is current, so it may
-          hold memories the agent hadn't written yet at this point.
+          你正在回放较早的会话记录。图谱显示当前内容，可能包含智能体后来才写入的记忆。
         </p>
         {#if onJumpToLive}
-          <Chip label="Jump to latest step" tone="accent" size="xs" onclick={onJumpToLive} />
+          <Chip label="跳至最新步骤" tone="accent" size="xs" onclick={onJumpToLive} />
         {/if}
       </div>
     {/if}
 
     <div class="columns">
-      <section class="canvas" aria-label="Graph">
+      <section class="canvas" aria-label="图谱">
         <div class="filters">
           <label class="field">
             <Search size={14} aria-hidden="true" />
             <input
               bind:this={searchInput}
               type="search"
-              placeholder="Search titles, ids, tags"
-              aria-label="Search concepts"
+              placeholder="搜索标题、ID 或标签"
+              aria-label="搜索概念"
               bind:value={query}
             />
           </label>
-          <div class="types" role="group" aria-label="Concept types">
+          <div class="types" role="group" aria-label="概念类型">
             {#each types as { type, count } (type)}
               {@const shown = !hiddenTypes.includes(type)}
               <Chip fill="quiet" size="xs" active={shown} aria-pressed={shown} onclick={() => toggleType(type)}>
@@ -252,13 +250,12 @@
             <p class="callout-warning">{graphError}</p>
           {:else if !mount.source}
             <p class="hint">
-              The graph is available once this session has used the mount: that is when the
-              console learns where the bundle is stored.
+              本会话访问挂载点后，控制台即可找到知识包并显示图谱。
             </p>
           {:else if loading && !graph}
-            <p class="hint">Reading the bundle…</p>
+            <p class="hint">正在读取知识包…</p>
           {:else if graph && graph.concepts.length === 0}
-            <p class="hint">The bundle has no concepts yet.</p>
+            <p class="hint">知识包中暂无概念。</p>
           {:else if graph}
             <OKFGraphView {graph} {colors} {query} {hiddenTypes} bind:selectedId />
           {/if}
@@ -267,11 +264,11 @@
 
       <aside class="concept" aria-live="polite">
         {#if !selectedId}
-          <p class="hint">Select a concept to read it.</p>
+          <p class="hint">选择要阅读的概念。</p>
         {:else if !concept}
           <h3>{selectedId}</h3>
           <p class="hint">
-            Not written yet: other concepts link here, but the bundle has no
+            其他概念链接到了这里，但知识包中尚无
             <code>{selectedId}.md</code>.
           </p>
         {:else}
@@ -280,7 +277,7 @@
           <div class="facts">
             <Chip label={concept.type} size="sm" fill="quiet" />
             {#if concept.status !== "stable"}<Chip label={concept.status} size="sm" fill="quiet" />{/if}
-            {#if concept.stale}<Chip label="Stale" size="sm" fill="quiet" />{/if}
+            {#if concept.stale}<Chip label="已过期" size="sm" fill="quiet" />{/if}
             <Chip label={tierLabel[concept.trust_tier]} size="sm" fill="quiet" />
           </div>
           {#if concept.description}<div class="description"><MarkdownMessage text={concept.description} compact /></div>{/if}
@@ -294,19 +291,19 @@
           {#if related && (related.linksTo.length > 0 || related.citedBy.length > 0)}
             <div class="links">
               {#if related.linksTo.length > 0}
-                <h4>Links to</h4>
+                <h4>链接到</h4>
                 <ul>
                   {#each related.linksTo as link (link.target)}
                     <li>
                       <button type="button" class="link" onclick={() => (selectedId = link.target)}>
-                        {titleOf(link.target)}{#if link.dangling}<span class="ghost-note"> (not written yet)</span>{/if}
+                        {titleOf(link.target)}{#if link.dangling}<span class="ghost-note"> （尚未编写）</span>{/if}
                       </button>
                     </li>
                   {/each}
                 </ul>
               {/if}
               {#if related.citedBy.length > 0}
-                <h4>Cited by</h4>
+                <h4>被引用于</h4>
                 <ul>
                   {#each related.citedBy as link (link.source)}
                     <li>
@@ -324,9 +321,9 @@
             {#if bodyError}
               <p class="callout-warning">{bodyError}</p>
             {:else if !body || body.path !== concept.path}
-              <p class="hint">Reading…</p>
+              <p class="hint">读取中…</p>
             {:else if body.text === null}
-              <p class="hint">Binary file; no preview.</p>
+              <p class="hint">二进制文件，无法预览。</p>
             {:else}
               <MarkdownMessage text={body.text} />
             {/if}
@@ -334,7 +331,7 @@
         {/if}
         {#if related && !concept && related.citedBy.length > 0}
           <div class="links">
-            <h4>Cited by</h4>
+            <h4>被引用于</h4>
             <ul>
               {#each related.citedBy as link (link.source)}
                 <li>

@@ -48,7 +48,7 @@ class Dataset(BaseModel):
     @model_validator(mode="after")
     def unique_inputs(self):
         if len({item.input for item in self.items}) != len(self.items):
-            raise ValueError("Each input must appear once in an import")
+            raise ValueError("同一次导入中，每条输入只能出现一次")
         return self
 
 
@@ -119,7 +119,7 @@ def pages(client, path, **params):
 
 def hosted_dataset(client, name):
     if name in (".", ".."):
-        raise HTTPException(422, "Invalid dataset name")
+        raise HTTPException(422, "数据集名称无效")
     return request(client, "GET", "v2/datasets/" + quote(name, safe=""), optional=True)
 
 
@@ -146,14 +146,14 @@ def catalog():
 
 def managed_skill_version(client, name, version, *, content=False):
     if name in ("", ".", "..") or type(version) is not int or version < 1:
-        raise HTTPException(422, "Skill 名称或版本号无效")
+        raise HTTPException(422, "技能名称或版本号无效")
     params = {"version": version}
     if content:
         params["includeContent"] = True
     result = request(client, "GET", "skills/" + quote(name, safe=""), params=params, optional=True)
     if result is not None and (not isinstance(result, dict) or result.get("name") != name
                                or type(result.get("version")) is not int or result["version"] != version):
-        raise HTTPException(502, "Skill 版本与请求不符")
+        raise HTTPException(502, "技能版本与请求不符")
     return result
 
 
@@ -176,24 +176,24 @@ def load_managed_skill(client, name, version):
     """Read an immutable skill revision and verify its complete UTF-8 file manifest."""
     result = managed_skill_version(client, name, version, content=True)
     if result is None:
-        raise HTTPException(404, "所选 Skill 版本不存在")
+        raise HTTPException(404, "所选技能版本不存在")
     if not isinstance(result.get("files"), list):
-        raise HTTPException(502, "Skill 文件清单无效")
+        raise HTTPException(502, "技能文件清单无效")
     files = {}
     for item in result["files"]:
         path = item.get("path") if isinstance(item, dict) else None
         if (not isinstance(path, str) or path in files or "\\" in path
                 or any(part in ("", ".", "..") for part in path.split("/"))):
-            raise HTTPException(502, "Skill 文件路径无效或重复")
+            raise HTTPException(502, "技能文件路径无效或重复")
         content = item.get("content")
         if not isinstance(content, str):
-            raise HTTPException(502, "Skill 文件缺少文本内容")
+            raise HTTPException(502, "技能文件缺少文本内容")
         digest = base64.b64encode(hashlib.sha256(content.encode("utf-8")).digest()).decode("ascii")
         if digest != item.get("sha256Hash"):
-            raise HTTPException(502, "Skill 文件 SHA-256 校验失败")
+            raise HTTPException(502, "技能文件 SHA-256 校验失败")
         files[path] = {"path": path, "sha256Hash": digest, "content": content}
     if "SKILL.md" not in files:
-        raise HTTPException(502, "Skill 缺少根目录 SKILL.md")
+        raise HTTPException(502, "技能缺少根目录 SKILL.md")
     return {"name": name, "version": version, "text": files["SKILL.md"]["content"], "files": list(files.values())}
 
 
@@ -216,9 +216,9 @@ def get_binding(agent: str, skill: str, dataset: str | None = None) -> dict[str,
     rows = [row for row in list_bindings(agent)["bindings"]
             if row["skill"] == skill and (dataset is None or row["dataset"] == dataset)]
     if not rows:
-        raise HTTPException(404, "Skill binding not found")
+        raise HTTPException(404, "找不到技能绑定")
     if len(rows) != 1:
-        raise HTTPException(409, "Select a dataset for this skill")
+        raise HTTPException(409, "请为该技能选择数据集")
     return rows[0]
 
 
@@ -228,12 +228,12 @@ def bind(agent: Name, binding: Binding):
         is_managed = binding.instruction_source == "skill"
         collection = "skills" if is_managed else "v2/prompts"
         if not any(row["name"] == binding.prompt for row in pages(client, collection, name=binding.prompt)):
-            raise HTTPException(422, "Skill 不存在" if is_managed else "提示词不存在")
+            raise HTTPException(422, "技能不存在" if is_managed else "提示词不存在")
         if hosted_dataset(client, binding.dataset) is None:
             raise HTTPException(422, "数据集不存在")
     if (agent, binding.skill, binding.dataset) == (VOC_AGENT, VOC["skill"], VOC["dataset"]):
         if is_managed or binding.model_dump(exclude={"instruction_source"}) != VOC:
-            raise HTTPException(409, "The installed VOC binding is managed by its agent")
+            raise HTTPException(409, "该 VOC 绑定由对应智能体管理")
     else:
         with database() as conn:
             conn.execute("""
@@ -251,7 +251,7 @@ def load_cases(name: str) -> list[dict[str, str]]:
             SELECT id, ref, input, expected FROM cases WHERE dataset=? AND published=1 ORDER BY rowid
         """, (name,)).fetchall()
     if not rows:
-        raise HTTPException(404, "This dataset has no published local cases")
+        raise HTTPException(404, "此数据集尚无已发布的本地样本")
     return [dict(row) for row in rows]
 
 
@@ -263,7 +263,7 @@ def get_dataset(name: Name):
         try:
             rows = voc_cases()
         except (FileNotFoundError, KeyError) as exc:
-            raise HTTPException(404, "The installed VOC dataset is unavailable on this machine") from exc
+            raise HTTPException(404, "此计算机上找不到内置的 VOC 数据集") from exc
     else:
         rows = load_cases(name)
     return {"name": name, "items": [{k: row[k] for k in ("ref", "input", "expected")} for row in rows]}
@@ -294,7 +294,7 @@ def check_owner(remote, local):
     if (not isinstance(metadata, dict) or metadata.get("evaluationStudioOwner") != local["owner"]
             or remote.get("name") != local["name"] or not remote.get("id")
             or remote["id"] != (local["cloud_id"] or local["owner"])):
-        raise HTTPException(409, "This hosted dataset is managed elsewhere")
+        raise HTTPException(409, "此托管数据集由其他应用管理")
 
 
 def sync_item(client, cloud_id, row):
@@ -306,7 +306,7 @@ def sync_item(client, cloud_id, row):
     if (remote.get("id") != row["id"] or remote.get("datasetId") != cloud_id
             or remote.get("input") != ref or remote.get("expectedOutput") is not None
             or remote.get("status") != "ACTIVE"):
-        raise HTTPException(409, "Hosted item differs from its local reference")
+        raise HTTPException(409, "托管样本与本地引用不一致")
 
 
 @router.post("/datasets")
@@ -314,17 +314,17 @@ def import_dataset(dataset: Dataset):
     """Merge inputs, update matching expectations, and publish references only."""
     name = dataset.name
     if name == VOC["dataset"]:
-        raise HTTPException(409, "The VOC dataset is managed by its agent")
+        raise HTTPException(409, "此 VOC 数据集由对应智能体管理")
     with cloud() as client, database() as conn:
         conn.execute("BEGIN IMMEDIATE")
         local = conn.execute("SELECT * FROM datasets WHERE name=?", (name,)).fetchone()
         remote = hosted_dataset(client, name)
         if remote is not None:
             if local is None:
-                raise HTTPException(409, "This hosted dataset is managed elsewhere")
+                raise HTTPException(409, "此托管数据集由其他应用管理")
             check_owner(remote, local)
         elif local and local["cloud_id"]:
-            raise HTTPException(409, "The previously linked hosted dataset is missing")
+            raise HTTPException(409, "找不到先前绑定的托管数据集")
 
         if local is None:
             conn.execute("INSERT INTO datasets(name, owner) VALUES (?, ?)", (name, str(uuid4())))
@@ -341,7 +341,7 @@ def import_dataset(dataset: Dataset):
         remote = hosted_dataset(client, name)
         if remote is None:
             if local["cloud_id"]:
-                raise HTTPException(409, "The previously linked hosted dataset is missing")
+                raise HTTPException(409, "找不到先前绑定的托管数据集")
             try:
                 write_by_id(client, "upsertDataset", {
                     "name": name, "id": local["owner"], "metadata": {"evaluationStudioOwner": local["owner"]},

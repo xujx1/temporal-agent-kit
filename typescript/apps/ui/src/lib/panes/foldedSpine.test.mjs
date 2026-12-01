@@ -36,7 +36,7 @@ const foldedPair = (split) => {
 
 describe("a folded column", () => {
   it("stacks a spine for each pane of a split column, each with its own title and kind", () => {
-    assert.deepEqual(spines(foldedPair(true)).sort(), ["Latency waterfall / Latency", "Replay log / Logs"]);
+    assert.deepEqual(spines(foldedPair(true)).sort(), ["Latency waterfall / 延迟", "Replay log / 日志"]);
   });
 
   it("does the same for a tabbed column, not just the tab in front", () => {
@@ -44,7 +44,7 @@ describe("a folded column", () => {
   });
 
   it("leaves a lone folded pane as one spine, as the default desk's logs and latency are", () => {
-    assert.deepEqual(spines(createPaneStack()), ["Replay log / Logs", "Latency waterfall / Latency"]);
+    assert.deepEqual(spines(createPaneStack()), ["Replay log / 日志", "Latency waterfall / 延迟"]);
   });
 });
 
@@ -70,9 +70,9 @@ describe("a desk with every pane folded", () => {
     const stack = createPaneStack();
     stack.foldAll(true);
     const html = body(stack);
-    assert.match(html, /All folded/);
-    assert.doesNotMatch(html, /Open space/, "the panes are not gone");
-    assert.deepEqual(chips(html), ["Unfold all"]);
+    assert.match(html, /面板已全部折叠/);
+    assert.doesNotMatch(html, /打开面板/, "the panes are not gone");
+    assert.deepEqual(chips(html), ["全部展开"]);
     assert.match(html, /class="chip xs quiet/, "a control like the others, not a call to action");
     assert.equal(spines(stack).length, stack.panes.length, "the spines stay where they are");
   });

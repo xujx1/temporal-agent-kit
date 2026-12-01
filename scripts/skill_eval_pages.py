@@ -28,7 +28,7 @@ def page(title, body):
 :root{{color-scheme:light dark}}body{{font:16px/1.65 system-ui,sans-serif;max-width:1080px;margin:auto;padding:2rem}}
 h1,h2{{line-height:1.3}}h2{{margin-top:2rem}}pre{{white-space:pre-wrap;overflow-wrap:anywhere;background:#8882;padding:1rem}}
 th,td{{text-align:left;border-bottom:1px solid #8885;padding:.45rem .8rem}}table{{border-collapse:collapse}}a{{color:light-dark(#164b9b,#a2baff)}}
-</style><a href="/">业务 Agent 控制台</a><h1>{esc(title)}</h1>{body}</html>""")
+</style><a href="/">业务智能体控制台</a><h1>{esc(title)}</h1>{body}</html>""")
 
 
 def anchor(url, label):
@@ -51,11 +51,11 @@ def guide(agent: str | None = None, session: str | None = None):
     if session:
         info = session_state(session)
         if info is None:
-            raise HTTPException(404, "Session 不存在")
+            raise HTTPException(404, "会话不存在")
         agent = next((a["key"] for a in agents if a["workflow_type"] == info["agent_workflow_type"]), agent)
     descriptor = next((a for a in agents if a["key"] == agent), None)
     if agent and descriptor is None:
-        raise HTTPException(404, "Agent 不存在")
+        raise HTTPException(404, "智能体不存在")
     key = agent or "review-reply-v1"
     workflow = descriptor["workflow_type"] if descriptor else "ReviewReplyV1"
     registration_path = "/agents/" + quote(key, safe="") + "/registration"
@@ -67,13 +67,13 @@ def guide(agent: str | None = None, session: str | None = None):
         session_payload["data"] = {}
     bindings = list_bindings(key)["bindings"]
     binding = bindings[0] if bindings else {
-        "skill": "本地适配器名称", "instruction_source": "skill", "prompt": "托管 Skill 名称", "dataset": "数据集名称"
+        "skill": "本地适配器名称", "instruction_source": "skill", "prompt": "托管技能名称", "dataset": "数据集名称"
     }
     session_query = urlencode({"session_id": session_id})
     body = (
         "<p>"
         + esc(key + " · " + workflow)
-        + "</p><h2>注册 Agent</h2><p>服务端注册工作流类型、任务队列与接口描述，Worker 运行对应代码。可从当前注册记录取得完整请求体。</p>"
+        + "</p><h2>注册智能体</h2><p>服务端注册工作流类型、任务队列与接口描述，工作进程运行对应代码。可从当前注册记录取得完整请求体。</p>"
     )
     body += curl("/api" + registration_path)
     body += "<pre>curl -sS http://127.0.0.1:8000/api/agents -H 'Content-Type: application/json' --data-binary @agents.json</pre><p>agents.json 使用 {&quot;agents&quot;:[注册记录]} 格式。</p>"
@@ -82,7 +82,7 @@ def guide(agent: str | None = None, session: str | None = None):
         body += "<p>按注册记录的 init_data 填写 data 中的启动参数。</p>"
     if handlers:
         body += (
-            "<details><summary>当前 Agent 的消息类型和字段</summary><pre>"
+            "<details><summary>当前智能体的消息类型和字段</summary><pre>"
             + esc(
                 json.dumps(
                     {"handlers": handlers, "$defs": schema.get("$defs", {})}, indent=2, ensure_ascii=False
@@ -116,7 +116,7 @@ def guide(agent: str | None = None, session: str | None = None):
         "/api/evaluations/bindings/" + quote(key, safe=""),
         {
             **binding,
-            "prompt": binding.get("prompt", "已存在的 Prompt 名称"),
+            "prompt": binding.get("prompt", "已存在的提示词名称"),
             "scorer": binding.get("scorer", "policy_reply"),
         },
     )
@@ -133,14 +133,14 @@ def guide(agent: str | None = None, session: str | None = None):
             "request_id": str(uuid.uuid4()),
         },
     )
-    body += "<p>用实验 id 查询状态、按样本回读评分及 Trace。中断后调用 resume，已落盘结果继续复用。</p>"
+    body += "<p>用实验 id 查询状态、按样本回读评分及调用链。中断后调用 resume，已落盘结果继续复用。</p>"
     body += (
         curl("/api/evaluations/runs/<id>")
         + curl("/api/evaluations/runs/<id>/observability")
         + curl("/api/evaluations/runs/<id>/resume", {})
     )
     body += anchor("/docs", "打开可执行的 OpenAPI 文档")
-    body += "<h2>为新 Agent 接入评测</h2><p>当前执行器通过 ask 接收含 text 的消息，读取回复中的 text。注册 schema 可用 x-evaluation-adapters 声明 skill、skill_sha256 和 tool_sha256。Worker 按会话加载实验清单，使用锁定版本的托管 Skill 或 Prompt 和指定模型，并写入该实验臂的版本回执。评价回复与 VOC 商品打标均提供实现示例。</p>"
+    body += "<h2>为新智能体接入评测</h2><p>当前执行器通过 ask 接收含 text 的消息，读取回复中的 text。注册 schema 可用 x-evaluation-adapters 声明 skill、skill_sha256 和 tool_sha256。工作进程按会话加载实验清单，使用锁定版本的托管技能或提示词和指定模型，并写入该实验臂的版本回执。评价回复与 VOC 商品打标均提供实现示例。</p>"
     return page("HTTP 接入文档", body)
 
 
@@ -239,33 +239,33 @@ def observation_page(run_id: uuid.UUID):
         + "</p><p>评分器在本机计算得分。打开此页时会重新核对实验中每条样本的分数。</p>"
     )
     if not r["arms"]:
-        body += "<p>实验正在进行，尚无已核对的 Dataset Run。</p>"
+        body += "<p>实验正在进行，尚无已核对的数据集评测记录。</p>"
     for arm in r["arms"]:
         state = (
             "云端回读一致"
             if arm["matches"]
             else ("云端回读有差异" if arm["source"] == "langfuse" else "云端暂不可用，显示本机快照")
         )
-        kind = "托管 Skill" if arm["instruction_source"] == "skill" else "Prompt"
+        kind = "托管技能" if arm["instruction_source"] == "skill" else "提示词"
         body += f"<h2>{esc(arm['arm'])} · {kind} v{int(arm['version'])}</h2><p>{esc(state)} · 得分 {arm['hits']:g}/{arm['total']} · 已读分数 {arm['scored']} 条</p>"
         body += (
             "<p>核对时间 "
             + esc(arm["checked_at"] or "旧记录未保存时间")
             + " · "
-            + anchor("/?" + urlencode({"s": arm["session"]}), "打开执行 Session")
+            + anchor("/?" + urlencode({"s": arm["session"]}), "打开执行会话")
             + "</p>"
         )
         body += (
             "<p>实验记录 "
             + esc(arm["experiment"])
-            + "</p><table><thead><tr><th>匿名样本</th><th>得分</th><th>Trace</th><th>Score ID</th></tr></thead><tbody>"
+            + "</p><table><thead><tr><th>匿名样本</th><th>得分</th><th>调用链</th><th>评分编号</th></tr></thead><tbody>"
         )
         for row in arm["items"]:
             trace = row["trace"]
             link = anchor(f"/evaluation-observability/{run_id}/traces/" + quote(trace, safe=""), trace)
             body += f"<tr><td>{esc(row['item'])}</td><td>{row['score']:g}</td><td>{link}</td><td>{esc(row['score_id'])}</td></tr>"
         body += "</tbody></table>"
-    return page("评分与 Trace", body)
+    return page("评分与调用链", body)
 
 
 @router.get("/evaluation-observability/{run_id}/traces/{trace_id}", response_class=HTMLResponse)
@@ -296,7 +296,7 @@ def trace_page(run_id: uuid.UUID, trace_id: str):
     except (httpx.HTTPError, KeyError):
         return page("调用明细", body + "<p>当前无法读取调用明细，请稍后刷新。</p>")
     if not observations:
-        return page("调用明细", body + "<p>尚未读取到这条 Trace 的调用记录。</p>")
+        return page("调用明细", body + "<p>尚未读取到这条调用链的调用记录。</p>")
     body += "<table><thead><tr><th>调用</th><th>开始时间</th><th>结束时间</th><th>模型</th><th>指令版本</th></tr></thead><tbody>"
     for row in sorted(observations, key=lambda o: o["startTime"]):
         name, version = observation_instruction(row, arm.get("instruction_source") == "skill")

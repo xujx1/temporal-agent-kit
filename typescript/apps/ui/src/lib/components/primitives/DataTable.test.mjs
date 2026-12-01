@@ -24,7 +24,7 @@ const columns = [
 const draw = (props = {}) =>
   stripComments(
     render(DataTable, {
-      props: { rows, columns, rowKey: (row) => row.key, onRowClick() {}, label: "Agents", ...props }
+      props: { rows, columns, rowKey: (row) => row.key, onRowClick() {}, label: "智能体", ...props }
     }).body
   );
 const textOf = (html) => [...html.matchAll(/>([^<]*)</g)].map((m) => m[1]).join("").trim();
@@ -33,7 +33,7 @@ const headers = (body) => [...body.matchAll(/<th scope="col"[^>]*>[\s\S]*?<\/th>
 describe("DataTable", () => {
   it("is a table, named for assistive tech", () => {
     const body = draw();
-    assert.match(body, /<table aria-label="Agents"[^>]*>[\s\S]*<thead[^>]*>[\s\S]*<tbody[^>]*>/);
+    assert.match(body, /<table aria-label="智能体"[^>]*>[\s\S]*<thead[^>]*>[\s\S]*<tbody[^>]*>/);
   });
 
   it("names each column header for its column alone, with aria-sort on those that sort", () => {
@@ -41,7 +41,7 @@ describe("DataTable", () => {
     assert.match(body, /<th scope="col" aria-label="Agent" class="th-cell[^"]*" aria-sort="none">\s*<span class="th-inner[^"]*">\s*<button type="button" class="th[^"]*" aria-describedby="[^"]+-sort-help">Agent/);
     assert.match(body, /<th scope="col" aria-label="Running" class="th-cell c-runs end[^"]*" aria-sort="none">/);
     assert.match(body, /<th scope="col" aria-label="Note" class="th-cell[^"]*">\s*<span class="th-inner[^"]*">\s*<span class="th[^"]*">Note<\/span>/, "a column that cannot sort keeps a plain label and no aria-sort");
-    assert.match(body, /<span id="[^"]+-sort-help" class="visually-hidden[^"]*">Sorts by this column\.<\/span>/, "how to sort is said once, read with the focused header");
+    assert.match(body, /<span id="[^"]+-sort-help" class="visually-hidden[^"]*">按此列排序\.<\/span>/, "how to sort is said once, read with the focused header");
   });
 
   it("names each row with a row header holding its button, in the rows' order", () => {
@@ -58,14 +58,14 @@ describe("DataTable", () => {
     const body = draw({ columnSizing });
     assert.match(body, /<col style="width: calc\(120px \+ var\(--gutter\)\);"\/>/);
     assert.equal(body.match(/role="separator"/g)?.length, 1, "only a sized column has a handle");
-    assert.match(body, /<div class="resize[^"]*" role="separator" aria-orientation="vertical" aria-label="Resize Running" aria-valuenow="120" aria-valuemin="64" aria-valuemax="192" tabindex="0"/);
+    assert.match(body, /<div class="resize[^"]*" role="separator" aria-orientation="vertical" aria-label="调整Running列宽" aria-valuenow="120" aria-valuemin="64" aria-valuemax="192" tabindex="0"/);
   });
 
   it("draws a row's menu over its last cell, not in a column of its own", () => {
     const body = draw({ rowActions: () => [{ label: "Copy", run() {} }] });
     assert.deepEqual(headers(body), ["Agent", "Running", "Note"], "no header for the menu, so the table ends at the pane's inset");
     assert.equal(body.match(/<col\b/g)?.length, 3);
-    assert.match(body, /<td class="td[^"]*"><span>—<\/span><span class="row-actions[^"]*" title="">\s*<button type="button" class="head-button row-more[^"]*" aria-label="More actions"/, "inside the last cell, without the row's title");
+    assert.match(body, /<td class="td[^"]*"><span>—<\/span><span class="row-actions[^"]*" title="">\s*<button type="button" class="head-button row-more[^"]*" aria-label="更多操作"/, "inside the last cell, without the row's title");
   });
 
   it("names the caller's class on the table's wrapper", () => {

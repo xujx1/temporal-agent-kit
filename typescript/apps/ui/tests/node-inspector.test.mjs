@@ -21,7 +21,7 @@ describe("the graph details dialog", () => {
     assert.match(head, /<header class="surface-head">/);
     assert.match(head, /<h2 class="head-name">\s*<StateGlyph [^>]*\/>\s*<span class="head-title"/);
     assert.match(head, /<StatusChip [^>]*\bplain\b/);
-    assert.match(head, /<button[^>]*class="head-button"[^>]*aria-label="Close details"/);
+    assert.match(head, /<button[^>]*class="head-button"[^>]*aria-label="关闭详情"/);
     assert.doesNotMatch(head, /<IconButton|<Badge/, "nothing boxed in the head");
     assert.doesNotMatch(flow, /inspector-dot/, "no decorative tone square");
   });

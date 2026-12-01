@@ -46,6 +46,6 @@ export function toolImages(output: string | undefined, toolName = ""): ToolImage
   }
   const found: string[] = [];
   collect(parsed, found);
-  const alt = toolName ? `Image from ${toolName}` : "";
+  const alt = toolName ? `来自 ${toolName} 的图片` : "";
   return [...new Set(found)].filter((src) => imagePolicy(src)).map((src) => ({ src, alt }));
 }

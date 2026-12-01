@@ -283,12 +283,12 @@
             dir="auto"
             tabindex="0"
             role="group"
-            aria-label={`${data.title} result`}
+            aria-label={`${data.title} 的结果`}
             bind:this={resultBody}
             onscroll={handleScroll}
           >{#if data.markdown}<MarkdownMessage text={drawnDetail} streaming={running} />{:else}{drawnDetail}{/if}</div>
         {:else}
-          <p class="result-empty">{running ? "Waiting for output…" : "No result yet"}</p>
+          <p class="result-empty">{running ? "正在等待输出…" : "暂无结果"}</p>
         {/if}
       </div>
     {/if}
@@ -304,8 +304,8 @@
       {#if openNode}
         <IconButton
           class="nodrag nopan"
-          label={`Open ${data.title} details`}
-          tip="Open details"
+          label={`查看 ${data.title} 的详情`}
+          tip="查看详情"
           onclick={(event) => {
             event.stopPropagation();
             openNode(id);
@@ -317,8 +317,8 @@
       {#if viewInLogs}
         <IconButton
           class="nodrag nopan"
-          label={`View ${data.title} in logs`}
-          tip="View in logs"
+          label={`在日志中查看 ${data.title}`}
+          tip="在日志中查看"
           onclick={(event) => {
             event.stopPropagation();
             viewInLogs(id);

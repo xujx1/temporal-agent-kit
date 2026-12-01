@@ -15,7 +15,7 @@ const control = source.match(/<ControlButton[\s\S]*?<\/ControlButton>/)?.[0] ?? 
 describe("graph focus toggle", () => {
   it("reads pressed as focus on, with no tooltip", () => {
     assert.ok(control, "the ControlButton block is present");
-    assert.match(control, /aria-label="Hide finished tool calls"/);
+    assert.match(control, /aria-label="隐藏已结束的工具调用"/);
     assert.match(control, /aria-pressed=\{focus\}/);
     assert.doesNotMatch(control, /aria-pressed=\{!focus\}/);
     assert.doesNotMatch(control, /data-tip|title=/);

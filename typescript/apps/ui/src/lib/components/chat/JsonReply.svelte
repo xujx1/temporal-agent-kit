@@ -85,15 +85,15 @@
   <!-- Copy first, so the tag holds the right edge and nothing is reserved while streaming. -->
   <div class="json-head">
     {#if empty}
-      <span class="json-empty">Empty result</span>
+      <span class="json-empty">结果为空</span>
     {/if}
     {#if !streaming}
-      <Copyable value={body} label="Copy JSON" select={selectAll} data-tip-align="end" data-tip-below />
+      <Copyable value={body} label="复制 JSON" select={selectAll} data-tip-align="end" data-tip-below />
     {/if}
     <span class="code-language-tag">JSON</span>
   </div>
   {#if !empty}
-    <LongContent {id} text={body} {streaming} lines={lineCount} label="JSON reply" {onResize}>
+    <LongContent {id} text={body} {streaming} lines={lineCount} label="JSON 回复" {onResize}>
       <!-- svelte-ignore a11y_no_noninteractive_tabindex: a streaming JSON scroller must be keyboard reachable -->
       <div class="json-body" dir="ltr" tabindex={streaming ? 0 : undefined} bind:this={scroller} onscroll={handleScroll}>
         <!-- A stream is drawn plain: re-highlighting everything so far on every delta is

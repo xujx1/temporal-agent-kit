@@ -35,12 +35,12 @@ describe("RegisterAgentsDialog", () => {
     const body = html();
 
     assert.equal([...body.matchAll(/<fieldset/g)].length, 1);
-    for (const label of ["Key", "Label", "Workflow type", "Task queue", "Description", "Schema document"]) {
+    for (const label of ["标识", "显示名称", "工作流类型", "任务队列", "描述", "架构文档"]) {
       assert.match(body, new RegExp(`<label[^>]*for="[^"]+"[^>]*>${label}`));
     }
-    assert.match(body, />\s*Register agent\s*<\/button>/);
+    assert.match(body, />\s*注册智能体\s*<\/button>/);
     assert.doesNotMatch(body, /注册并配置评估/);
-    assert.doesNotMatch(body, /aria-label="Remove agent 1"/, "the last agent cannot be removed");
+    assert.doesNotMatch(body, /aria-label="移除智能体 1"/, "the last agent cannot be removed");
   });
 
   it("fills one fieldset per given row and counts them on Register", () => {
@@ -49,8 +49,8 @@ describe("RegisterAgentsDialog", () => {
     assert.equal([...body.matchAll(/<fieldset/g)].length, 2);
     assert.match(body, /value="alpha"/);
     assert.match(body, /value="beta-queue"/);
-    assert.match(body, /aria-label="Remove agent 2"/);
-    assert.match(body, />\s*Register 2 agents\s*<\/button>/);
+    assert.match(body, /aria-label="移除智能体 2"/);
+    assert.match(body, />\s*注册 2 个智能体\s*<\/button>/);
   });
 
   it("imports files, a folder or a zip", () => {
@@ -62,8 +62,8 @@ describe("RegisterAgentsDialog", () => {
 
   it("ends on Cancel and Register, the consequential one last", () => {
     const footer = html().slice(html().indexOf('<footer class="register-actions'));
-    const cancel = footer.search(/>\s*Cancel</);
-    const register = footer.search(/>\s*Register agent</);
+    const cancel = footer.search(/>\s*取消</);
+    const register = footer.search(/>\s*注册智能体</);
 
     assert.ok(cancel > -1 && register > cancel);
     assert.match(footer, /<button[^>]*class="chip sm solid accent[^"]*"[^>]*type="submit"/);

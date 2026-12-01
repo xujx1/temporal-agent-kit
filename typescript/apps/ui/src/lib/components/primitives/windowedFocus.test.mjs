@@ -214,7 +214,7 @@ describe("a windowed list", () => {
     assert.match(logs, /class="turns[^"]*" role="feed"/);
     assert.match(
       logs,
-      new RegExp(`role="article" aria-label="Turn \\d+" aria-posinset="1" aria-setsize="${groups.length}" tabindex="-1"`)
+      new RegExp(`role="article" aria-label="第 \\d+ 轮" aria-posinset="1" aria-setsize="${groups.length}" tabindex="-1"`)
     );
   });
 });

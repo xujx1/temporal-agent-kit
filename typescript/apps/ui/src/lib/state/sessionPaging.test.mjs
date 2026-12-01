@@ -114,6 +114,6 @@ describe("session pages", () => {
     assert.deepEqual(ids(controller), ["wf-new", "wf-old"]);
 
     await controller.selectSession("wf-missing");
-    assert.match(controller.sessionsError ?? "", /No session wf-missing/);
+    assert.match(controller.sessionsError ?? "", /找不到会话 wf-missing/);
   });
 });

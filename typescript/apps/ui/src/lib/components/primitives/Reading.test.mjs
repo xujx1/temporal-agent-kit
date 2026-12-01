@@ -54,7 +54,7 @@ describe("pane header readings", () => {
       assert.doesNotMatch(html, /class="roll[\s"-]/, `${pane}: the old rollup cards are back`);
     }
     assert.match(headers.state, /<dd[^>]*>v5<\/dd>/, "State leads with the version at the cursor");
-    assert.match(headers.latency, /class="metric strong[^"]*"[^>]*>(?:(?!<\/div>)[\s\S])*<dt class="kicker[^"]*">total</, "Latency leads with the total");
+    assert.match(headers.latency, /class="metric strong[^"]*"[^>]*>(?:(?!<\/div>)[\s\S])*<dt class="kicker[^"]*">总计</, "Latency leads with the total");
   });
 
   it("does not repeat the agent name, and keeps the figures on one row at the reported width", () => {
@@ -70,19 +70,19 @@ describe("pane header readings", () => {
     const html = render(AgentStatePanel, { props: { states: [board] } }).body;
     const reading = html.slice(html.indexOf('<div class="reading'), html.indexOf('class="changes"'));
 
-    assert.match(reading, /title="board · at cursor"[^>]*>board · at cursor</);
+    assert.match(reading, /title="board · 回放位置"[^>]*>board · 回放位置</);
     assert.doesNotMatch(html, /Tic Tac Toe Agent/);
-    assert.match(headers.tokens, /title="At cursor"/, "the token label is unchanged");
-    assert.match(headers.latency, /title="per step · 1 turn"/, "the latency label is unchanged");
+    assert.match(headers.tokens, /title="回放位置"/, "the token label is unchanged");
+    assert.match(headers.latency, /title="按步骤 · 共 1 轮"/, "the latency label is unchanged");
 
     const strips = [...reading.matchAll(/<dl class="metric-strip/g)];
     assert.equal(strips.length, 1, "the lead figure is its own block above the others");
     const dl = reading.slice(reading.indexOf("<dl"), reading.indexOf("</dl>"));
-    for (const label of ["version", "commits", "this step"]) {
+    for (const label of ["版本", "提交次数", "本步骤"]) {
       assert.match(dl, new RegExp(`<dt class="kicker[^"]*">${label}</dt>`));
     }
     const strong = dl.indexOf("metric strong");
-    const commits = dl.indexOf(">commits<");
+    const commits = dl.indexOf(">提交次数<");
     assert.ok(strong !== -1 && strong < commits, "the lead figure is not in the same strip as commits");
 
     /* Upper bound, in px, for the three figures in the report. They fit the 303px
@@ -118,12 +118,12 @@ describe("pane header readings", () => {
     const html = render(LatencyWaterfall, { props: { timeline: buildStepTimeline(long), viewIndex: 0, onScrub() {} } }).body;
     const reading = html.slice(html.indexOf('<div class="reading'), html.indexOf("</header>"));
 
-    assert.match(reading, /title="per step · 1 turn"/);
+    assert.match(reading, /title="按步骤 · 共 1 轮"/);
     assert.equal([...reading.matchAll(/<dl class="metric-strip/g)].length, 1, "lead and peers share one strip");
     const labels = [...reading.matchAll(/<dt class="kicker[^"]*">([^<]*)</g)].map((m) => m[1]);
-    assert.deepEqual(labels, ["total", "model", "tool", "approval", "check"]);
-    assert.match(reading, /data-tip="approval · 1× · 100% of total"/);
-    assert.match(reading, /class="metric quiet[\s"][^>]*data-tip="approval check · 1× · 0% of total"/);
+    assert.deepEqual(labels, ["总计", "模型", "工具", "审批", "检查"]);
+    assert.match(reading, /data-tip="审批 · 1 次 · 占总耗时 100%"/);
+    assert.match(reading, /class="metric quiet[\s"][^>]*data-tip="审批检查 · 1 次 · 占总耗时 0%"/);
     assert.match(reading, />123h \d\dm \d\ds</, "a multi-day duration is drawn whole");
     assert.doesNotMatch(reading, /wall-clock|own scale/);
   });

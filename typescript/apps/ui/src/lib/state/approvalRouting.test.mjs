@@ -214,7 +214,7 @@ describe("approval routing", () => {
     const sent = approveCalls.length;
     await assert.rejects(
       () => controller.approveTool("agent-session-ghost", gatedToolId, true),
-      /unknown agent workflow/,
+      /找不到对应的智能体工作流/,
       "an id belonging to neither this session nor its children must not be sent at all"
     );
     assert.equal(approveCalls.length, sent, "and nothing must reach /api/approve");

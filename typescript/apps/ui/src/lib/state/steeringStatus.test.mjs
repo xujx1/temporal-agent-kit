@@ -50,10 +50,10 @@ describe("steering in the log", () => {
     assert.deepEqual(
       rows.map((row) => [row.event, row.label, row.toolId]),
       [
-        ["steering_enqueued", "Steering queued", undefined],
-        ["steering_claimed", "Steering sent to the model", "tool-steer-search"],
-        ["steering_enqueued", "Steering queued", undefined],
-        ["steering_dropped", "Steering dropped", undefined]
+        ["steering_enqueued", "引导消息已排队", undefined],
+        ["steering_claimed", "已向模型发送引导消息", "tool-steer-search"],
+        ["steering_enqueued", "引导消息已排队", undefined],
+        ["steering_dropped", "引导消息已丢弃", undefined]
       ]
     );
     assert.equal(rows[0].body, "Morning departures only");
@@ -66,10 +66,10 @@ describe("steering in the log", () => {
 
   it("keeps each row's steering ids, so a claim names exactly what it claimed", () => {
     assert.deepEqual(rows.map((row) => row.steeringIds), [["steering-1"], ["steering-1"], ["steering-2"], ["steering-2"]]);
-    const steeringIds = (row) => rowIdentifiers(row).filter((id) => id.label.includes("steering"));
-    assert.deepEqual(steeringIds(rows[0]), [{ label: "steering", value: "steering-1" }]);
-    assert.deepEqual(steeringIds(rows[1]), [{ label: "claimed steering 1 of 1", value: "steering-1" }]);
-    assert.deepEqual(steeringIds(rows[3]), [{ label: "dropped steering 1 of 1", value: "steering-2" }]);
+    const steeringIds = (row) => rowIdentifiers(row).filter((id) => id.label.includes("引导消息"));
+    assert.deepEqual(steeringIds(rows[0]), [{ label: "引导消息", value: "steering-1" }]);
+    assert.deepEqual(steeringIds(rows[1]), [{ label: "已接收的引导消息（1/1）", value: "steering-1" }]);
+    assert.deepEqual(steeringIds(rows[3]), [{ label: "已丢弃的引导消息（1/1）", value: "steering-2" }]);
   });
 
   it("keeps the claim exactly as it arrived, with nothing the console made up", () => {
@@ -82,12 +82,12 @@ describe("steering in the log", () => {
   it("labels each id a claim settles as one of a list", () => {
     const claim = { ...rows[1], steeringIds: ["a", "b"] };
     assert.deepEqual(
-      rowIdentifiers(claim).filter((id) => id.label.includes("steering")).map((id) => id.label),
-      ["claimed steering 1 of 2", "claimed steering 2 of 2"]
+      rowIdentifiers(claim).filter((id) => id.label.includes("引导消息")).map((id) => id.label),
+      ["已接收的引导消息（1/2）", "已接收的引导消息（2/2）"]
     );
   });
 
   it("names the steering message on the row that queued it", () => {
-    assert.deepEqual(rowIdentifiers(rows[0]).find((id) => id.label === "message"), { label: "message", value: "msg-steer-1" });
+    assert.deepEqual(rowIdentifiers(rows[0]).find((id) => id.label === "消息"), { label: "消息", value: "msg-steer-1" });
   });
 });

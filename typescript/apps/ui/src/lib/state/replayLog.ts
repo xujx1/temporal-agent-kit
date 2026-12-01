@@ -167,14 +167,14 @@ function citationAnnotations(frame: AgentSseFrame): FileCitationAnnotation[] {
 }
 
 function citationBody(citations: FileCitationAnnotation[]): string {
-  if (!citations.length) return "Citation metadata attached.";
+  if (!citations.length) return "已附加引用信息。";
   return citations
     .map(
       (citation) =>
         citation.custom_metadata?.heading ??
         citation.file_name ??
         citation.document_uri ??
-        "Source"
+        "来源"
     )
     .join(", ");
 }
@@ -189,13 +189,13 @@ function citationBody(citations: FileCitationAnnotation[]): string {
 function stateOpsBody(ops: JsonPatchOp[]): string {
   const shown = ops.slice(0, 3).map((op) => `${op.op} ${op.path || "/"}`);
   const rest = ops.length - shown.length;
-  return rest > 0 ? `${shown.join(", ")}, +${rest} more` : shown.join(", ");
+  return rest > 0 ? `${shown.join(", ")}，另有 ${rest} 项` : shown.join(", ");
 }
 
 function modelUsageBody({ tokens, unreportedCalls }: CostSummary): string {
   return unreportedCalls > 0 && tokens.total === 0
-    ? "Usage not reported"
-    : `${tokenFigure(tokens.total, unreportedCalls)} tokens`;
+    ? "未上报用量"
+    : `${tokenFigure(tokens.total, unreportedCalls)} 个词元`;
 }
 
 function normalizeReplayLogFrame(item: AgentSseFrame | ReplayLogFrame): ReplayLogFrame {
@@ -224,11 +224,11 @@ function rowFromFrame(
       event: "stream_error",
       actor: "error",
       tone: "error",
-      label: "Stream error",
+      label: "事件流错误",
       body: frame.data.message,
       citations: [],
       marker: "error",
-      markerLabel: "stream error"
+      markerLabel: "事件流错误"
     };
   }
 
@@ -274,14 +274,14 @@ function rowFromFrame(
       tone: "queue",
       label:
         frame.data.disposition === "joined"
-          ? "Message joined the open turn"
+          ? "消息已加入当前轮次"
           : queued
-            ? "Message queued"
-            : "User message received",
+            ? "消息已排队"
+            : "已收到用户消息",
       body: renderUserMessage(frame.data.handler, frame.data.payload),
       message: { handler: frame.data.handler, payload: frame.data.payload },
       marker: queued ? "queue" : undefined,
-      markerLabel: queued ? "queued turn" : undefined
+      markerLabel: queued ? "轮次已排队" : undefined
     };
   }
 
@@ -290,7 +290,7 @@ function rowFromFrame(
       ...base,
       actor: "queue",
       tone: "queue",
-      label: "Steering queued",
+      label: "引导消息已排队",
       body: frame.data.text,
       steeringIds: [frame.data.steering_id],
       status: "queued"
@@ -304,8 +304,8 @@ function rowFromFrame(
       ...base,
       actor: "queue",
       tone: "done",
-      label: "Steering sent to the model",
-      body: `${count} steering message${count === 1 ? "" : "s"}`,
+      label: "已向模型发送引导消息",
+      body: `${count} 条引导消息`,
       steeringIds: frame.data.steering_ids,
       toolId: frame.data.tool_id ?? undefined,
       status: "claimed"
@@ -318,12 +318,12 @@ function rowFromFrame(
       ...base,
       actor: "queue",
       tone: "queue",
-      label: "Steering dropped",
-      body: `${count} steering message${count === 1 ? "" : "s"} never reached the model`,
+      label: "引导消息已丢弃",
+      body: `${count} 条引导消息未送达模型`,
       steeringIds: frame.data.steering_ids,
       status: "dropped",
       marker: "queue",
-      markerLabel: "steering dropped"
+      markerLabel: "引导消息已丢弃"
     };
   }
 
@@ -332,7 +332,7 @@ function rowFromFrame(
       ...base,
       actor: "system",
       tone: "neutral",
-      label: "Turn started"
+      label: "轮次已开始"
     };
   }
 
@@ -341,7 +341,7 @@ function rowFromFrame(
       ...base,
       actor: "system",
       tone: "neutral",
-      label: "Handler started"
+      label: "处理程序已启动"
     };
   }
 
@@ -350,8 +350,8 @@ function rowFromFrame(
       ...base,
       actor: "model",
       tone: "model",
-      label: "Model started",
-      body: frame.data.model ?? "unknown model",
+      label: "模型调用已开始",
+      body: frame.data.model ?? "未知模型",
       model: frame.data.model,
       status: "running"
     };
@@ -363,7 +363,7 @@ function rowFromFrame(
       ...base,
       actor: "model",
       tone: "done",
-      label: "Model completed",
+      label: "模型调用已完成",
       body: modelUsageBody(summary),
       model: frame.data.model,
       status: "completed",
@@ -378,7 +378,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "tool",
-      label: "Tool requested",
+      label: "已请求调用工具",
       body: frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -392,14 +392,14 @@ function rowFromFrame(
       ...base,
       actor: "approval",
       tone: "approval",
-      label: "Approval requested",
+      label: "已请求审批",
       body: frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       input: frame.data.tool_input,
       status: "awaiting",
       marker: "approval",
-      markerLabel: "approval requested"
+      markerLabel: "已请求审批"
     };
   }
 
@@ -408,13 +408,13 @@ function rowFromFrame(
       ...base,
       actor: "approval",
       tone: "approval",
-      label: "Approval check started",
+      label: "审批检查已开始",
       body: `${frame.data.evaluator} · ${frame.data.tool_name}`,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       status: "awaiting",
       marker: "approval",
-      markerLabel: "approval check"
+      markerLabel: "审批检查"
     };
   }
 
@@ -429,7 +429,7 @@ function rowFromFrame(
       ...base,
       actor: "approval",
       tone,
-      label: `Approval check: ${verdict}`,
+      label: `审批检查：${verdictText(verdict)}`,
       body: frame.data.reason ?? undefined,
       /* The evaluator's structured reasoning, rendered as JSON — this is the whole audit
          record of an automatic decision, and for an escalate it is the only one. */
@@ -450,10 +450,10 @@ function rowFromFrame(
       /* Neutral, not an error: nothing went wrong — the answer simply arrived from
          somewhere else first, and the evaluator was stopped rather than left running. */
       tone: "neutral",
-      label: "Approval check cancelled",
+      label: "审批检查已取消",
       body: frame.data.verdict
-        ? `the gate was decided first; it had reached "${frame.data.verdict}"`
-        : "the gate was decided first",
+        ? `审批已先行处理，检查结果为“${verdictText(frame.data.verdict)}”`
+        : "审批已先行处理",
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       status: "superseded"
@@ -465,13 +465,13 @@ function rowFromFrame(
       ...base,
       actor: "approval",
       tone: "error",
-      label: "Approval check failed",
+      label: "审批检查失败",
       body: frame.data.message,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       status: "awaiting",
       marker: "error",
-      markerLabel: "approval check failed"
+      markerLabel: "审批检查失败"
     };
   }
 
@@ -481,13 +481,13 @@ function rowFromFrame(
       ...base,
       actor: "approval",
       tone: approved ? "done" : "error",
-      label: approved ? "Approval granted" : "Approval denied",
+      label: approved ? "审批已通过" : "审批已拒绝",
       body: frame.data.reason ?? undefined,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       status: approved ? "approved" : "denied",
       marker: approved ? undefined : "error",
-      markerLabel: approved ? undefined : "approval denied"
+      markerLabel: approved ? undefined : "审批已拒绝"
     };
   }
 
@@ -496,7 +496,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "tool",
-      label: "Tool started",
+      label: "工具已启动",
       body: frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -510,7 +510,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "tool",
-      label: "Tool progress",
+      label: "工具进度",
       body: frame.data.progress_delta,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -523,7 +523,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "done",
-      label: "Tool completed",
+      label: "工具已完成",
       body: frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -537,13 +537,13 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "error",
-      label: "Tool failed",
+      label: "工具调用失败",
       body: frame.data.message,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
       status: "failed",
       marker: "error",
-      markerLabel: "tool failed"
+      markerLabel: "工具调用失败"
     };
   }
 
@@ -552,7 +552,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: "approval",
-      label: "Waiting on client",
+      label: "等待客户端响应",
       body: frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -560,7 +560,7 @@ function rowFromFrame(
       outputSchema: frame.data.output_schema,
       status: "awaiting",
       marker: "approval",
-      markerLabel: "callback requested"
+      markerLabel: "已请求回调"
     };
   }
 
@@ -570,7 +570,7 @@ function rowFromFrame(
       ...base,
       actor: "tool",
       tone: ok ? "done" : "error",
-      label: ok ? "Client responded" : `Callback ${frame.data.outcome}`,
+      label: ok ? "客户端已响应" : `回调${frame.data.outcome === "error" ? "失败" : "超时"}`,
       body: frame.data.error ?? frame.data.tool_name,
       toolId: frame.data.tool_id,
       toolName: frame.data.tool_name,
@@ -583,7 +583,7 @@ function rowFromFrame(
       ...base,
       actor: "subagent",
       tone: "agent",
-      label: "Subagent started",
+      label: "子智能体已启动",
       body: `${frame.data.agent_key} · ${frame.data.subagent_id}`,
       detail: frame.data.workflow_id,
       status: "running"
@@ -595,8 +595,8 @@ function rowFromFrame(
       ...base,
       actor: "subagent",
       tone: "tool",
-      label: "Subagent message sent",
-      body: `${frame.data.handler} → turn ${frame.data.subagent_turn}`,
+      label: "已向子智能体发送消息",
+      body: `${frame.data.handler} → 第 ${frame.data.subagent_turn} 轮`,
       detail: `${frame.data.agent_key} · ${frame.data.subagent_id}`,
       status: "dispatched"
     };
@@ -607,8 +607,8 @@ function rowFromFrame(
       ...base,
       actor: "subagent",
       tone: frame.data.outcome === "ok" ? "done" : "error",
-      label: "Subagent reply received",
-      body: `${frame.data.handler} → turn ${frame.data.subagent_turn}`,
+      label: "已收到子智能体回复",
+      body: `${frame.data.handler} → 第 ${frame.data.subagent_turn} 轮`,
       detail: `${frame.data.agent_key} · ${frame.data.subagent_id}`,
       status: frame.data.outcome
     };
@@ -619,7 +619,7 @@ function rowFromFrame(
       ...base,
       actor: "subagent",
       tone: "done",
-      label: "Subagent stopped",
+      label: "子智能体已停止",
       body: `${frame.data.agent_key} · ${frame.data.subagent_id}`,
       detail: frame.data.workflow_id,
       status: "stopped"
@@ -631,12 +631,12 @@ function rowFromFrame(
       ...base,
       actor: "subagent",
       tone: "error",
-      label: "Subagent stream unavailable",
-      body: frame.data.reason || "Subagent detail was unavailable.",
+      label: "子智能体事件流不可用",
+      body: frame.data.reason || "未能获取子智能体详情。",
       detail: frame.data.workflow_id,
       status: "degraded",
       marker: "error",
-      markerLabel: "subagent stream unavailable"
+      markerLabel: "子智能体事件流不可用"
     };
   }
 
@@ -645,7 +645,7 @@ function rowFromFrame(
       ...base,
       actor: "reasoning",
       tone: "model",
-      label: "Reasoning summary",
+      label: "推理摘要",
       body: thoughtDeltaText(frame.data.delta)
     };
   }
@@ -655,7 +655,7 @@ function rowFromFrame(
       ...base,
       actor: "agent",
       tone: "agent",
-      label: "Reply streaming",
+      label: "正在接收回复",
       body: frame.data.text,
       status: "streaming"
     };
@@ -667,7 +667,7 @@ function rowFromFrame(
       ...base,
       actor: "agent",
       tone: "agent",
-      label: "Citation attached",
+      label: "已附加引用",
       body: citationBody(citations),
       citations
     };
@@ -678,7 +678,7 @@ function rowFromFrame(
       ...base,
       actor: "agent",
       tone: "done",
-      label: "Handler reply",
+      label: "处理程序回复",
       body: handlerReply(frame.data, outputSchema).text,
       status: "complete"
     };
@@ -689,7 +689,7 @@ function rowFromFrame(
       ...base,
       actor: "system",
       tone: "neutral",
-      label: "Turn ended",
+      label: "轮次已结束",
       status: "idle"
     };
   }
@@ -701,8 +701,8 @@ function rowFromFrame(
       tone: "neutral",
       label:
         frame.data.reason === "idle_timeout_expired"
-          ? "Agent closed: idle timeout expired"
-          : "Agent closed",
+          ? "智能体已因空闲超时关闭"
+          : "智能体已关闭",
       status: "closed"
     };
   }
@@ -712,10 +712,10 @@ function rowFromFrame(
       ...base,
       actor: "error",
       tone: "error",
-      label: "Handler error",
+      label: "处理程序出错",
       body: frame.data.message,
       marker: "error",
-      markerLabel: "handler error"
+      markerLabel: "处理程序出错"
     };
   }
 
@@ -728,7 +728,7 @@ function rowFromFrame(
       ...base,
       actor: "system",
       tone: "neutral",
-      label: "State registered",
+      label: "状态已注册",
       body: frame.data.state_id,
       status: `v${frame.data.version}`
     };
@@ -739,7 +739,7 @@ function rowFromFrame(
       ...base,
       actor: "system",
       tone: "neutral",
-      label: "State changed",
+      label: "状态已变更",
       body: `${frame.data.state_id} — ${stateOpsBody(frame.data.ops ?? [])}`,
       status: `v${frame.data.version}`
     };
@@ -761,7 +761,7 @@ function buildSummary(turnNumber: number, rows: ReplayLogRow[]): TurnLogSummary 
     startedAt,
     endedAt,
     durationSeconds: endedAt - startedAt,
-    preview: rows.find((row) => row.actor === "user")?.body ?? "No user message",
+    preview: rows.find((row) => row.actor === "user")?.body ?? "暂无用户消息",
     eventCount: rows.length,
     modelCalls: rows.filter((row) => row.event === "model_interaction_ended").length,
     toolCalls: toolIds.size,
@@ -974,18 +974,26 @@ export function buildReplayMarkers(log: ReplayLog): ReplayMarker[] {
     }));
 }
 
-/* Most statuses restate the label they sit next to ("Tool completed" carries
+/* Most statuses restate the label they sit next to ("工具已完成" carries
    status "done"), so a status has to survive these stems before it is worth
    showing. Unknown values like a subagent's "timeout" fall through and stay. */
 const IMPLIED_STATUS_STEMS: Record<string, string[]> = {
-  running: ["start", "progress", "stream"],
-  done: ["complet", "final"],
-  complete: ["complet", "final"],
-  idle: ["end"],
-  dispatched: ["sent"],
-  approved: ["grant"],
-  awaiting: ["request"],
-  degraded: ["unavailable"]
+  requested: ["已请求"],
+  failed: ["失败"],
+  denied: ["拒绝"],
+  queued: ["排队"],
+  stopped: ["停止"],
+  closed: ["关闭"],
+  dropped: ["丢弃"],
+  streaming: ["正在接收"],
+  running: ["start", "progress", "stream", "开始", "启动", "进度"],
+  done: ["complet", "final", "完成"],
+  complete: ["complet", "final", "完成"],
+  idle: ["end", "结束"],
+  dispatched: ["sent", "发送"],
+  approved: ["grant", "通过"],
+  awaiting: ["request", "请求"],
+  degraded: ["unavailable", "不可用"]
 };
 
 /** The row's status, or null when the row's label already carries it. */
@@ -1015,24 +1023,28 @@ export interface RowIdentifier {
  * everything queued, so each id is labelled as one of a list ("claimed steering 1 of 1"), never as
  * a single-valued field.
  */
+function verdictText(verdict: string): string {
+  return ({ approve: "通过", deny: "拒绝", escalate: "转人工" } as Record<string, string>)[verdict] ?? verdict;
+}
+
 function steeringIdentifiers(row: ReplayLogRow): Array<[string, string]> {
   const ids = row.steeringIds ?? [];
-  if (row.event === "steering_enqueued") return ids.map((id) => ["steering", id]);
-  const verb = row.event === "steering_claimed" ? "claimed" : "dropped";
-  return ids.map((id, i) => [`${verb} steering ${i + 1} of ${ids.length}`, id]);
+  if (row.event === "steering_enqueued") return ids.map((id) => ["引导消息", id]);
+  const verb = row.event === "steering_claimed" ? "已接收" : "已丢弃";
+  return ids.map((id, i) => [`${verb}的引导消息（${i + 1}/${ids.length}）`, id]);
 }
 
 export function rowIdentifiers(row: ReplayLogRow): RowIdentifier[] {
   const turnRow = row.event === "turn_started" || row.event === "turn_end";
   const messageRow = row.event.startsWith("message_") || row.event.startsWith("steering_");
   const candidates: Array<[string, string | undefined]> = [
-    ["tool call", row.toolId],
-    ["evaluation", row.evaluationId],
-    ["child workflow", row.childWorkflowId],
-    ["message", messageRow ? row.messageId : undefined],
+    ["工具调用", row.toolId],
+    ["评估", row.evaluationId],
+    ["子工作流", row.childWorkflowId],
+    ["消息", messageRow ? row.messageId : undefined],
     ...steeringIdentifiers(row),
-    ["turn", turnRow ? row.turnId : undefined],
-    ["offset", row.eventOffset?.toString()]
+    ["轮次", turnRow ? row.turnId : undefined],
+    ["偏移量", row.eventOffset?.toString()]
   ];
   return candidates.flatMap(([label, value]) => (value ? [{ label, value }] : []));
 }
@@ -1060,15 +1072,15 @@ export function formatTimestamp(
   const key = JSON.stringify(options);
   let formatter = timestampFormats.get(key);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat(undefined, options);
+    formatter = new Intl.DateTimeFormat("zh-CN", options);
     timestampFormats.set(key, formatter);
   }
   return formatter.format(seconds * 1000);
 }
 
 /** A count and its noun, in the number the count takes: "1 approval", "4 approvals". */
-export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${count.toLocaleString("en-US")} ${count === 1 ? one : many}`;
+export function plural(count: number, noun: string): string {
+  return `${count.toLocaleString("zh-CN")} ${noun}`;
 }
 
 export function formatDuration(seconds: number): string {

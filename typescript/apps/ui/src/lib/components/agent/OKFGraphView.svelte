@@ -359,7 +359,7 @@
   class="graph"
   viewBox={`${-WIDTH / 2} ${-HEIGHT / 2} ${WIDTH} ${HEIGHT}`}
   role="application"
-  aria-label="Knowledge graph"
+  aria-label="知识图谱"
   onpointerdown={onBackgroundDown}
   onpointermove={onMove}
   onpointerup={onUp}
@@ -385,7 +385,7 @@
         {@attach keep(nodeElements, node.id)}
         role="button"
         tabindex="0"
-        aria-label={`${node.label} (${node.ghost ? "not written yet" : node.type})`}
+        aria-label={`${node.label}（${node.ghost ? "尚未编写" : node.type}）`}
         aria-pressed={node.selected}
         onpointerdown={(event) => onNodeDown(event, node.id)}
         onkeydown={(event) => {
@@ -405,12 +405,12 @@
         {/if}
         {#if node.concept?.stale}
           <circle class="badge stale" cx={node.radius * 0.75} cy={-node.radius * 0.75} r="3.5">
-            <title>Stale</title>
+            <title>已过期</title>
           </circle>
         {/if}
         {#if node.concept?.trust_tier === "human-reviewed"}
           <circle class="badge verified" cx={-node.radius * 0.75} cy={-node.radius * 0.75} r="3.5">
-            <title>Confirmed by a person</title>
+            <title>人工已确认</title>
           </circle>
         {/if}
         <text class="label" y={node.radius + 13}>{shortLabel(node.label)}</text>

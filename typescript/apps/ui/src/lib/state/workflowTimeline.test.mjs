@@ -67,21 +67,21 @@ describe("workflow lifecycle folding", () => {
       })),
       [
         {
-          label: "callback · client_lookup",
+          label: "回调 · client_lookup",
           tone: "done",
           durationSeconds: 2,
           ongoing: false,
           detail: undefined
         },
         {
-          label: "callback · client_lookup",
+          label: "回调 · client_lookup",
           tone: "error",
           durationSeconds: 3,
           ongoing: false,
           detail: "error detail"
         },
         {
-          label: "callback · client_lookup",
+          label: "回调 · client_lookup",
           tone: "approval",
           durationSeconds: 3,
           ongoing: true,
@@ -330,8 +330,8 @@ describe("workflow lifecycle folding", () => {
     assert.deepEqual(
       waits.map(({ kind, waitType, label }) => [kind, waitType, label]),
       [
-        ["approval", "approval", "approval · shell"],
-        ["evaluation", "evaluation", "approval check · policy"]
+        ["approval", "approval", "审批 · shell"],
+        ["evaluation", "evaluation", "审批检查 · policy"]
       ]
     );
     assert.equal(new Set(waits.map(({ key }) => key)).size, 2);
@@ -366,7 +366,7 @@ describe("workflow lifecycle folding", () => {
         ["parent", 0],
         ["book_flight", 0],
         ["approval", 1],
-        ["approval check · policy", 2],
+        ["审批检查 · policy", 2],
         ["researcher (child)", 0],
         ["checker (grandchild)", 1],
         ["lookup", 2]
@@ -393,13 +393,13 @@ describe("workflow lifecycle folding", () => {
     assert.deepEqual(shownWorkflowRows(workflow, folds(["r0"])), {
       indexes: [0, 5, 6],
       hidden: { 0: 2 },
-      summaries: { 0: "2 tools" },
+      summaries: { 0: "2 次工具调用" },
       collapsed: new Set(["r0"])
     });
     assert.deepEqual(shownWorkflowRows(workflow, folds(["r1", "r5"])), {
       indexes: [0, 1, 4, 5],
       hidden: { 1: 2, 5: 1 },
-      summaries: { 1: "2 tools", 5: "1 tool" },
+      summaries: { 1: "2 次工具调用", 5: "1 次工具调用" },
       collapsed: new Set(["r1", "r5"])
     });
     const leaf = shownWorkflowRows(workflow, folds(["r2"]));
@@ -555,10 +555,10 @@ describe("the default fold policy", () => {
 
   it("summarises a folded row's direct children by kind, most first", () => {
     const tree = shownWorkflowRows({ rowCount: 8, rowAt: (index) => routine()[index] });
-    assert.deepEqual(tree.summaries, { 0: "1 approval", 2: "3 tools · 2 models" });
+    assert.deepEqual(tree.summaries, { 0: "1 项审批", 2: "3 次工具调用 · 2 次模型调用" });
     assert.equal(
       foldSummary([{ kind: "approval", waitType: "callback" }, { kind: "evaluation" }, { kind: "subagent" }, { kind: "subagent" }]),
-      "2 agents · 1 callback · 1 check"
+      "2 个子智能体 · 1 次回调 · 1 项检查"
     );
     assert.throws(() => foldSummary([{ kind: "workflow" }]), /Unknown timeline row kind/);
   });

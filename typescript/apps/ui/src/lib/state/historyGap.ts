@@ -50,9 +50,9 @@ import { isRootAgentEvent } from "$lib/state/agentIdentity";
  * the absence and the reason and counts nothing, since there is no count to give.
  */
 export const HISTORY_GAP_NOTE =
-  "— Events are missing here. The session's retained history had already been " +
-  "trimmed past this point when this view resumed, so what follows is not " +
-  "continuous with what precedes it.";
+  "— 此处缺少部分事件。" +
+  "恢复视图时，此处的会话历史已被清理，" +
+  "前后记录不连续。";
 
 /** The shape both projections walk: a bare frame, or one tagged with its publisher. */
 type GapInput = AgentSseFrame | { frame: AgentSseFrame };

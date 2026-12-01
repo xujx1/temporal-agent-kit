@@ -28,16 +28,16 @@ describe("logSignal", () => {
   const by = (label) => rows.find((row) => row.label === label);
 
   it("never calls an error routine, and always calls routine events routine", () => {
-    assert.equal(logSignal(by("Tool failed")), "error");
-    assert.equal(logSignal(by("Approval requested")), "approval");
-    for (const label of ["Turn started", "Tool requested", "Tool started", "Tool completed"]) {
+    assert.equal(logSignal(by("工具调用失败")), "error");
+    assert.equal(logSignal(by("已请求审批")), "approval");
+    for (const label of ["轮次已开始", "已请求调用工具", "工具已启动", "工具已完成"]) {
       assert.equal(logSignal(by(label)), null, `${label} is routine`);
     }
   });
 
   it("folds a routine step by default and keeps a step with an error open", () => {
     const heads = logLines(rows).filter((line) => line.kind === "step");
-    const ok = heads.find((line) => line.step.id === by("Tool requested").id);
+    const ok = heads.find((line) => line.step.id === by("已请求调用工具").id);
     const bad = heads.find((line) => line.signal === "error");
     assert.equal(ok?.collapsed, true);
     assert.equal(bad?.collapsed, false);
@@ -64,11 +64,11 @@ describe("logLines", () => {
       lines.find((line) => line.kind === "row" && line.row.label === label && line.row.toolName === name)?.depth;
     assert.equal(lines[0].kind, "step");
     assert.equal(lines[0].depth, 0);
-    assert.equal(depthOf("Tool started", "run_temporal_code"), 1);
+    assert.equal(depthOf("工具已启动", "run_temporal_code"), 1);
     assert.equal(lines.find((line) => line.kind === "step" && line.step.name === "search_flights")?.depth, 1);
-    assert.equal(depthOf("Tool completed", "search_flights"), 2);
+    assert.equal(depthOf("工具已完成", "search_flights"), 2);
     /* In event order under the host: its start, then the calls, then its end. */
-    assert.equal(lines.at(-1).kind === "row" && lines.at(-1).row.label, "Tool completed");
+    assert.equal(lines.at(-1).kind === "row" && lines.at(-1).row.label, "工具已完成");
     assert.equal(lines.at(-1).row.toolName, "run_temporal_code");
   });
 
@@ -94,7 +94,7 @@ describe("logLines", () => {
     const depth = (predicate) => lines.find(predicate)?.depth;
     assert.equal(depth((line) => line.kind === "step" && line.step.kind === "subagent"), 0);
     assert.equal(depth((line) => line.kind === "step" && line.step.name === "search"), 1);
-    assert.equal(depth((line) => line.kind === "row" && line.row.label === "Tool completed"), 2);
-    assert.equal(depth((line) => line.kind === "row" && line.row.label === "Turn started"), 2);
+    assert.equal(depth((line) => line.kind === "row" && line.row.label === "工具已完成"), 2);
+    assert.equal(depth((line) => line.kind === "row" && line.row.label === "轮次已开始"), 2);
   });
 });

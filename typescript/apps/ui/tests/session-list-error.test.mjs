@@ -15,18 +15,18 @@ const markup = (props) =>
 describe("Session Manager list errors", () => {
   it("shows the failure and Retry instead of an empty result", () => {
     const body = markup({ sessions: [], sessionsError: "Sessions failed (500)", onRefreshSessions: () => {} });
-    assert.match(body, /role="alert"[\s\S]*Sessions failed \(500\)[\s\S]*Retry/);
-    assert.doesNotMatch(body, /No matching sessions/);
+    assert.match(body, /role="alert"[\s\S]*Sessions failed \(500\)[\s\S]*重试/);
+    assert.doesNotMatch(body, /没有匹配的会话/);
   });
 
   it("says what a notice says beside the list, with a way to dismiss it and no Retry", () => {
     const body = markup({ sessions: [], notice: "The linked session wf-nope isn't in the session manager.", onDismissNotice: () => {}, onRefreshSessions: () => {} });
-    assert.match(body, /class="session-error session-notice[^"]*" role="status">\s*<p[^>]*>The linked session wf-nope isn't in the session manager\.<\/p>[\s\S]*?Dismiss/);
-    assert.doesNotMatch(body, /Retry/, "retrying would not bring a missing session back");
+    assert.match(body, /class="session-error session-notice[^"]*" role="status">\s*<p[^>]*>The linked session wf-nope isn't in the session manager\.<\/p>[\s\S]*?关闭提示/);
+    assert.doesNotMatch(body, /重试/, "retrying would not bring a missing session back");
   });
 
   it("explains how to begin when no sessions exist", () => {
-    assert.match(markup({ sessions: [] }), /No sessions yet/);
-    assert.match(markup({ sessions: [] }), /Start one with any of your agents\./);
+    assert.match(markup({ sessions: [] }), />暂无会话</);
+    assert.match(markup({ sessions: [] }), /选择智能体即可启动会话。/);
   });
 });

@@ -45,7 +45,7 @@
   const problems = $derived(attempted ? validate(fields, values) : {});
   const alert = $derived(problemSummary(problems) ?? error);
   const locked = $derived(!onsend || submitting || sent);
-  const sendLabel = $derived(submitting ? "Sending…" : "Send");
+  const sendLabel = $derived(submitting ? "发送中…" : "发送");
 
   async function handleSubmit(event: SubmitEvent): Promise<void> {
     event.preventDefault();
@@ -57,7 +57,7 @@
     try {
       payload = buildPayload(fields, values);
     } catch (failure) {
-      error = failure instanceof Error ? failure.message : "Could not build the message.";
+      error = failure instanceof Error ? failure.message : "无法构建消息。";
       return;
     }
     /* Sending locks the field that has focus; the reader's place parks on the card that holds
@@ -67,7 +67,7 @@
     holder?.focus({ preventScroll: true });
     try {
       sent = await onsend!(payload);
-      if (!sent) error = `Could not send ${handler.name}.`;
+      if (!sent) error = `无法发送 ${handler.name}。`;
     } finally {
       submitting = false;
     }
@@ -79,7 +79,7 @@
 <PendingCard
   {row}
   title={handler.name}
-  label={`Action: ${handler.name}`}
+  label={`操作：${handler.name}`}
   {when}
   heading={switcher ? heading : undefined}
 >
@@ -89,18 +89,18 @@
   </form>
   {#snippet status()}
     {#if sent}
-      <p class="note" role="status">Sent · waiting for the agent to continue</p>
+      <p class="note" role="status">已发送，等待智能体继续运行</p>
     {:else if alert}
       <p class="error" role="alert">{alert}</p>
     {/if}
   {/snippet}
   {#snippet foot()}
     {#if oncancel}
-      <Chip fill="quiet" dense label="Cancel" aria-label="Cancel" data-tip="Cancel" disabled={submitting} onclick={oncancel}>
+      <Chip fill="quiet" dense label="取消" aria-label="取消" data-tip="取消" disabled={submitting} onclick={oncancel}>
         {#snippet lead()}<CircleX size={12} />{/snippet}
       </Chip>
     {/if}
-    <Chip type="submit" form={formId} tone="accent" fill="quiet" toned dense label={sendLabel} aria-label={`Send ${handler.name}`} data-tip={`Send ${handler.name}`} disabled={locked}>
+    <Chip type="submit" form={formId} tone="accent" fill="quiet" toned dense label={sendLabel} aria-label={`发送 ${handler.name}`} data-tip={`发送 ${handler.name}`} disabled={locked}>
       {#snippet lead()}<Check size={12} />{/snippet}
     </Chip>
   {/snippet}

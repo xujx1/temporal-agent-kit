@@ -26,27 +26,22 @@
 
   const outcome = $derived(
     report.fellBack
-      ? "Nothing the link named exists, so this is the default desk."
-      : "The rest of the link opened."
+      ? "链接中的面板均不存在，已打开默认工作区。"
+      : "链接中的其余面板已打开。"
   );
 </script>
 
 <div class="link-notice" role="status">
-  <span class="kicker">Link</span>
+  <span class="kicker">链接</span>
 
   <p class="said">
-    <!-- The spaces are written as expressions because Svelte trims whitespace at
-         the edge of a block, and "pane— did you mean" is a line a reader would
-         take for a bug of its own. -->
-    {#each report.tokens as token, index (token.written)}
-      {#if index > 0}{" "}{/if}<code>{token.written}</code> is not a pane{#if token.meant}{" — did you mean "}<code
-          >{token.meant}</code
-        >?{:else}.{/if}
+    {#each report.tokens as token (token.written)}
+      找不到面板 <code>{token.written}</code>{#if token.meant}，你想打开的是 <code>{token.meant}</code> 吗？{:else}。{/if}
     {/each}
     <span class="outcome">{outcome}</span>
   </p>
 
-  <Chip label="Got it" size="xs" fill="bare" onclick={onDismiss} />
+  <Chip label="知道了" size="xs" fill="bare" onclick={onDismiss} />
 </div>
 
 <style>

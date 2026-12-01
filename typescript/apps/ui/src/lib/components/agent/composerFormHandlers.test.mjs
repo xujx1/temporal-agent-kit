@@ -37,37 +37,37 @@ const composer = (agentInterface, logs = []) =>
       props: { items: [], logs, agentLabel: "Tic-tac-toe", sessionId: "wf-root", agentInterface }
     }).body
   );
-const card = (body) => body.match(/<article class="pending-card[^"]*" aria-label="Action: [\s\S]*?<\/article>/)?.[0] ?? "";
+const card = (body) => body.match(/<article class="pending-card[^"]*" aria-label="操作：[\s\S]*?<\/article>/)?.[0] ?? "";
 const composerForm = (body) => body.match(/<form class="composer[\s\S]*?<\/form>/)?.[0] ?? "";
 
 describe("form handlers as attention queue cards", () => {
   it("offers the move as a queue card, counted in the chip as an action", () => {
     const body = composer([newGame, play, setModel]);
     const front = card(body);
-    assert.match(front, /aria-label="Action: play"/, "the handler that takes input, not the command");
+    assert.match(front, /aria-label="操作：play"/, "the handler that takes input, not the command");
     assert.match(front, /role="radiogroup" aria-labelledby="action-play-cell-label"/, "its fields from the schema, the cell as buttons");
     assert.equal(front.match(/role="radio"/g)?.length, 9);
-    assert.match(front, /aria-label="Send play"/);
+    assert.match(front, /aria-label="发送 play"/);
     const switcher = front.match(/<button[^>]*\baction-switch\b[^>]*>[\s\S]*?<\/button>/)?.[0] ?? "";
-    assert.match(switcher, /aria-label="Action: play"/, "several form handlers: one card, switched in place");
+    assert.match(switcher, /aria-label="操作：play"/, "several form handlers: one card, switched in place");
     assert.match(switcher, /aria-haspopup="listbox"/);
     assert.match(switcher, /class="handler-name fade-end[^"]*">play</, "the composer's named control, fading a long name");
     assert.doesNotMatch(front, /<select/, "not a native select, which can only ellipsize");
-    assert.match(body, /1 needs you/);
-    assert.match(body, / · 1 action</);
-    assert.match(front, /Before the first turn/, "no 'your turn': only what the run shows");
+    assert.match(body, /1 项待处理/);
+    assert.match(body, / · 1 项操作</);
+    assert.match(front, /首轮开始前/, "no 'your turn': only what the run shows");
   });
 
   it("deals one card with no switcher for a lone form handler, and one with only Send for no fields", () => {
     assert.doesNotMatch(card(composer([play])), /action-switch/);
     const ping = card(composer([handler("ping", {})]));
-    assert.match(ping, /aria-label="Send ping"/);
+    assert.match(ping, /aria-label="发送 ping"/);
     assert.doesNotMatch(ping, /schema-field/);
   });
 
   it("offers no card while a turn is under way, or by default beside a handler that takes text", () => {
     assert.equal(card(composer([newGame, play], [row("turn_started", 1)])), "");
-    assert.match(card(composer([newGame, play], [row("turn_started", 1), row("turn_end", 1)])), /After turn 1/);
+    assert.match(card(composer([newGame, play], [row("turn_started", 1), row("turn_end", 1)])), /第 1 轮结束后/);
     assert.equal(card(composer([ask, book])), "", "a chat agent's form is a pick away, not a request");
   });
 
@@ -84,10 +84,10 @@ describe("form handlers as attention queue cards", () => {
   it("never sends typed text to a form handler, and says where input goes", () => {
     const body = composer([newGame, play]);
     const box = composerForm(body);
-    assert.match(box, /placeholder="Message"/);
+    assert.match(box, /placeholder="消息"/);
     assert.doesNotMatch(box, /<textarea[^>]*disabled/, "still typeable");
-    assert.match(box, /<button[^>]*data-tip="Use the card above to send play\."[^>]*disabled/, "Send says why it waits");
-    assert.match(body, /class="visually-hidden">Use the card above to send play\.</, "and the box is described by it");
+    assert.match(box, /<button[^>]*data-tip="请使用上方卡片发送 play。"[^>]*disabled/, "Send says why it waits");
+    assert.match(body, /class="visually-hidden">请使用上方卡片发送 play。</, "and the box is described by it");
     assert.doesNotMatch(panel, /fillTarget|for \$\{[^}]*handler\.name\}`/);
   });
 

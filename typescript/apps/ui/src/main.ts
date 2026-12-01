@@ -11,7 +11,7 @@ keepTipsInView(document);
 watchScrollActivity(document);
 
 const target = document.getElementById("app");
-if (!target) throw new Error("Missing #app mount target");
+if (!target) throw new Error("找不到挂载节点 #app");
 
 /* Dev-only: count the page's errors from the start, for the dev tools button. */
 if (import.meta.env.DEV) (await import("./devErrors.svelte")).collectDevErrors();
@@ -48,13 +48,13 @@ if (import.meta.env.DEV) {
      family) still shows, under Other, so the panel never names a fixture that isn't on screen. */
   const catalog = (await import("./lib/mock/catalog")).mockCatalog();
   const listed = catalog.find((entry) => entry.name === mock);
-  const entries = mock != null && !listed ? [...catalog, { name: mock, label: mock, group: "Other" }] : catalog;
+  const entries = mock != null && !listed ? [...catalog, { name: mock, label: mock, group: "其他" }] : catalog;
   /* A fixture's first variant is its default, with or without `&data=`. */
   const variants = listed?.variants;
   const firstVariant = variants ? Object.keys(variants)[0] : undefined;
   const data = params.get("data") ?? "";
   const variant = data === firstVariant ? "" : data;
-  const label = mock == null ? "Live API" : (listed?.label ?? mock);
+  const label = mock == null ? "实时 API" : (listed?.label ?? mock);
   const variantLabel = variants ? (variants[data] ?? variants[firstVariant!]) : undefined;
   const badge = variantLabel ? `${label} · ${variantLabel}` : label;
   (await import("./devTools")).mountDevTools({ catalog: entries, current: mock ?? "", variant, badge });

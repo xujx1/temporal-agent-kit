@@ -88,7 +88,7 @@ describe("ModelBreakdown", () => {
       props: { usage: { tokens: totals, estimatedCostUsd: null, unreportedCalls: 0, modelBreakdown: [row("gpt\n5\tmini"), row(" gpt-5 "), row("")] } }
     }).body;
     const names = [...html.matchAll(/class="name[^"]*"[^>]*><span[^>]*>([^<]*)</g)].map((m) => m[1]);
-    assert.deepEqual(names, ["gpt↵5→mini", " gpt-5 ", "(empty model id)"]);
+    assert.deepEqual(names, ["gpt↵5→mini", " gpt-5 ", "（模型 ID 为空）"]);
     const source = readFileSync(new URL("./ModelBreakdown.svelte", import.meta.url), "utf8");
     assert.match(source, /\.name > span \{[^}]*white-space: pre;/, "edge spaces stay visible and the id stays on one line");
   });
@@ -129,10 +129,10 @@ describe("ModelBreakdown", () => {
     }));
     const html = render(ModelBreakdown, { props: { usage, points, viewIndex: 7 } }).body;
     const text = visibleText(html);
-    assert.match(text, /By turn · latest 5/);
-    assert.doesNotMatch(text, /Turn 2\b/);
-    assert.match(text, /Turn 3 102/);
-    assert.match(text, /Turn 7 106/);
+    assert.match(text, /按轮次 · 最近 5 轮/);
+    assert.doesNotMatch(text, /轮次 2\b/);
+    assert.match(text, /轮次 3 102/);
+    assert.match(text, /轮次 7 106/);
     const source = readFileSync(new URL("./ModelBreakdown.svelte", import.meta.url), "utf8");
     assert.match(source, /\.turn-list \{[^}]*grid-template-columns: repeat\(5, minmax\(0, 1fr\)\)/, "five turns stay on one row");
     assert.match(source, /\.turn-list \{[^}]*direction: ltr;/, "RTL keeps the first and last turn inside the same fixed row");

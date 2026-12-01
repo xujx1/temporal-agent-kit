@@ -55,8 +55,8 @@
     for (const row of rows) counts[noun(row)] = (counts[noun(row)] ?? 0) + 1;
     return Object.entries(counts).sort(([a], [b]) => a.localeCompare(b));
   });
-  const count = $derived(`${rows.length} need${rows.length === 1 ? "s" : ""} you`);
-  const breakdown = $derived(kinds.map(([kind, n]) => ` · ${n} ${kind}${n === 1 ? "" : "s"}`).join(""));
+  const count = $derived(`${rows.length} 项待处理`);
+  const breakdown = $derived(kinds.map(([kind, n]) => ` · ${n} 项${kind === "approval" ? "审批" : kind === "response" ? "回应" : kind === "action" ? "操作" : kind}`).join(""));
   const pagerNoun = $derived(kinds.length === 1 ? kinds[0]![0] : "request");
   /* The shield means a decision; a queue of questions only is not one. */
   const deciding = $derived(kinds.some(([kind]) => kind === "approval"));
@@ -78,9 +78,9 @@
      as the next comes forward from its plate, in one pass. Paging keeps it. */
   const countAnswered = answeredFronts<string | number>();
   const answered = $derived(countAnswered(activeId, rows.map(keyOf)));
-  const title = $derived(pagerNoun.charAt(0).toUpperCase() + pagerNoun.slice(1));
+
   /* One announcement per change, in words. Folded, only the count; it never reopens itself. */
-  const spoken = $derived(rows.length === 0 ? "" : open ? `${title} ${index + 1} of ${rows.length}` : count);
+  const spoken = $derived(rows.length === 0 ? "" : open ? `第 ${index + 1} 项，共 ${rows.length} 项` : count);
 
   /* Once per ask: paging away from the shown row afterwards stays the reader's choice. */
   const showAt = $derived(show == null ? -1 : rows.findIndex((row) => keyOf(row) === show));

@@ -13,7 +13,7 @@
   const id = $props.id();
   const percent = $derived(usage.used / usage.limit);
   const nearlyFull = $derived(percent >= 0.9);
-  const percentFormat = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+  const percentFormat = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
   /* A filled window is never "0%": below the last digit it reads as under it. */
   const percentLabel = $derived(
     percent > 0 && percent < 0.001 ? `<${percentFormat.format(0.001)}` : percentFormat.format(percent)
@@ -22,14 +22,14 @@
 
 <span class="context" class:nearly-full={nearlyFull}>
   <Chip fill="bare" tone={nearlyFull ? "error" : "neutral"} toned={nearlyFull} tabindex={0} aria-describedby={id}>
-    {percentLabel} context
+    {percentLabel} 上下文
   </Chip>
   <span class="context-card" {id} role="tooltip">
     <span class="context-head">
-      <span>Context</span>
+      <span>上下文</span>
       <span class="context-counts">{formatTokens(usage.used)} / {formatTokens(usage.limit)}</span>
     </span>
-    <progress value={Math.min(usage.used, usage.limit)} max={usage.limit} aria-label="Context used"></progress>
+    <progress value={Math.min(usage.used, usage.limit)} max={usage.limit} aria-label="已用上下文"></progress>
   </span>
 </span>
 

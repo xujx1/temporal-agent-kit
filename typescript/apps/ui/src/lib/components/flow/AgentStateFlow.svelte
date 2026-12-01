@@ -32,7 +32,7 @@
   import AgentStateNode, { kindFromState, setNodeLogViewer, setNodeOpener } from "./AgentStateNode.svelte";
   import AgentWorkflowNode from "./AgentWorkflowNode.svelte";
   import AutoFitView from "./AutoFitView.svelte";
-  import StateFlowEmpty from "./StateFlowEmpty.svelte";
+  import StateFlowEmpty, { ariaLabelConfig } from "./StateFlowEmpty.svelte";
 
   /* Asked per rearrangement rather than cached, so the setting takes effect
      without a reload. Absent matchMedia (the self-check paths) means no motion
@@ -222,7 +222,7 @@
   function sectionsFor(data: AgentNodeData): AgentNodeContext[] {
     return Array.isArray(data.context) && data.context.length > 0
       ? data.context
-      : [{ label: "Node", text: JSON.stringify(data, null, 2), kind: "json" }];
+      : [{ label: "节点", text: JSON.stringify(data, null, 2), kind: "json" }];
   }
 
   function handleNodeClick(node: Node<AgentNodeData>): void {
@@ -280,6 +280,7 @@
        moves between panes. Pinch (ctrl+wheel), the corner buttons and dragging
        still zoom and pan the canvas, as on the timeline. -->
   <SvelteFlow
+    {ariaLabelConfig}
     bind:nodes
     bind:edges
     {nodeTypes}
@@ -313,7 +314,7 @@
     <Controls {fitViewOptions} showLock={false}>
       <ControlButton
         class="graph-focus-toggle"
-        aria-label="Hide finished tool calls"
+        aria-label="隐藏已结束的工具调用"
         aria-pressed={focus}
         onclick={() => onFocusChange(!focus)}
       >
@@ -329,14 +330,14 @@
         nodeColor={mapMarkColor}
         nodeClass={mapMarkClass}
         nodeBorderRadius={5}
-        ariaLabel="Flow overview"
+        ariaLabel="流程概览"
       />
     {/if}
     <!-- On the minimap's corner while it shows; in the corner it left once hidden. -->
     <Panel position="bottom-right" class={["minimap-toggle-panel", showMinimap && "open"]}>
       <button
         class="minimap-toggle"
-        aria-label={showMinimap ? "Hide minimap" : "Show minimap"}
+        aria-label={showMinimap ? "隐藏缩略图" : "显示缩略图"}
         onclick={() => {
           showMinimap = !showMinimap;
           writeOperatorPrefs({ flowMinimap: showMinimap });
@@ -367,7 +368,7 @@
       bind:this={inspectorElement}
       class={`node-inspector ${data.tone}`}
       style:--status-color={statusTone === "neutral" ? "var(--text-3)" : `var(--${statusTone})`}
-      aria-label={`${data.title} details`}
+      aria-label={`${data.title} 的详情`}
       onclose={closeInspector}
       onclick={(event) => {
         if (event.target === inspectorElement) inspectorElement?.close();
@@ -384,8 +385,8 @@
         <button
           type="button"
           class="head-button"
-          aria-label="Close details"
-          data-tip="Close details"
+          aria-label="关闭详情"
+          data-tip="关闭详情"
           data-tip-below
           data-tip-align="end"
           onclick={() => inspectorElement?.close()}
@@ -408,7 +409,7 @@
         {#each sections as section (section.label)}
           <section class="inspector-section">
             <h3 class="kicker">{section.label}</h3>
-            <Copyable block value={section.text} label={`Copy ${section.label.toLowerCase()}`}>
+            <Copyable block value={section.text} label={`复制${section.label}`}>
               {#if section.kind === "markdown"}
                 <div class="expanded-detail markdown" dir="auto"><MarkdownMessage text={section.text} /></div>
               {:else if section.kind === "text"}

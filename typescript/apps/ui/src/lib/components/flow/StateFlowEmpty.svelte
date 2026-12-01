@@ -1,3 +1,19 @@
+<script lang="ts" module>
+  export const ariaLabelConfig = {
+    "controls.ariaLabel": "流程图视图控件",
+    "controls.zoomIn.ariaLabel": "放大",
+    "controls.zoomOut.ariaLabel": "缩小",
+    "controls.fitView.ariaLabel": "适应视图",
+    "controls.interactive.ariaLabel": "切换交互模式",
+    "minimap.ariaLabel": "缩略图",
+    "handle.ariaLabel": "连接点",
+    "node.a11yDescription.default": "按 Enter 或空格选择节点，按 Esc 取消。",
+    "node.a11yDescription.keyboardDisabled": "按 Enter 或空格选择节点，按 Esc 取消。",
+    "node.a11yDescription.ariaLiveMessage": ({ x, y }: { x: number; y: number }) => `已将节点移至坐标（${x}，${y}）`,
+    "edge.a11yDescription.default": "按 Enter 或空格选择连线，按 Esc 取消。"
+  };
+</script>
+
 <script lang="ts">
   import { Workflow } from "@lucide/svelte";
   import { Background, BackgroundVariant, Controls, SvelteFlow, type Edge, type Node } from "@xyflow/svelte";
@@ -24,6 +40,7 @@
 
 <div class="flow-empty" style:--clear-w={`${textWidth}px`} style:--clear-h={`${textHeight}px`}>
   <SvelteFlow
+    {ariaLabelConfig}
     bind:nodes
     bind:edges
     preventScrolling={false}
@@ -44,17 +61,16 @@
     />
   </SvelteFlow>
   <div class="pinned" bind:clientWidth={textWidth} bind:clientHeight={textHeight}>
-    <EmptyState title="No turns yet" icon={Workflow}>
+    <EmptyState title="暂无轮次" icon={Workflow}>
       <p>
-        Each turn {agentLabel || "the agent"} takes is drawn here as a graph of its model calls and
-        tool runs.
+        这里会展示 {agentLabel || "智能体"} 每轮的模型调用和工具执行流程。
       </p>
       {#if accepts.length > 0}
         <p>
-          It accepts
+          可接收
           {#each accepts as name, index (name)}<code>{name}</code>{index < accepts.length - 1
-              ? ", "
-              : ""}{/each}.
+              ? "、"
+              : ""}{/each}。
         </p>
       {/if}
     </EmptyState>

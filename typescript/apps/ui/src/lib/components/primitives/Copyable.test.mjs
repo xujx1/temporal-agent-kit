@@ -43,9 +43,9 @@ describe("Copyable", () => {
   /* A failure used to be a 1.5 s hover tip and nothing else: the icon did not change, nothing
      was announced, and the reader was left with no way to get the text. */
   it("shows a failure, announces it, and selects the text to copy by hand", () => {
-    assert.equal(outcomeLabel("failed", "Copy JSON", true, "⌘C"), "Copy failed — selected, press ⌘C");
-    assert.equal(outcomeLabel("failed", "Copy JSON", false, "⌘C"), "Copy failed");
-    assert.equal(outcomeLabel("idle", "Copy JSON", false, "⌘C"), "Copy JSON");
+    assert.equal(outcomeLabel("failed", "复制 JSON", true, "⌘C"), "复制失败，内容已选中，请按 ⌘C");
+    assert.equal(outcomeLabel("failed", "复制 JSON", false, "⌘C"), "复制失败");
+    assert.equal(outcomeLabel("idle", "复制 JSON", false, "⌘C"), "复制 JSON");
     assert.ok(OUTCOME_MS.failed >= 3000, "a failure holds for a few seconds, not a blink");
 
     const source = readFileSync(new URL("./Copyable.svelte", import.meta.url), "utf8");
@@ -81,7 +81,7 @@ describe("Copyable", () => {
         assert.match(attrs, /\sblock\s/, `${file}: a Copyable around a pre says \`block\``);
       }
     }
-    assert.ok(blocks >= 3, "the Logs output, its Full details, and the chat's Full details");
+    assert.ok(blocks >= 3, "the 日志 output, its 完整详情, and the chat's 完整详情");
   });
 
   it("settles the outcome icon in on the press clock, and only the outcome", () => {

@@ -48,7 +48,7 @@ const allButtons = (body) => [...body.matchAll(/<button[^>]*choice-button[\s\S]*
 /* The composer's own, not a card's switcher between form handlers, which shares its look. */
 const handlerButton = (body) =>
   allButtons(body).find((button) => button.includes("handler-button") && !button.includes("action-switch"));
-const card = (body) => body.match(/<article class="pending-card[^"]*" aria-label="Action: [\s\S]*?<\/article>/)?.[0] ?? "";
+const card = (body) => body.match(/<article class="pending-card[^"]*" aria-label="操作：[\s\S]*?<\/article>/)?.[0] ?? "";
 
 describe("every handler, by name", () => {
   it("draws no control per handler beside the handler button, whatever the schema", () => {
@@ -56,11 +56,11 @@ describe("every handler, by name", () => {
     const composerControls = body.match(/<div class="composer-controls[\s\S]*?<\/form>/)?.[0] ?? "";
     assert.deepEqual(
       allButtons(composerControls).map((b) => b.match(/aria-label="([^"]*)"/)[1]),
-      ["Handler: generate"],
+      ["处理函数：generate"],
       "no icon named by a field"
     );
     assert.doesNotMatch(body, /Table: not set|Model: not set|Policy: not set|choice-menu/);
-    assert.match(body, /<form class="composer[\s\S]*<textarea[^>]*placeholder="Message"/);
+    assert.match(body, /<form class="composer[\s\S]*<textarea[^>]*placeholder="消息"/);
   });
 
   it("lists every handler in the picker, from the one source the composer uses", () => {
@@ -71,9 +71,9 @@ describe("every handler, by name", () => {
 
   it("takes a one-enum handler on its card, named for the handler, its options in the form", () => {
     const body = card(composer([revokeAccess]));
-    assert.match(body, /aria-label="Action: revoke_access"/);
+    assert.match(body, /aria-label="操作：revoke_access"/);
     for (const table of tables) assert.ok(body.includes(table), table);
-    assert.match(body, /aria-label="Send revoke_access"/);
+    assert.match(body, /aria-label="发送 revoke_access"/);
   });
 
   it("keeps an explicit pick of any handler, and a text handler as the default", () => {
@@ -104,7 +104,7 @@ describe("every handler, by name", () => {
 });
 
 // The handler picker was a full-width chip reading "ask → Monty (conversational, subagent)",
-// and script mode added a row saying "Runs this Python as written."; at the narrowest pane
+// and script mode added a row saying "按原样运行这段 Python as written."; at the narrowest pane
 // both wrapped and truncated. The handler is now an icon in the control row.
 describe("composer handler button", () => {
   const execute = handler("execute", { script: { type: "string", title: "Script" } }, ["script"]);
@@ -116,18 +116,18 @@ describe("composer handler button", () => {
     assert.ok(button, "the handler control is in the control row");
     assert.match(button, /aria-haspopup="listbox"/);
     assert.match(button, /aria-expanded="false"/);
-    assert.match(button, /aria-label="Handler: execute"/);
-    assert.match(button, /data-tip="Handler: execute\. Runs this Python as written\./);
+    assert.match(button, /aria-label="处理函数：execute"/);
+    assert.match(button, /data-tip="处理函数：execute\. 按原样运行这段 Python 代码。/);
     assert.deepEqual([...button.matchAll(/lucide-([a-z-]+)"/g)].map((m) => m[1]), ["square-code"]);
     assert.doesNotMatch(button, />\s*[^<\s][^<]*</, "no visible label");
     const composerControls = body.match(/<div class="composer-controls[\s\S]*?<\/form>/)?.[0] ?? "";
-    assert.deepEqual(allButtons(composerControls).map((b) => b.match(/aria-label="([^"]*)"/)[1]), ["Handler: execute"]);
+    assert.deepEqual(allButtons(composerControls).map((b) => b.match(/aria-label="([^"]*)"/)[1]), ["处理函数：execute"]);
 
     const describedBy = button.match(/aria-describedby="([^"]+)"/)?.[1];
     assert.ok(describedBy, "the button is described by the hint");
     assert.match(body, new RegExp(`<textarea[^>]*aria-describedby="${describedBy}"`), "and so is the field");
-    assert.match(body, new RegExp(`<span id="${describedBy}" class="visually-hidden">Runs this Python as written\\.</span>`));
-    const asText = [...body.matchAll(/<([a-z]+)([^>]*)>[^<]*Runs this Python/g)].map((m) => m[2]);
+    assert.match(body, new RegExp(`<span id="${describedBy}" class="visually-hidden">按原样运行这段 Python 代码。</span>`));
+    const asText = [...body.matchAll(/<([a-z]+)([^>]*)>[^<]*按原样运行这段 Python/g)].map((m) => m[2]);
     assert.deepEqual(asText, [` id="${describedBy}" class="visually-hidden"`], "never drawn as text");
     assert.doesNotMatch(body, /target-chip|composer-status|Choose message handler/, "the old picker chip is gone");
   });
@@ -138,7 +138,7 @@ describe("composer handler button", () => {
     assert.equal(icon(composer([execute])), "square-code");
     const form = composer([book, setModel]);
     assert.equal(handlerButton(form), undefined, "nothing to write in the box, so no handler button on it");
-    assert.match(form, /aria-label="Action: book"/, "the schema handler is the queue's card");
+    assert.match(form, /aria-label="操作：book"/, "the schema handler is the queue's card");
   });
 
   it("keeps a long target name out of the row and in the name, tip, and menu titles", () => {
@@ -153,7 +153,7 @@ describe("composer handler button", () => {
       }
     }).body;
     const button = handlerButton(stripComments(body));
-    assert.match(button, /aria-label="Handler: generate → Planner"/);
+    assert.match(button, /aria-label="处理函数：generate → Planner"/);
     assert.doesNotMatch(body, new RegExp(`>[^<]*${long}`), "never as visible text while the list is shut");
     assert.match(panel, /class=\{\["picker-row target"[\s\S]*?title=\{item\.target\.label\}/, "a truncated target row keeps its full name");
     assert.match(panel, /class=\{\["picker-row"[\s\S]*?title=\{`\$\{item\.handler\.name\}/, "a truncated handler row keeps its full name");
@@ -173,10 +173,10 @@ describe("composer handler button", () => {
       }
     }).body);
     const button = handlerButton(body);
-    assert.match(button, /aria-label="Handler: generate"/);
+    assert.match(button, /aria-label="处理函数：generate"/);
     assert.doesNotMatch(button, /\brevealed\b/, "the default handler rests dim");
     assert.doesNotMatch(body, /class="composer[^"]*code-input/);
-    assert.match(body, /<textarea[^>]*placeholder="Message"/);
+    assert.match(body, /<textarea[^>]*placeholder="消息"/);
 
     const writes = [...panel.matchAll(/selectedHandlers\[[^\]]+\] =/g)];
     assert.equal(writes.length, 1, "only a pick stores a handler; a resolved default is never saved");
@@ -201,7 +201,7 @@ describe("composer handler button", () => {
   it("keeps a chat handler that only mentions scripts in its description a message box", () => {
     const ask = { ...generate, name: "ask", description: "Chat; it runs Python via a script-runner subagent." };
     const body = composer([ask, setModel]);
-    assert.match(body, /<textarea[^>]*placeholder="Message"/);
+    assert.match(body, /<textarea[^>]*placeholder="消息"/);
     assert.doesNotMatch(body, /class="composer[^"]*code-input/);
     const button = handlerButton(body);
     assert.equal(button.match(/lucide-([a-z-]+)"/)[1], "message-square-text");
@@ -211,7 +211,7 @@ describe("composer handler button", () => {
   it("styles the composer as code whenever the handler takes a script", () => {
     const body = composer([execute]);
     assert.match(body, /<form class="composer[^"]*\bexpanded\b[^"]*\bcode-input\b/);
-    assert.match(body, /<textarea[^>]*placeholder="Python script"/);
+    assert.match(body, /<textarea[^>]*placeholder="Python 脚本"/);
     assert.match(body, /<textarea[^>]*spellcheck="false"/);
     assert.match(panel, /\.composer\.code-input \{[^}]*font-family: var\(--font-mono\);/);
     assert.match(panel, /"code-input": scriptInput/);
@@ -224,7 +224,7 @@ describe("composer handler button", () => {
     const both = handlerButton(composer([execute, generate]));
     assert.equal(visible(both), "generate", "the current handler's name is drawn, not only its tip");
     assert.match(both, /\blabeled\b/);
-    assert.match(both, /Type \/ to choose/);
+    assert.match(both, /输入 \/ 选择/);
     assert.equal(visible(handlerButton(composer([generate, book]))), undefined, "one text handler: an icon, the form is a card");
     assert.equal(composerHandler([handler("new_game", { first: { type: "boolean" } }, []), book], null)?.name, "book", "input beats a command");
 

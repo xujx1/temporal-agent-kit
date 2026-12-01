@@ -38,15 +38,15 @@
   export function rowKindLabel(row: Pick<WorkflowTimelineRow, "kind" | "waitType">): string {
     switch (row.kind) {
       case "model":
-        return "Model call";
+        return "模型调用";
       case "tool":
-        return "Tool call";
+        return "工具调用";
       case "approval":
-        return row.waitType === "callback" ? "Callback" : "Approval";
+        return row.waitType === "callback" ? "回调" : "审批";
       case "evaluation":
-        return "Approval check";
+        return "审批检查";
       case "subagent":
-        return "Subagent";
+        return "子智能体";
       default: {
         const unhandled: never = row.kind;
         throw new Error(`No label for timeline row kind ${String(unhandled)}`);
@@ -491,8 +491,8 @@
   }
 
   function statusLabel(row: WorkflowTimelineRow): string {
-    if (row.ongoing) return waitsOnPerson(row) ? "Waiting" : "Running";
-    return row.tone === "error" ? "Failed" : "Done";
+    if (row.ongoing) return waitsOnPerson(row) ? "等待中" : "运行中";
+    return row.tone === "error" ? "失败" : "已完成";
   }
 
   function offscreenSide(row: WorkflowTimelineRow): EdgeSide | null {
@@ -587,7 +587,7 @@
   /** The row's accessible name, with what a fold hides. */
   function rowName(row: WorkflowTimelineRow, index: number): string {
     const hidden = tree.hidden[index];
-    return hidden ? `${markName(row)} · ${hidden} folded: ${tree.summaries[index]}` : markName(row);
+    return hidden ? `${markName(row)} · 已折叠 ${hidden} 项： ${tree.summaries[index]}` : markName(row);
   }
 
   function toggleRow(key: string): void {
@@ -841,11 +841,11 @@
   <TipCard
     heading={row.label}
     fields={[
-      { key: "Kind", value: rowKindLabel(row) },
-      { key: "Status", value: statusLabel(row) },
-      { key: "Start", value: `+${formatDuration(row.startTs - startTs)}` },
-      { key: "Duration", value: durationLabel(row) || "Instant" },
-      { key: "Folded", value: tree.hidden[index] ? tree.summaries[index] : null }
+      { key: "类型", value: rowKindLabel(row) },
+      { key: "状态", value: statusLabel(row) },
+      { key: "开始", value: `+${formatDuration(row.startTs - startTs)}` },
+      { key: "耗时", value: durationLabel(row) || "瞬时" },
+      { key: "已折叠", value: tree.hidden[index] ? tree.summaries[index] : null }
     ]}
     body={row.detail}
   />
@@ -859,14 +859,14 @@
 
 <section
   class="workflow-timeline"
-  aria-label="Timeline"
+  aria-label="时间线"
   aria-keyshortcuts="+ - 0"
   style:--label-width={labelColumn == null ? undefined : `${labelColumn}px`}
   {@attach rootNode}
 >
   {#if timeline.workflow.rowCount === 0}
     <div class="empty" data-drawer-fit>
-      <EmptyState title="Step through the stream to chart run-wide spans." icon={ChartGantt} />
+      <EmptyState title="逐步回放事件流即可查看整个运行的时间线。" icon={ChartGantt} />
     </div>
   {:else}
     <div
@@ -888,11 +888,11 @@
         <div class="axis-row">
           <div
             class="axis-label"
-            data-tip="Zoom: ⌘/Ctrl + scroll, + or −&#10;Fit: 0"
+            data-tip="缩放：⌘/Ctrl + 滚轮，或按 + / −&#10;适应视图：0"
             bind:clientWidth={labelWidth}
             {@attach fitLabels}
           >
-            <span class="axis-title">Run</span>
+            <span class="axis-title">运行</span>
           </div>
           <div
             class="axis"
@@ -915,13 +915,13 @@
                  a mark at the middle lands far from where the reader pressed, on a tick. -->
             {#each visibleGapControls as gap (gap.key)}
               {@const expanded = expandedGapKeys.includes(gap.key)}
-              {@const tip = `${gapDuration(gap)} idle${expanded ? " · press to fold" : ""}`}
+              {@const tip = `空闲 ${gapDuration(gap)}${expanded ? " · 点击折叠" : ""}`}
               <button
                 type="button"
                 class={["gap-toggle", expanded && "expanded"]}
                 style:left={`${expanded ? projectTime(scale, gap.startTs) : gapCenter(gap)}px`}
                 style:width={expanded ? `${projectTime(scale, gap.endTs) - projectTime(scale, gap.startTs)}px` : undefined}
-                aria-label={`${expanded ? "Collapse" : "Expand"} ${gapDuration(gap)} idle gap`}
+                aria-label={`${expanded ? "折叠" : "展开"} ${gapDuration(gap)} 的空闲时段`}
                 aria-expanded={expanded}
                 data-tip={tip}
                 onpointerdown={(event) => event.stopPropagation()}
@@ -937,7 +937,7 @@
                 type="button"
                 class={`cue ${cue.marker.tone}`}
                 style:left={`${cue.x}px`}
-                aria-label={`Jump to ${cue.marker.label}, turn ${cue.marker.turnNumber}`}
+                aria-label={`跳至第 ${cue.marker.turnNumber} 轮的${cue.marker.label}`}
                 onpointerdown={(event) => event.stopPropagation()}
                 onclick={() => onScrub(cue.marker.index)}
               ></button>
@@ -949,7 +949,7 @@
           class="rows"
           data-drawer-fit
           role="treegrid"
-          aria-label="Timeline rows"
+          aria-label="时间线各行"
           aria-rowcount={tree.indexes.length}
           tabindex={tabKey != null && !drawn.has(tabKey) ? 0 : -1}
           style:--plot-width={`${plotWidth}px`}
@@ -1002,7 +1002,7 @@
                         type="button"
                         class="row-toggle"
                         tabindex="-1"
-                        aria-label={`${collapsed ? "Expand" : "Collapse"} ${row.label}`}
+                        aria-label={`${collapsed ? "展开" : "折叠"}${row.label}`}
                         onclick={() => toggleRow(row.key)}
                       >
                         <ChevronRight class="disclosure-chevron" size={12} aria-hidden="true" />
@@ -1110,7 +1110,7 @@
                         class={["edge-label", offscreen]}
                         tabindex="-1"
                         data-tip=""
-                        aria-label={`Jump to ${row.label}`}
+                        aria-label={`跳至${row.label}`}
                         onpointerdown={(event) => event.stopPropagation()}
                         onclick={() => onScrub(row.startIndex)}
                       >

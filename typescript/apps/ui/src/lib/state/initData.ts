@@ -40,7 +40,7 @@ export function initDataForm(agent: AgentDescriptor): InitDataForm | null {
     fields,
     values: emptyValues(fields),
     required: initData.required,
-    title: typeof schemaTitle === "string" ? schemaTitle : "Init data",
+    title: typeof schemaTitle === "string" ? schemaTitle : "初始化参数",
     description: typeof schemaDescription === "string" ? schemaDescription : null
   };
 }
@@ -57,6 +57,6 @@ export function initDataPayload(
   try {
     return { data: buildPayload(form.fields, form.values) };
   } catch (error) {
-    return { error: error instanceof Error ? error.message : "Could not read the form." };
+    return { error: error instanceof Error ? error.message : "无法读取表单。" };
   }
 }

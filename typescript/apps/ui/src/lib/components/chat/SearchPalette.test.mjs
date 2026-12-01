@@ -36,24 +36,24 @@ const hits = (body) => [...body.matchAll(/<span class="hit-title[^"]*"[^>]*>([^<
 describe("the search palette", () => {
   it("shows a few of everything, grouped, newest sessions first", () => {
     const body = draw();
-    assert.deepEqual(groups(body), ["Sessions", "Agents", "Panes"]);
+    assert.deepEqual(groups(body), ["会话", "智能体", "面板"]);
     const titles = hits(body);
     assert.deepEqual(titles.slice(0, 5), ["Question 7", "Question 6", "Question 5", "Question 4", "Question 3"], "five sessions of eight");
-    assert.deepEqual(titles.slice(5), ["Q&amp;A Agent", "Agent DAG Studio", "Agent Bay", "Setup"]);
-    assert.match(body, /<span class="kicker hit-meta[^"]*">No worker<\/span>/, "an agent nobody can run says so");
+    assert.deepEqual(titles.slice(5), ["Q&amp;A Agent", "Agent DAG Studio", "智能体列表", "配置"]);
+    assert.match(body, /<span class="kicker hit-meta[^"]*">无工作进程<\/span>/, "an agent nobody can run says so");
   });
 
   it("shows one list in full when scoped to it", () => {
     const body = draw({ scope: "sessions" });
-    assert.deepEqual(groups(body), ["Sessions"]);
+    assert.deepEqual(groups(body), ["会话"]);
     assert.equal(hits(body).length, 8);
-    assert.match(body, /placeholder="Search sessions by message, agent, or ID…"/);
+    assert.match(body, /placeholder="按消息、智能体或 ID 搜索会话…"/);
   });
 
   it("switches scope with the shared Chip, the chosen one marked", () => {
     const body = draw({ scope: "agents" });
     const tabs = [...body.matchAll(/<button role="tab" aria-selected="(true|false)" class="chip ([^"]*)"[^>]*>\s*([^<]+?)\s*<\/button>/g)].map((match) => [match[3], match[1], match[2].split(" ").includes("active")]);
-    assert.deepEqual(tabs, [["All", "false", false], ["Sessions", "false", false], ["Agents", "true", true], ["Panes", "false", false]]);
+    assert.deepEqual(tabs, [["全部", "false", false], ["会话", "false", false], ["智能体", "true", true], ["面板", "false", false]]);
   });
 
   it("marks each session with the Sessions list's own status glyph and says it", () => {
@@ -68,12 +68,12 @@ describe("the search palette", () => {
       assert.ok(hit, `${title} has a glyph and a spoken status`);
       return [hit[1].match(/session-pip hollow|session-pip|lucide-circle-x|state-glyph/)?.[0], hit[2]];
     };
-    assert.deepEqual(status("open"), ["session-pip", "Open"]);
-    assert.deepEqual(status("ended"), ["session-pip hollow", "Closed"]);
-    assert.deepEqual(status("ended-here"), ["session-pip hollow", "Closed"], "ended from this console before the list caught up");
-    assert.equal(status("failed")[1], "Needs attention");
-    assert.deepEqual(status("gone"), ["lucide-circle-x", "Unavailable"]);
-    assert.equal(status("stalled")[1], "No worker");
+    assert.deepEqual(status("open"), ["session-pip", "进行中"]);
+    assert.deepEqual(status("ended"), ["session-pip hollow", "已关闭"]);
+    assert.deepEqual(status("ended-here"), ["session-pip hollow", "已关闭"], "ended from this console before the list caught up");
+    assert.equal(status("failed")[1], "需要处理");
+    assert.deepEqual(status("gone"), ["lucide-circle-x", "不可用"]);
+    assert.equal(status("stalled")[1], "无工作进程");
     assert.doesNotMatch(body, /lucide-messages-square/, "no generic bubble once a row has its status");
   });
 
@@ -87,22 +87,22 @@ describe("the search palette", () => {
 
   it("closes from the same X every dialog has, its tip naming the key", () => {
     const body = draw();
-    assert.match(body, /<button type="button" class="head-button[^"]*" aria-label="Close" data-tip="Close\nEsc"[^>]*>[\s\S]*?lucide-x/);
+    assert.match(body, /<button type="button" class="head-button[^"]*" aria-label="关闭" data-tip="关闭\nEsc"[^>]*>[\s\S]*?lucide-x/);
     assert.doesNotMatch(body, /<kbd/);
   });
 
   it("draws the scope keys' arrows as icons, and says them", () => {
     const hint = draw().match(/<span class="kicker scope-hint[^"]*">([\s\S]*?)<\/span><\/div>/)?.[1] ?? "";
     assert.match(hint, /lucide-arrow-left[\s\S]*lucide-arrow-right/);
-    assert.match(hint, /<span class="visually-hidden">the arrow keys<\/span>/);
+    assert.match(hint, /<span class="visually-hidden">左右方向键<\/span>/);
     assert.doesNotMatch(hint, /[←→]/);
   });
 
   it("opens on everything from Cmd/Ctrl+K, and scoped from each list's search icon", () => {
     assert.match(app, /\(event\.metaKey \|\| event\.ctrlKey\) && !event\.altKey && !event\.shiftKey && event\.key\.toLowerCase\(\) === "k"\) \{\s*event\.preventDefault\(\);\s*openPalette\("all"\);/);
     assert.match(app, /onOpenSearch=\{\(\) => openPalette\("sessions"\)\}/, "the Sessions sidebar's icon");
-    assert.match(app, /aria-label="Search agents"[\s\S]{0,200}?onclick=\{\(\) => openPalette\("agents"\)\}/, "the Agent Bay's icon");
-    assert.match(controls, /\{#if onOpenSearch\}\s*<button[\s\S]*?aria-label="Search sessions"[\s\S]*?\{#if !onOpenSearch\}\s*<div class="session-filters">/, "the sidebar's own search and filter give way to the icon");
+    assert.match(app, /aria-label="搜索智能体"[\s\S]{0,200}?onclick=\{\(\) => openPalette\("agents"\)\}/, "the Agent Bay's icon");
+    assert.match(controls, /\{#if onOpenSearch\}\s*<button[\s\S]*?aria-label="搜索会话"[\s\S]*?\{#if !onOpenSearch\}\s*<div class="session-filters">/, "the sidebar's own search and filter give way to the icon");
   });
 
   it("does what clicking the row in place would", () => {

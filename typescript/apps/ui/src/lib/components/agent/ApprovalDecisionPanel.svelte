@@ -29,9 +29,9 @@
   }
 
   function outcomeLabel(verdict: ApprovalVerdict): string {
-    if (verdict === "approve") return "Auto-approved";
-    if (verdict === "deny") return "Call denied";
-    return "Human review";
+    if (verdict === "approve") return "已自动批准";
+    if (verdict === "deny") return "已拒绝调用";
+    return "人工审核";
   }
 
   function criteriaLabel(decision: ApprovalDecision): string | null {
@@ -104,9 +104,9 @@
   );
 
   function verdictLabel(verdict: ApprovalVerdict): string {
-    if (verdict === "approve") return "Approve";
-    if (verdict === "deny") return "Deny";
-    return "Escalate";
+    if (verdict === "approve") return "批准";
+    if (verdict === "deny") return "拒绝";
+    return "转人工审核";
   }
 
   function probability(
@@ -117,37 +117,34 @@
   }
 
   function approveDestination(decision: ApprovalDecision): string {
-    return decision.irreversibleThreshold === null ? "Approve" : "Risk check";
+    return decision.irreversibleThreshold === null ? "批准" : "风险检查";
   }
 </script>
 
-<section class="approval-decisions" class:empty={!current} aria-label="Automatic approval decisions">
+<section class="approval-decisions" class:empty={!current} aria-label="自动审批结果">
   {#if !current}
     {#if ahead > 0}
       <EmptyState
-        title={`${ahead} approval ${ahead === 1 ? "decision" : "decisions"} ahead of the replay cursor`}
+        title={`当前回放位置之后有 ${ahead} 项审批结果`}
         icon={Hourglass}
       >
         <p>
-          This run has judged {ahead === 1 ? "a gated call" : "gated calls"}, but the cursor
-          is parked before {ahead === 1 ? "it" : "them"} — so there is nothing to show
-          <em>yet</em>.
+          本次运行已完成审批。将回放位置移至审批事件后即可查看结果。
         </p>
-        <Chip label="Jump to latest step" tone="accent" size="xs" onclick={onJumpToLive} />
+        <Chip label="跳至最新步骤" tone="accent" size="xs" onclick={onJumpToLive} />
       </EmptyState>
     {:else}
-      <EmptyState title="No completed approval decisions" icon={ShieldCheck}>
+      <EmptyState title="暂无已完成的审批" icon={ShieldCheck}>
         <p>
-          Completed <code>auto_approval_evaluation_ended</code> events will appear here as
-          the replay cursor reaches them.
+          回放至 <code>auto_approval_evaluation_ended</code> 事件后，此处将显示审批结果。
         </p>
       </EmptyState>
     {/if}
   {:else}
     <div class="decision-layout">
-      <nav class="evaluation-list" aria-label="Completed approval evaluations">
+      <nav class="evaluation-list" aria-label="已完成的审批评估">
         <div class="list-head">
-          <span class="kicker">Completed</span>
+          <span class="kicker">已完成</span>
           <span class="list-count">{decisions.length}</span>
         </div>
         <div class="evaluation-items" tabindex="-1" bind:this={listElement} {@attach decisionFocus}>
@@ -174,7 +171,7 @@
                 <span class="evaluation-main">
                   <span class="tool-name">{decision.toolName}</span>
                   <span class="evaluation-meta">
-                    turn {decision.turnNumber} · <bdi>{decision.agentLabel}</bdi>
+                    第 {decision.turnNumber} 轮 · <bdi>{decision.agentLabel}</bdi>
                   </span>
                 </span>
                 <span class="evaluation-signal">
@@ -193,22 +190,22 @@
         </div>
       </nav>
 
-      <article class="trace" aria-label={`Decision path for ${current.toolName}`}>
+      <article class="trace" aria-label={`${current.toolName} 的决策路径`}>
         <header class="trace-head">
           <div class="trace-title">
-            <Copyable value={traceText(current)} label="Copy decision trace" data-tip-below>
-              <span class="kicker">Decision trace</span>
+            <Copyable value={traceText(current)} label="复制决策过程" data-tip-below>
+              <span class="kicker">决策过程</span>
             </Copyable>
             <h3>{current.toolName}</h3>
             <p class="trace-meta">
-              <bdi>{current.evaluator}</bdi>, turn {current.turnNumber}{#if current.role === "subagent"}
+              <bdi>{current.evaluator}</bdi>，第 {current.turnNumber} 轮{#if current.role === "subagent"}
                 , <bdi>{current.agentLabel}</bdi>{/if}
             </p>
           </div>
           <StatusChip label={outcomeLabel(current.verdict)} kind={VERDICT_STATUS[current.verdict]} plain />
         </header>
 
-        <ol class="decision-tree" aria-label="Decision stages">
+        <ol class="decision-tree" aria-label="决策阶段">
           {#each current.stages as stage (stage.kind)}
             <li
               class={`stage ${stage.kind}`}
@@ -220,8 +217,8 @@
                 <section class="decision-node">
                   <div class="node-head">
                     <div>
-                      <p class="kicker">Confidence gate</p>
-                      <h4>Is the verdict certain enough?</h4>
+                      <p class="kicker">置信度检查</p>
+                      <h4>判定的置信度是否足够高？</h4>
                     </div>
                     <strong class="score">{percent(stage.score)}</strong>
                   </div>
@@ -231,11 +228,11 @@
                     class="meter"
                     style={`--score: ${stage.score}; --threshold: ${stage.threshold ?? 0}`}
                     role="meter"
-                    aria-label="Verdict confidence"
+                    aria-label="判定置信度"
                     aria-valuemin="0"
                     aria-valuemax="100"
                     aria-valuenow={stage.score * 100}
-                    aria-valuetext={`${percent(stage.score)} confidence${stage.threshold === null ? "" : `; ${percent(stage.threshold)} required`}`}
+                    aria-valuetext={`置信度 ${percent(stage.score)}${stage.threshold === null ? "" : `，阈值为 ${percent(stage.threshold)}`}`}
                   >
                     <span class="meter-fill"></span>
                     {#if stage.threshold !== null}
@@ -245,9 +242,9 @@
                   <div class="meter-scale">
                     <span>0%</span>
                     {#if stage.threshold !== null}
-                      <span>{percent(stage.threshold)} bar</span>
+                      <span>{percent(stage.threshold)} 阈值</span>
                     {:else}
-                      <span>bar not reported</span>
+                      <span>未报告阈值</span>
                     {/if}
                     <span>100%</span>
                   </div>
@@ -255,19 +252,19 @@
                   {#if stage.threshold === null}
                     <div class="branch-grid one">
                       <div class="branch taken neutral">
-                        <span class="branch-label">No threshold in event</span>
-                        <strong>Use evaluator verdict</strong>
+                        <span class="branch-label">事件未提供阈值</span>
+                        <strong>采用评估器的判定</strong>
                       </div>
                     </div>
                   {:else}
                     <div class="branch-grid">
                       <div class="branch error" class:taken={stage.passed === false}>
-                        <span class="branch-label">Below {percent(stage.threshold)}</span>
-                        <strong>Escalate</strong>
+                        <span class="branch-label">低于 {percent(stage.threshold)}</span>
+                        <strong>转人工审核</strong>
                       </div>
                       <div class="branch success" class:taken={stage.passed === true}>
-                        <span class="branch-label">At least {percent(stage.threshold)}</span>
-                        <strong>Continue</strong>
+                        <span class="branch-label">达到或超过 {percent(stage.threshold)}</span>
+                        <strong>继续</strong>
                       </div>
                     </div>
                   {/if}
@@ -276,8 +273,8 @@
                 <section class="decision-node">
                   <div class="node-head">
                     <div>
-                      <p class="kicker">Evaluator verdict</p>
-                      <h4>Which policy branch applies?</h4>
+                      <p class="kicker">评估器判定</p>
+                      <h4>适用哪条策略？</h4>
                     </div>
                     <strong class="verdict-word" style:color={verdictColor(stage.verdict)}>
                       {verdictLabel(stage.verdict)}
@@ -302,8 +299,8 @@
                           {typedVerdict === "approve"
                             ? approveDestination(current)
                             : typedVerdict === "deny"
-                              ? "Deny call"
-                              : "Human review"}
+                              ? "拒绝调用"
+                              : "人工审核"}
                         </strong>
                       </div>
                     {/each}
@@ -313,8 +310,8 @@
                 <section class="decision-node">
                   <div class="node-head">
                     <div>
-                      <p class="kicker">Effect gate</p>
-                      <h4>Can the action be safely automated?</h4>
+                      <p class="kicker">影响检查</p>
+                      <h4>此操作能否安全地自动执行？</h4>
                     </div>
                     <strong class="score risk-score">{percent(stage.score)}</strong>
                   </div>
@@ -324,29 +321,29 @@
                     class="meter risk-meter"
                     style={`--score: ${stage.score}; --threshold: ${stage.threshold}`}
                     role="meter"
-                    aria-label="Estimated irreversibility"
+                    aria-label="预计不可逆程度"
                     aria-valuemin="0"
                     aria-valuemax="100"
                     aria-valuenow={stage.score * 100}
-                    aria-valuetext={`${percent(stage.score)} irreversible; ${percent(stage.threshold)} ceiling`}
+                    aria-valuetext={`不可逆程度 ${percent(stage.score)}，上限 ${percent(stage.threshold)}`}
                   >
                     <span class="meter-fill"></span>
                     <span class="threshold-mark" aria-hidden="true"></span>
                   </div>
                   <div class="meter-scale">
-                    <span>Reversible</span>
-                    <span>{percent(stage.threshold)} ceiling</span>
-                    <span>Irreversible</span>
+                    <span>可逆</span>
+                    <span>{percent(stage.threshold)} 上限</span>
+                    <span>不可逆</span>
                   </div>
 
                   <div class="branch-grid">
                     <div class="branch success" class:taken={stage.passed}>
-                      <span class="branch-label">At or below ceiling</span>
-                      <strong>Approve</strong>
+                      <span class="branch-label">未超过上限</span>
+                      <strong>批准</strong>
                     </div>
                     <div class="branch error" class:taken={!stage.passed}>
-                      <span class="branch-label">Above ceiling</span>
-                      <strong>Escalate</strong>
+                      <span class="branch-label">超过上限</span>
+                      <strong>转人工审核</strong>
                     </div>
                   </div>
                 </section>
@@ -362,7 +359,7 @@
                     {/if}
                   </div>
                   <div class="outcome-copy">
-                    <p class="kicker">Final verdict</p>
+                    <p class="kicker">最终判定</p>
                     <h4>{outcomeLabel(stage.verdict)}</h4>
                     {#if current.reason}
                       <div class="reason"><MarkdownMessage text={current.reason} compact /></div>
@@ -377,35 +374,35 @@
         <dl class="audit-meta">
           {#if criteriaLabel(current)}
             <div>
-              <dt class="kicker">Criteria</dt>
+              <dt class="kicker">评估标准</dt>
               <dd>{criteriaLabel(current)}</dd>
             </div>
           {/if}
           {#if current.model}
             <div>
-              <dt class="kicker">Model</dt>
+              <dt class="kicker">模型</dt>
               <dd>{current.model}</dd>
             </div>
           {/if}
           <div>
-            <dt class="kicker">Tool call</dt>
+            <dt class="kicker">工具调用</dt>
             <dd>
-              <Copyable value={current.toolId} label="Copy tool call ID">{current.toolId}</Copyable>
+              <Copyable value={current.toolId} label="复制工具调用 ID">{current.toolId}</Copyable>
             </dd>
           </div>
           <div>
-            <dt class="kicker">Evaluation</dt>
+            <dt class="kicker">评估</dt>
             <dd>
-              <Copyable value={current.evaluationId} label="Copy evaluation ID">
+              <Copyable value={current.evaluationId} label="复制评估 ID">
                 {current.evaluationId}
               </Copyable>
             </dd>
           </div>
           {#if current.requestId}
             <div>
-              <dt class="kicker">Request</dt>
+              <dt class="kicker">请求</dt>
               <dd>
-                <Copyable value={current.requestId} label="Copy request ID">
+                <Copyable value={current.requestId} label="复制请求 ID">
                   {current.requestId}
                 </Copyable>
               </dd>

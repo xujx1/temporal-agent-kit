@@ -28,7 +28,7 @@
   let { row, ahead = false, onSubmit }: Props = $props();
 
   const formId = $props.id();
-  const title = $derived(row.toolName || "Callback");
+  const title = $derived(row.toolName || "回调");
   /* Long enough to see a pick land before the next question replaces it. */
   const ADVANCE_MS = 480;
 
@@ -58,13 +58,13 @@
   const problems = $derived.by(() => {
     if (!attempted) return {};
     const found = validate(form.fields.filter((f) => other[f.name] == null), values);
-    for (const f of form.fields) if (other[f.name]?.trim() === "") found[f.name] = "Say what instead, or pick an option.";
+    for (const f of form.fields) if (other[f.name]?.trim() === "") found[f.name] = "选择一个选项，或填写其他回答。";
     return found;
   });
   const alert = $derived(problemSummary(problems) ?? error);
 
   const locked = $derived(!onSubmit || submitting || sent || settledElsewhere);
-  const sendLabel = $derived(submitting ? "Sending…" : "Send");
+  const sendLabel = $derived(submitting ? "发送中…" : "发送");
 
   async function send(outcome: CallbackOutcome): Promise<void> {
     if (locked) return;
@@ -75,7 +75,7 @@
       sent = true;
     } catch (failure) {
       if (callbackAlreadyResolved(failure)) settledElsewhere = true;
-      else error = failure instanceof Error ? failure.message : "Could not send the response.";
+      else error = failure instanceof Error ? failure.message : "无法发送回应。";
     } finally {
       submitting = false;
     }
@@ -110,7 +110,7 @@
     try {
       payload = buildPayload(form.fields, values);
     } catch (failure) {
-      error = failure instanceof Error ? failure.message : "Could not build the response.";
+      error = failure instanceof Error ? failure.message : "无法构建回应。";
       return;
     }
     void send({ result: form.wrapped ? payload.result : payload });
@@ -149,7 +149,7 @@
   }
 </script>
 
-<PendingCard {row} {title} label={`Response: ${title}`} {ahead}>
+<PendingCard {row} {title} label={`回应：${title}`} {ahead}>
   <form id={formId} onsubmit={handleSubmit} {@attach track}>
     {#if last > 0}
       <QueuePager index={step} count={last + 1} noun="question" live spelled onstep={(by) => void goTo(step + by)} />
@@ -170,9 +170,9 @@
   </form>
   {#snippet status()}
     {#if settledElsewhere}
-      <p class="note">Already answered elsewhere</p>
+      <p class="note">已在其他位置回应</p>
     {:else if sent}
-      <p class="note" role="status">Sent · waiting for the agent to continue</p>
+      <p class="note" role="status">已发送，等待智能体继续运行</p>
     {:else if alert}
       <p class="error" role="alert">{alert}</p>
     {/if}
@@ -181,7 +181,7 @@
     <Chip type="submit" form={formId} tone="accent" fill="quiet" toned dense label={sendLabel} aria-label={sendLabel} data-tip={sendLabel} disabled={locked}>
       {#snippet lead()}<Check size={12} />{/snippet}
     </Chip>
-    <Chip tone="error" fill="quiet" toned dense label="Decline" aria-label="Decline" data-tip="Decline" disabled={locked} onclick={() => void send({ error: DECLINED })}>
+    <Chip tone="error" fill="quiet" toned dense label="婉拒" aria-label="婉拒" data-tip="婉拒" disabled={locked} onclick={() => void send({ error: DECLINED })}>
       {#snippet lead()}<CircleX size={12} />{/snippet}
     </Chip>
   {/snippet}

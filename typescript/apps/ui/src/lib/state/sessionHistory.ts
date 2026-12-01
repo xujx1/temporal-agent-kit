@@ -55,19 +55,19 @@ export function sessionGone(session: Session): boolean {
  * row, so `closedIds` must already be a set.
  */
 export function sessionRowStatus(session: Session, workerless: ReadonlySet<string>, closedIds: ReadonlySet<string>, open?: RowStatus): RowStatus {
-  if (sessionGone(session)) return { kind: "closed", label: "Unavailable" };
-  if (sessionFailed(session)) return { kind: "error", label: "Needs attention" };
-  if (open?.kind === "closed" || closedIds.has(session.workflow_id) || session.closed) return { kind: "closed", label: "Closed" };
+  if (sessionGone(session)) return { kind: "closed", label: "不可用" };
+  if (sessionFailed(session)) return { kind: "error", label: "需要处理" };
+  if (open?.kind === "closed" || closedIds.has(session.workflow_id) || session.closed) return { kind: "closed", label: "已关闭" };
   if (open) return open;
   /* A state, not a warning: see sessionHeadline. */
-  if (workerless.has(session.agent_workflow_type)) return { kind: "idle", label: "No worker" };
+  if (workerless.has(session.agent_workflow_type)) return { kind: "idle", label: "无工作进程" };
   const seen = lastSeenPending.get(session.workflow_id);
-  if (seen) return { kind: "approval", label: `${seen.label} when last seen` };
-  return { kind: "idle", label: "Open" };
+  if (seen) return { kind: "approval", label: `上次查看时：${seen.label}` };
+  return { kind: "idle", label: "进行中" };
 }
 
 /** A session's title when it has neither an opening message nor a label. */
-export const UNTITLED_SESSION = "Untitled session";
+export const UNTITLED_SESSION = "未命名会话";
 
 export function sessionTitle(session: Session): string {
   return markdownToText(session.title).trim().replace(/\s+/g, " ") || session.label?.trim() || UNTITLED_SESSION;
@@ -89,7 +89,7 @@ export function agentName(agents: readonly AgentDescriptor[], workflowType: stri
   return (
     agents.find((agent) => agent.workflow_type === workflowType)?.label?.trim() ||
     humanizeWorkflowType(workflowType) ||
-    "Agent"
+    "智能体"
   );
 }
 
@@ -106,7 +106,7 @@ export const CONNECTING_HINT_AFTER_S = 10;
  * its own error, nothing tells one from a slow connection.
  */
 /** Why a session whose workflow Temporal no longer has can be read but not acted on. */
-export const SESSION_GONE_TIP = "Workflow no longer exists in Temporal";
+export const SESSION_GONE_TIP = "Temporal 中已找不到该工作流";
 
 export function sessionHeadline(state: {
   closed: boolean;
@@ -125,30 +125,30 @@ export function sessionHeadline(state: {
   taskQueue?: string | null;
 }): { kind: StatusKind; label: string; hint?: string } {
   if (state.gone) {
-    return { kind: "closed", label: "Unavailable", hint: `${SESSION_GONE_TIP}. What this browser cached is shown read-only.` };
+    return { kind: "closed", label: "不可用", hint: `${SESSION_GONE_TIP}。当前显示此浏览器缓存的只读内容。` };
   }
-  if (state.failed) return { kind: "error", label: "Needs attention" };
-  if (state.closed) return { kind: "closed", label: "Closed" };
-  if (state.error) return { kind: "error", label: "Needs attention" };
+  if (state.failed) return { kind: "error", label: "需要处理" };
+  if (state.closed) return { kind: "closed", label: "已关闭" };
+  if (state.error) return { kind: "error", label: "需要处理" };
   if (state.pendingLabel) return { kind: "approval", label: state.pendingLabel };
-  if (state.creating) return { kind: "starting", label: "Starting" };
+  if (state.creating) return { kind: "starting", label: "正在启动" };
   /* No worker is a state, not a fault, and never outranks what the session is doing. A
      serverless worker that scales to zero is started by the very task the session is waiting
      on, so this says what is true and asks nothing of the reader. */
   const queue = state.taskQueue?.trim();
-  const workerHint = `No worker is polling this agent's task queue${queue ? ` ${queue}` : ""} right now. The session picks up when one starts.`;
-  if (state.connecting && state.noWorker) return { kind: "connecting", label: "Waiting for a worker", hint: workerHint };
+  const workerHint = `当前没有工作进程监听此智能体的任务队列${queue ? `（${queue}）` : ""}。工作进程启动后，会话会继续。`;
+  if (state.connecting && state.noWorker) return { kind: "connecting", label: "等待工作进程", hint: workerHint };
   if (state.connecting) {
     const seconds = Math.floor(state.connectingFor ?? 0);
-    if (!(seconds >= 1)) return { kind: "connecting", label: "Connecting" };
-    const label = `Connecting · ${seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`}`;
+    if (!(seconds >= 1)) return { kind: "connecting", label: "正在连接" };
+    const label = `正在连接 · ${seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${seconds % 60}s`}`;
     if (seconds < CONNECTING_HINT_AFTER_S) return { kind: "connecting", label };
-    const hint = `Still connecting — is this agent's worker running?${queue ? ` It polls task queue ${queue}.` : ""}`;
+    const hint = `仍在连接，请确认智能体的工作进程正在运行。${queue ? `任务队列：${queue}。` : ""}`;
     return { kind: "stuck", label, hint };
   }
-  if (state.sending) return { kind: "thinking", label: "Thinking" };
-  if (state.noWorker) return { kind: "idle", label: "No worker", hint: workerHint };
-  return { kind: "available", label: "Available" };
+  if (state.sending) return { kind: "thinking", label: "正在思考" };
+  if (state.noWorker) return { kind: "idle", label: "无工作进程", hint: workerHint };
+  return { kind: "available", label: "可用" };
 }
 
 /** Where `just temporal` (`temporal server start-dev`) serves the `default` namespace. */
@@ -182,26 +182,26 @@ export function knownStart(timestamp: number): boolean {
   return timestamp >= 1e9 && Number.isFinite(timestamp);
 }
 
-const dayFormat = new Intl.DateTimeFormat([], { month: "short", day: "numeric", year: "numeric" });
+const dayFormat = new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", year: "numeric" });
 
 export function sessionDay(timestamp: number, now = new Date()): string {
-  if (!knownStart(timestamp)) return "Unknown date";
+  if (!knownStart(timestamp)) return "日期未知";
   const date = new Date(timestamp * 1000);
-  if (Number.isNaN(date.getTime())) return "Unknown date";
-  if (date.toDateString() === now.toDateString()) return "Today";
+  if (Number.isNaN(date.getTime())) return "日期未知";
+  if (date.toDateString() === now.toDateString()) return "今天";
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  if (date.toDateString() === yesterday.toDateString()) return "昨天";
   return dayFormat.format(date);
 }
 
-const relativeFormat = new Intl.RelativeTimeFormat([], { numeric: "auto" });
+const relativeFormat = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
 const AGE_UNITS = [
-  { seconds: 365 * 86_400, short: "y", unit: "year" },
-  { seconds: 7 * 86_400, short: "w", unit: "week" },
-  { seconds: 86_400, short: "d", unit: "day" },
-  { seconds: 3_600, short: "h", unit: "hour" },
-  { seconds: 60, short: "m", unit: "minute" }
+  { seconds: 365 * 86_400, short: "年", unit: "year" },
+  { seconds: 7 * 86_400, short: "周", unit: "week" },
+  { seconds: 86_400, short: "天", unit: "day" },
+  { seconds: 3_600, short: "小时", unit: "hour" },
+  { seconds: 60, short: "分钟", unit: "minute" }
 ] as const;
 
 /**
@@ -213,7 +213,7 @@ export function sessionAge(createdAt: number, nowMs: number): { short: string; l
   const seconds = nowMs / 1000 - createdAt;
   if (!knownStart(createdAt) || !Number.isFinite(seconds) || seconds < -60) return { short: "", long: "" };
   const step = AGE_UNITS.find((entry) => seconds >= entry.seconds);
-  if (!step) return { short: "now", long: relativeFormat.format(0, "second") };
+  if (!step) return { short: "刚刚", long: relativeFormat.format(0, "second") };
   const count = Math.floor(seconds / step.seconds);
   return { short: `${count}${step.short}`, long: relativeFormat.format(-count, step.unit) };
 }

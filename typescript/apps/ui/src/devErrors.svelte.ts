@@ -35,5 +35,5 @@ export function clearDevErrors(): void {
 
 export function collectDevErrors(target: Window = window): void {
   target.addEventListener("error", (event) => recordDevError(event.message || describeReason(event.error)));
-  target.addEventListener("unhandledrejection", (event) => recordDevError(`Unhandled rejection: ${describeReason(event.reason)}`));
+  target.addEventListener("unhandledrejection", (event) => recordDevError(`未处理的 Promise 拒绝： ${describeReason(event.reason)}`));
 }

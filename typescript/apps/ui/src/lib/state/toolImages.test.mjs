@@ -15,7 +15,7 @@ const ref = (url, media_type = "image/png") => ({ blob_ref: { key: `${KEY}.bin`,
 describe("toolImages", () => {
   it("finds a blob_ref's same-origin URL, nested anywhere, once", () => {
     const output = JSON.stringify({ result: [ref(`/api/blobs/${KEY}.bin`)], again: ref(`/api/blobs/${KEY}.bin`) });
-    assert.deepEqual(toolImages(output, "image_generation"), [{ src: `/api/blobs/${KEY}.bin`, alt: "Image from image_generation" }]);
+    assert.deepEqual(toolImages(output, "image_generation"), [{ src: `/api/blobs/${KEY}.bin`, alt: "来自 image_generation 的图片" }]);
   });
 
   it("finds an inline base64 image part and a data URL string", () => {

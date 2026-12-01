@@ -8,22 +8,22 @@ describe("a session's age", () => {
 
   it("is one short token per unit, and words for a screen reader", () => {
     const cases = [
-      [0, "now"],
-      [59, "now"],
-      [60, "1m"],
-      [119 * 60, "1h"],
-      [23 * 3600 + 3599, "23h"],
-      [86_400, "1d"],
-      [6 * 86_400, "6d"],
-      [7 * 86_400, "1w"],
-      [51 * 7 * 86_400, "51w"],
-      [365 * 86_400, "1y"],
-      [3 * 365 * 86_400, "3y"]
+      [0, "刚刚"],
+      [59, "刚刚"],
+      [60, "1分钟"],
+      [119 * 60, "1小时"],
+      [23 * 3600 + 3599, "23小时"],
+      [86_400, "1天"],
+      [6 * 86_400, "6天"],
+      [7 * 86_400, "1周"],
+      [51 * 7 * 86_400, "51周"],
+      [365 * 86_400, "1年"],
+      [3 * 365 * 86_400, "3年"]
     ];
     for (const [seconds, short] of cases) assert.equal(sessionAge(ago(seconds), now).short, short, `${seconds}s`);
-    assert.equal(sessionAge(ago(120), now).long, "2 minutes ago");
-    assert.equal(sessionAge(ago(86_400), now).long, "yesterday");
-    assert.equal(sessionAge(ago(0), now).long, "now");
+    assert.equal(sessionAge(ago(120), now).long, "2分钟前");
+    assert.equal(sessionAge(ago(86_400), now).long, "昨天");
+    assert.equal(sessionAge(ago(0), now).long, "现在");
   });
 
   it("is blank for a missing, unreadable or future time, and forgives a little clock skew", () => {
@@ -32,7 +32,7 @@ describe("a session's age", () => {
     assert.deepEqual(sessionAge(Number.NaN, now), blank);
     assert.deepEqual(sessionAge(ago(60), Number.NaN), blank);
     assert.deepEqual(sessionAge(Date.UTC(2099, 11, 31) / 1000, now), blank);
-    assert.equal(sessionAge(ago(-30), now).short, "now");
+    assert.equal(sessionAge(ago(-30), now).short, "刚刚");
   });
 });
 
@@ -59,7 +59,7 @@ describe("recognizable session history", () => {
   it("uses the opening message, with useful fallbacks for sessions without one", () => {
     assert.equal(sessionTitle({ title: "  Plan a trip\n to Paris ", label: "Session 1" }), "Plan a trip to Paris");
     assert.equal(sessionTitle({ title: " ", label: "Imported session" }), "Imported session");
-    assert.equal(sessionTitle({}), "Untitled session");
+    assert.equal(sessionTitle({}), "未命名会话");
   });
 
   it("reads a markdown opening message as its plain text", () => {
@@ -69,21 +69,21 @@ describe("recognizable session history", () => {
 
   it("groups by local calendar dates, including across month boundaries", () => {
     const now = new Date(2026, 9, 1, 0, 10);
-    assert.equal(sessionDay(new Date(2026, 9, 1, 0, 5).getTime() / 1000, now), "Today");
-    assert.equal(sessionDay(new Date(2026, 8, 30, 23, 59).getTime() / 1000, now), "Yesterday");
-    assert.notEqual(sessionDay(new Date(2025, 9, 1).getTime() / 1000, now), "Today");
-    assert.equal(sessionDay(0, now), "Unknown date");
+    assert.equal(sessionDay(new Date(2026, 9, 1, 0, 5).getTime() / 1000, now), "今天");
+    assert.equal(sessionDay(new Date(2026, 8, 30, 23, 59).getTime() / 1000, now), "昨天");
+    assert.notEqual(sessionDay(new Date(2025, 9, 1).getTime() / 1000, now), "今天");
+    assert.equal(sessionDay(0, now), "日期未知");
   });
 
   /* A start of 86,400 read "56y" under a "Jan 1, 1970" group. */
   it("treats a placeholder start before 2001 as unknown: no age, no 1970 group", () => {
     const now = Date.UTC(2026, 9, 20, 12);
-    assert.equal(sessionDay(86_400, new Date(now)), "Unknown date");
+    assert.equal(sessionDay(86_400, new Date(now)), "日期未知");
     assert.deepEqual(sessionAge(86_400, now), { short: "", long: "" });
     assert.equal(knownStart(999_999_999), false);
     assert.equal(knownStart(1_000_000_000), true);
     assert.equal(knownStart(Number.POSITIVE_INFINITY), false);
-    assert.equal(sessionAge(now / 1000 - 120, now).short, "2m", "a real start still ages");
+    assert.equal(sessionAge(now / 1000 - 120, now).short, "2分钟", "a real start still ages");
   });
 
   it("links a session to its workflow in the Temporal Web UI, never through a script URL", () => {

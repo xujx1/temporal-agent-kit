@@ -34,8 +34,8 @@ export function countPendingRequests(
 /** What the reader owes the agent, e.g. "2 approvals, 1 response needed"; null when nothing. */
 export function pendingRequestLabel({ approvals, responses }: PendingRequestCounts): string | null {
   const parts = [
-    approvals > 0 ? `${approvals} approval${approvals === 1 ? "" : "s"}` : null,
-    responses > 0 ? `${responses} response${responses === 1 ? "" : "s"}` : null
+    approvals > 0 ? `${approvals} 项审批` : null,
+    responses > 0 ? `${responses} 项回应` : null
   ].filter(Boolean);
-  return parts.length > 0 ? `${parts.join(", ")} needed` : null;
+  return parts.length > 0 ? `待处理：${parts.join("、")}` : null;
 }

@@ -168,8 +168,8 @@ interface LastSeenFrame {
 
 function spanLabel(kind: SpanKind, name: string): string {
   if (kind === "model") return name;
-  if (kind === "approval") return `approval · ${name}`;
-  if (kind === "evaluation") return `approval check · ${name}`;
+  if (kind === "approval") return `审批 · ${name}`;
+  if (kind === "evaluation") return `审批检查 · ${name}`;
   return name;
 }
 
@@ -294,7 +294,7 @@ export function stepTimelineBuilder(): (input: readonly StepTimelineInput[]) => 
         key: `subagent:${workflowId}:${parentTurnNumber}:${turnNumber}`,
         role,
         workflowId,
-        label: entry.label ?? "Subagent",
+        label: entry.label ?? "子智能体",
         turnNumber,
         parentTurnNumber
       };
@@ -303,7 +303,7 @@ export function stepTimelineBuilder(): (input: readonly StepTimelineInput[]) => 
       key: parentScopeKey(turnNumber),
       role,
       workflowId,
-      label: entry.label ?? "Parent agent",
+      label: entry.label ?? "父智能体",
       turnNumber,
       parentTurnNumber: turnNumber
     };
@@ -437,14 +437,14 @@ export function stepTimelineBuilder(): (input: readonly StepTimelineInput[]) => 
           timestamp,
           index,
           "error",
-          "Model span restarted before completion."
+          "模型调用尚未完成就已重新开始。"
         );
         idleGaps.open(timestamp);
         openModel.set(modelKey(scope), {
           scope,
           turnNumber,
           kind: "model",
-          label: spanLabel("model", frame.data.model ?? "model"),
+          label: spanLabel("model", frame.data.model ?? "模型"),
           startTs: timestamp,
           startIndex: index
         });
@@ -537,7 +537,7 @@ export function stepTimelineBuilder(): (input: readonly StepTimelineInput[]) => 
           timestamp,
           index,
           "approval",
-          "cancelled — the gate was decided first"
+          "已取消，审批已先行处理"
         );
         break;
       }
@@ -573,7 +573,7 @@ export function stepTimelineBuilder(): (input: readonly StepTimelineInput[]) => 
           kind: "approval",
           waitType: "callback",
           toolId: frame.data.tool_id,
-          label: `callback · ${frame.data.tool_name}`,
+          label: `回调 · ${frame.data.tool_name}`,
           startTs: timestamp,
           startIndex: index
         });
@@ -1049,34 +1049,18 @@ function openAt(rows: readonly FoldRow[], basis: FoldBasis, at: number): Uint8Ar
 
 /** What a folded row hides, by kind and most first: "3 tools · 2 models". */
 export function foldSummary(children: readonly Pick<WorkflowTimelineRow, "kind" | "waitType">[]): string {
-  const noun = (row: Pick<WorkflowTimelineRow, "kind" | "waitType">): [string, string] => {
-    switch (row.kind) {
-      case "model":
-        return ["model", "models"];
-      case "tool":
-        return ["tool", "tools"];
-      case "approval":
-        return row.waitType === "callback" ? ["callback", "callbacks"] : ["approval", "approvals"];
-      case "evaluation":
-        return ["check", "checks"];
-      case "subagent":
-        return ["agent", "agents"];
-      default: {
-        const unhandled: never = row.kind;
-        throw new Error(`Unknown timeline row kind ${String(unhandled)}`);
-      }
-    }
+  const labels: Record<WorkflowTimelineRow["kind"], string> = {
+    model: "次模型调用", tool: "次工具调用", approval: "项审批", evaluation: "项检查", subagent: "个子智能体"
   };
-  const counts = new Map<string, { count: number; forms: [string, string] }>();
-  for (const child of children) {
-    const forms = noun(child);
-    const entry = counts.get(forms[0]) ?? { count: 0, forms };
-    entry.count += 1;
-    counts.set(forms[0], entry);
+  const counts = new Map<string, number>();
+  for (const row of children) {
+    if (!Object.hasOwn(labels, row.kind)) throw new Error(`Unknown timeline row kind ${row.kind}`);
+    const label = row.kind === "approval" && row.waitType === "callback" ? "次回调" : labels[row.kind];
+    counts.set(label, (counts.get(label) ?? 0) + 1);
   }
-  return [...counts.values()]
-    .sort((a, b) => b.count - a.count)
-    .map(({ count, forms }) => `${count} ${forms[count === 1 ? 0 : 1]}`)
+  return [...counts]
+    .sort((a, b) => b[1] - a[1])
+    .map(([label, count]) => `${count} ${label}`)
     .join(" · ");
 }
 

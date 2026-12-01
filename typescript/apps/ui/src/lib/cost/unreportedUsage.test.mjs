@@ -47,17 +47,17 @@ describe("the graph's model node", () => {
 });
 
 describe("the Logs row for a finished call", () => {
-  const row = (frame) => buildReplayLog([frame]).rows.find((item) => item.label === "Model completed");
+  const row = (frame) => buildReplayLog([frame]).rows.find((item) => item.label === "模型调用已完成");
 
   it("says usage was not reported, and carries no zero into the turn's total", () => {
     const silent = row(ended("relay", null));
-    assert.equal(silent.body, "Usage not reported");
+    assert.equal(silent.body, "未上报用量");
     assert.equal(silent.usage, undefined, "a zero here would be summed into the turn's tokens");
   });
 
   it("keeps the count of a call that reported", () => {
     const measured = row(ended("m", spent));
-    assert.equal(measured.body, "1,400 tokens");
+    assert.equal(measured.body, "1,400 个词元");
     assert.equal(measured.usage.total, 1400);
   });
 });

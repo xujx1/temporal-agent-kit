@@ -81,7 +81,7 @@ describe("the session anchor in the app chrome", () => {
     );
     assert.doesNotMatch(
       controls.slice(controls.indexOf('<section class="session-manager"')),
-      /label="New session"/,
+      /label="新建会话"/,
       "the session list panel must not duplicate the New session button"
     );
   });
@@ -127,7 +127,7 @@ describe("the session anchor in the app chrome", () => {
     assert.equal(agentName(agents, "PydanticAIHelloAgent"), "Pydantic AI Hello");
     assert.equal(agentName(agents, "OpenAIHelloAgent"), "Open AI Hello Agent");
     assert.equal(agentName([{ ...agents[0], label: "  " }], "PydanticAIHelloAgent"), "Pydantic AI Hello Agent");
-    assert.equal(agentName([], null), "Agent");
+    assert.equal(agentName([], null), "智能体");
   });
 
   describe("rendered", () => {
@@ -157,7 +157,7 @@ describe("the session anchor in the app chrome", () => {
       assert.match(inner, /class="kicker head-kind session-name[^"]*"[^>]*>Pydantic AI Hello<\/span>/);
       assert.doesNotMatch(inner, /What is the|session-title/, "the title is not visible text in the bar");
       assert.equal(attr("data-tip"), "What is the weather in Paris?\nPydantic AI Hello — A hello-world agent.");
-      assert.equal(attr("aria-label"), "Pydantic AI Hello — What is the weather in Paris? · Available");
+      assert.equal(attr("aria-label"), "Pydantic AI Hello — What is the weather in Paris? · 可用");
       assert.equal(attr("tabindex"), "0", "a keyboard reaches the tip");
     });
 

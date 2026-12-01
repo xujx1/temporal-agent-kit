@@ -106,12 +106,12 @@ describe("modal surfaces", () => {
     for (const name of ["FileViewerDialog", "OKFGraphDialog"]) {
       const { source } = components.find(({ short }) => short === `components/agent/${name}.svelte`);
       assert.match(source, /<header class="surface-head">[\s\S]*?<h2 class="head-title" title=/, `${name}: one ellipsized title line`);
-      assert.match(source, /class="head-button"[\s\S]*?aria-label="Close (file|graph)"[\s\S]*?<X size=\{14\}/, `${name}: the quiet close`);
+      assert.match(source, /class="head-button"[\s\S]*?aria-label="关闭(文件|图谱)"[\s\S]*?<X size=\{14\}/, `${name}: the quiet close`);
       assert.doesNotMatch(source, /IconButton|tone="live"/, `${name}: no boxed buttons, no --live status chip`);
       assert.match(source, /dialog\.showModal\(\);\s*\n\s*(searchInput\?\.focus\(\)|const focusOpenFile)/, `${name}: focus is set after showModal()`);
     }
     const graph = components.find(({ short }) => short === "components/agent/OKFGraphDialog.svelte").source;
-    assert.match(graph, /aria-label="Reload graph"\s*aria-disabled=\{loading\}[\s\S]*?disabled=\{!mount\.source\}/, "Reload never disables mid-walk");
+    assert.match(graph, /aria-label="重新加载图谱"\s*aria-disabled=\{loading\}[\s\S]*?disabled=\{!mount\.source\}/, "Reload never disables mid-walk");
   });
 
   it("paint their scrim on ::backdrop and nowhere else", () => {

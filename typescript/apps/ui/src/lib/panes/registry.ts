@@ -67,7 +67,7 @@ export interface PaneMeta {
  */
 export const PANE_META: Record<PaneKind, PaneMeta> = {
   chat: {
-    kindLabel: "Agent chat",
+    kindLabel: "智能体对话",
     accent: "--accent",
     defaultSize: 404,
     minSize: 320,
@@ -76,7 +76,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "subject"
   },
   logs: {
-    kindLabel: "Logs",
+    kindLabel: "日志",
     accent: "--accent",
     defaultSize: 440,
     minSize: 320,
@@ -84,7 +84,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   graph: {
-    kindLabel: "State flow",
+    kindLabel: "状态流程",
     accent: "--accent",
     defaultSize: 760,
     minSize: 420,
@@ -96,7 +96,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   timeline: {
-    kindLabel: "Timeline",
+    kindLabel: "时间线",
     accent: "--reasoning",
     defaultSize: 470,
     minSize: 320,
@@ -104,7 +104,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   latency: {
-    kindLabel: "Latency",
+    kindLabel: "延迟",
     accent: "--reasoning",
     defaultSize: 470,
     minSize: 320,
@@ -112,7 +112,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   usage: {
-    kindLabel: "Tokens",
+    kindLabel: "词元",
     accent: "--model",
     defaultSize: 400,
     minSize: 300,
@@ -120,7 +120,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   state: {
-    kindLabel: "Agent state",
+    kindLabel: "智能体状态",
     /* --accent, not a hue of its own. The semantic hues name what an event IS —
        --model, --reasoning, --tool — and agent state is not an event kind; it is
        whatever the workflow author declared. Latency and tokens took the two
@@ -137,7 +137,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     titleNames: "kind"
   },
   decisions: {
-    kindLabel: "Approval decisions",
+    kindLabel: "审批结果",
     accent: "--accent",
     /* Sized like the log. The panel stacks the evaluation index above the
        policy tree until the reader widens it enough for both. */
@@ -148,7 +148,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     optIn: true
   },
   files: {
-    kindLabel: "VFS File Mounts",
+    kindLabel: "虚拟文件系统挂载点",
     /* --accent, like agent state: the mounts are state an author opted into, and --tool
        is kept for tool calls themselves. */
     accent: "--accent",
@@ -160,7 +160,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     optIn: true
   },
   bay: {
-    kindLabel: "Agent Bay",
+    kindLabel: "智能体列表",
     accent: "--accent",
     /* Wide enough, inside its insets, for every column, the task queue included. */
     defaultSize: 600,
@@ -170,7 +170,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     home: true
   },
   setup: {
-    kindLabel: "Setup",
+    kindLabel: "配置",
     accent: "--accent",
     defaultSize: 600,
     minSize: 300,
@@ -180,7 +180,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     home: true
   },
   releases: {
-    kindLabel: "Releases",
+    kindLabel: "版本动态",
     accent: "--accent",
     defaultSize: 520,
     minSize: 320,
@@ -190,7 +190,7 @@ export const PANE_META: Record<PaneKind, PaneMeta> = {
     home: true
   },
   capabilities: {
-    kindLabel: "Features",
+    kindLabel: "功能",
     accent: "--accent",
     defaultSize: 488,
     minSize: 300,

@@ -84,7 +84,7 @@
   </dl>
   {#if truncated}
     <details>
-      <summary>Full input</summary>
+      <summary>完整输入</summary>
       <div class="json"><JsonReply json={input} /></div>
     </details>
   {/if}

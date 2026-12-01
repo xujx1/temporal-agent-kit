@@ -216,7 +216,7 @@ describe("folding agent state out of the stream", () => {
     /* The half that landed is a state the agent really passed through, so it is
        kept and labelled rather than blanked. */
     assert.equal(docs[0].value.goal, "ship it");
-    assert.match(docs[0].problem, /could not be applied/);
+    assert.match(docs[0].problem, /无法应用这项变更/);
   });
 
   it("never writes through into the frames it was built from", () => {

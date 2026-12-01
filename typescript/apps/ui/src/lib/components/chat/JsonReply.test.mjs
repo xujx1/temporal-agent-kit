@@ -31,7 +31,7 @@ describe("a structured reply", () => {
     const json = { records: Array.from({ length: 40 }, (_, n) => record(n)), skipped: [] };
     const body = markup({ json });
     assert.match(body, /class="long-content/);
-    assert.match(body, /role="region" aria-label="JSON reply"/);
+    assert.match(body, /role="region" aria-label="JSON 回复"/);
   });
 
   it("leaves threshold detection to rendered height, not source length", () => {
@@ -42,7 +42,7 @@ describe("a structured reply", () => {
     const body = markup({ json: linesOf(40) });
     const head = body.slice(body.indexOf('class="json-head'), body.indexOf('class="long-content'));
     assert.ok(head.length > 0, "a header row above the code");
-    assert.match(head, /aria-label="Copy JSON"[\s\S]*class="code-language-tag[^"]*">JSON<\/span>/);
+    assert.match(head, /aria-label="复制 JSON"[\s\S]*class="code-language-tag[^"]*">JSON<\/span>/);
     assert.match(head, /<button[^>]*data-tip-align="end"/, "its tip grows inward");
   });
 
@@ -50,7 +50,7 @@ describe("a structured reply", () => {
     const body = markup({ text: '{"records":[{"name":"Dana' });
     assert.match(body, /class="json-reply[^"]*streaming/);
     assert.match(body, /<div class="json-head[^"]*">\s*<span class="code-language-tag[^"]*">JSON<\/span>\s*<\/div>/);
-    assert.doesNotMatch(body, /Copy JSON|json-toggle|md-syntax/);
+    assert.doesNotMatch(body, /复制 JSON|json-toggle|md-syntax/);
   });
 
   it("streams a fenced reply without its fence", () => {
@@ -69,7 +69,7 @@ describe("a structured reply", () => {
 
   it("names the shared region and keeps the payload left to right on an RTL page", () => {
     const body = markup({ json: { a: 1 } });
-    assert.match(body, /role="region" aria-label="JSON reply"/);
+    assert.match(body, /role="region" aria-label="JSON 回复"/);
     assert.match(body, /<div class="json-body[^"]*" dir="ltr"/);
   });
 
@@ -82,7 +82,7 @@ describe("a structured reply", () => {
   it("copies the exact payload, never the folded or highlighted text", () => {
     const json = { records: [record(1)], skipped: ["3. ??? no contact info"], note: "<b>不</b> שלום 👩‍💻" };
     assert.deepEqual(JSON.parse(prettyJson(json)), json);
-    assert.match(markup({ json }), /<span class="copyable[\s\S]*?aria-label="Copy JSON"/, "the shared copy primitive");
+    assert.match(markup({ json }), /<span class="copyable[\s\S]*?aria-label="复制 JSON"/, "the shared copy primitive");
     const source = readFileSync(new URL("./JsonReply.svelte", import.meta.url), "utf8");
     assert.match(source, /<Copyable value=\{body\}/, "copy reads the whole payload, not what is drawn");
   });
@@ -91,8 +91,8 @@ describe("a structured reply", () => {
     for (const json of [{}, []]) {
       const body = markup({ json });
       assert.match(body, /class="json-reply[^"]*empty/);
-      assert.match(body, /<span class="json-empty[^"]*">Empty result<\/span>/);
-      assert.match(body, /aria-label="Copy JSON"/);
+      assert.match(body, /<span class="json-empty[^"]*">结果为空<\/span>/);
+      assert.match(body, /aria-label="复制 JSON"/);
       assert.doesNotMatch(body, /json-body/, "no near-empty box");
     }
   });

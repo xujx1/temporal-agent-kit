@@ -121,9 +121,9 @@ describe("UsageReading", () => {
       ["≥ 2,090", "≥ 20%", "≥ 750", "≥ 250", "≥ 400", "≥ 600", "≥ 90"],
       "the reported calls' sum is shown as the floor it is, not dashed away and not as a total"
     );
-    assert.match(html, /data-tip="A model call ended without reporting token usage/, "each floor explains itself");
-    assert.match(text(html), /Unknown, not zero: a model call ended without reporting token usage/);
-    assert.doesNotMatch(text(html), /cannot replay/, "the note must not blame Temporal for it");
+    assert.match(html, /data-tip="部分模型调用未上报词元用量/, "each floor explains itself");
+    assert.match(text(html), /有 1 次模型调用已结束但未报告词元用量/);
+    assert.doesNotMatch(text(html), /无法回放/, "the note must not blame Temporal for it");
     assert.notEqual(headlineTone(html), "strong");
 
     const strip = readFileSync(new URL("../primitives/MetricStrip.svelte", import.meta.url), "utf8");
@@ -135,24 +135,24 @@ describe("UsageReading", () => {
 
   it("shows cache hit rate only when cache fields were reported", () => {
     const shownRate = shown({ usage: REAL_SPEND });
-    assert.match(text(shownRate), /cache hit 20%/);
-    assert.match(shownRate, /data-tip="Cached ÷ \(input \+ cached\)/);
+    assert.match(text(shownRate), /缓存命中率 20%/);
+    assert.match(shownRate, /data-tip="缓存命中率 = 缓存词元 ÷（未缓存的输入词元 \+ 缓存词元）/);
 
     const noCacheField = summarizeCost([ended(PRICED, { input_tokens: 100, output_tokens: 20 })]);
-    assert.doesNotMatch(text(shown({ usage: noCacheField })), /cache hit/);
+    assert.doesNotMatch(text(shown({ usage: noCacheField })), /缓存命中率/);
   });
 
   it("uses the multimodel fixture's cached field for its rate", () => {
     const summary = summarizeCost(scaleScenario("tokens").frames);
     assert.equal(summary.tokens.cached, 1_197_800);
-    assert.match(text(shown({ usage: summary })), /cache hit 11%/);
+    assert.match(text(shown({ usage: summary })), /缓存命中率 11%/);
   });
 
   /* No call at all in the whole run: a wall of zeros over an empty axis is what
      the pane used to show, and it reads as broken rather than as "not yet". */
   it("a run with no model calls shows the shared empty state", () => {
     const html = shown({ usage: NOTHING_READ, usageTimeline: [] });
-    assert.match(text(html), /No model calls yet/);
+    assert.match(text(html), /暂无模型调用/);
     assert.match(html, /class="empty-state/, "through the shared EmptyState");
     assert.deepEqual(figures(html), [], "no zero wall");
     assert.equal(html.match(/<svg/g)?.length, 1, "and no empty axis");
@@ -200,9 +200,9 @@ describe("UsageReading", () => {
     const strips = [...html.matchAll(/<dl class="metric-strip([^"]*)"/g)].map((m) => m[1]);
     assert.equal(strips.length, 2);
     for (const classes of strips) assert.match(classes, /\bbare\b/, "every figure strip is bare");
-    assert.match(text(html), /Breakdown/);
+    assert.match(text(html), /用量明细/);
     assert.doesNotMatch(text(html), /overlapping parts/i, "the jargon label is gone");
-    assert.match(html, /tabindex="0"[^>]*data-tip="Disjoint parts of each call/, "the explanation is a keyboard-reachable tip");
+    assert.match(html, /tabindex="0"[^>]*data-tip="柱体的各部分互不重叠/, "the explanation is a keyboard-reachable tip");
     const source = readFileSync(COMPONENT, "utf8");
     assert.doesNotMatch(source, /underline dotted/, "no dotted-underline affordance");
   });
@@ -231,7 +231,7 @@ describe("UsageReading", () => {
        here it takes the space the chart and the model list have vacated. */
     assert.match(
       text(html),
-      /Unknown, not zero/,
+      /控制台未能读取模型调用记录，因此用量未知/,
       "the dashes must be accompanied by the sentence that explains them"
     );
     assert.doesNotMatch(
@@ -275,7 +275,7 @@ describe("UsageReading", () => {
     );
 
     const both = shown({ usage: UNPRICED_SPEND, unmeasured: true });
-    assert.match(both, /Unknown, not zero/, "an unmeasured run says why its figures are absent");
+    assert.match(both, /控制台未能读取模型调用记录，因此用量未知/, "an unmeasured run says why its figures are absent");
     assert.doesNotMatch(both, /No price configured/, "and says it once");
   });
 
@@ -307,11 +307,11 @@ describe("UsageReading", () => {
     }).body;
     assert.deepEqual(figures(html).slice(2), ["1,250", "250", "600", "700", "90*", "110 (3.7%)"]);
     const labels = [...html.matchAll(/<dt[^>]*>([^<]*)</g)].map((m) => m[1].trim());
-    assert.deepEqual(labels.slice(2), ["input (uncached)", "cached", "output", "thought", "tool-use", "decisions"], "in stacking order");
+    assert.deepEqual(labels.slice(2), ["输入（未缓存）", "缓存", "输出", "思考", "工具使用", "审批"], "in stacking order");
     const swatches = [...html.matchAll(/class="metric-swatch[^"]*" aria-hidden="true" style="background: ([^;"]+)/g)].map((m) => m[1]);
     assert.deepEqual(swatches, Object.values(TOKEN_CATEGORY_STYLES).map((style) => style.color), "a square key per part, in its bar color");
-    assert.match(text(html), /\* tool-use: not reported by gpt-5\.4-mini/);
-    assert.match(html, /data-tip="tool-use: not reported by gpt-5\.4-mini"/, "the figure's tip says it too");
+    assert.match(text(html), /\* 工具使用：gpt-5\.4-mini 未报告/);
+    assert.match(html, /data-tip="工具使用：gpt-5\.4-mini 未报告"/, "the figure's tip says it too");
     assert.match(html, /<dl class="metric-strip[^"]*\bgrid\b/, "the parts are one grid, which is the legend");
 
     const early = render(UsageReading, {

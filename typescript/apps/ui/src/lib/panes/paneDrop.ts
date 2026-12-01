@@ -56,15 +56,15 @@ export function dropEdgeAt(
 export function dropEdgeLabel(edge: PaneDropEdge): string {
   switch (edge) {
     case "before":
-      return "Left";
+      return "移到左侧";
     case "after":
-      return "Right";
+      return "移到右侧";
     case "above":
-      return "Top";
+      return "在上方拆分";
     case "below":
-      return "Bottom";
+      return "在下方拆分";
     default:
-      return "Tab";
+      return "合并为标签页";
   }
 }
 

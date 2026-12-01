@@ -386,7 +386,7 @@
     )
   );
   const queuedMessageTexts = $derived(
-    queuedMessages.map((message) => markdownToText(message.body || "Queued message"))
+    queuedMessages.map((message) => markdownToText(message.body || "排队中的消息"))
   );
   const queuedMessagePreview = $derived.by(() => {
     const firstLine = queuedMessageTexts[0]?.split(/\r?\n/, 1)[0]?.trim() ?? "";
@@ -552,8 +552,8 @@
   });
   const actionWhen = $derived(
     runTurn > 0
-      ? `${runIdle ? "After" : "During"} turn ${runTurn} · ${formatTimestamp(actionRow?.timestamp ?? 0)}`
-      : "Before the first turn"
+      ? `第 ${runTurn} 轮${runIdle ? "结束后" : "进行中"} · ${formatTimestamp(actionRow?.timestamp ?? 0)}`
+      : "首轮开始前"
   );
   const actionPicked = $derived(actionRow != null && actionHandler?.name === selectedHandlerName);
   const queueRows = $derived(actionQueue(pendingRows, actionRow, actionPicked));
@@ -572,18 +572,18 @@
     messageList().setOptions({ count, paddingEnd, scrollPaddingEnd: queueReserve });
   });
   const composerPlaceholder = $derived.by(() => {
-    if (closed) return "Session ended";
-    if (activeTarget?.closed) return `${activeTarget.label} is closed`;
+    if (closed) return "会话已结束";
+    if (activeTarget?.closed) return `${activeTarget.label} 已关闭`;
     if (handlers.length === 0) {
       const label = activeTarget?.label ?? agentLabel;
       const status = activeTarget?.interfaceStatus ?? "loaded";
       switch (status) {
         case "loading":
-          return `Loading the messages ${label} accepts…`;
+          return `正在加载 ${label} 支持的消息类型…`;
         case "failed":
-          return `Couldn't load the messages ${label} accepts`;
+          return `无法加载 ${label} 支持的消息类型`;
         case "loaded":
-          return "This agent declares no messages";
+          return "此智能体未声明可接收的消息类型";
         default: {
           const unhandled: never = status;
           return unhandled;
@@ -591,7 +591,7 @@
       }
     }
     // Ready to type. The agent is in the top nav; policy and model are on their icons.
-    return scriptInput ? "Python script" : "Message";
+    return scriptInput ? "Python 脚本" : "消息";
   });
   /**
    * Whether sending is possible while a turn is already running — the selected handler's own
@@ -635,8 +635,8 @@
     !canSendToTarget || selectedHandler || formHandlers.length === 0
       ? ""
       : actionRow
-        ? `Use the card above to send ${actionHandler!.name}.`
-        : "This agent takes its input on a card, offered above when it is not busy."
+        ? `请使用上方卡片发送 ${actionHandler!.name}。`
+        : "此智能体通过卡片接收输入，空闲时卡片会出现在上方。"
   );
   const latestMessage = $derived(messages[messages.length - 1] ?? null);
   const latestLog = $derived(logs[logs.length - 1] ?? null);
@@ -931,9 +931,9 @@
         : 0;
 
     return {
-      label: turnNumber == null ? "Turn" : `Turn ${turnNumber}`,
+      label: turnNumber == null ? "轮次" : `第 ${turnNumber} 轮`,
       /* A working turn's current call has not reported yet, so its sum is a floor, not a total. */
-      detail: `total ${tokenFigure(turnTokens(rows), unreportedCalls(rows) + (turnWorking(turnNumber) ? 1 : 0))} tok`,
+      detail: `共 ${tokenFigure(turnTokens(rows), unreportedCalls(rows) + (turnWorking(turnNumber) ? 1 : 0))} 个词元`,
       duration: durationMs > 0 ? formatElapsedDuration(durationMs) : null,
       endedAt: Number.isFinite(endedAt) ? endedAt : visibleRows[visibleRows.length - 1]?.timestamp ?? 0,
       refusals: turnRefusals(rows)
@@ -1018,8 +1018,8 @@
 
   function thoughtLabel(thought: TurnThought): string {
     return thought.seconds > 0
-      ? `Thought ${formatElapsedDuration(thought.seconds * 1000)}`
-      : "Thought";
+      ? `思考用时 ${formatElapsedDuration(thought.seconds * 1000)}`
+      : "思考";
   }
 
   function toggleStep(feedId: string, stepId: string): void {
@@ -1156,7 +1156,7 @@
       } else {
         approvalErrors = {
           ...approvalErrors,
-          [key]: error instanceof Error ? error.message : "Approval request failed."
+          [key]: error instanceof Error ? error.message : "审批请求失败。"
         };
       }
     } finally {
@@ -1173,7 +1173,7 @@
       citation.custom_metadata?.heading ??
       citation.custom_metadata?.title ??
       citation.file_name ??
-      "Source"
+      "来源"
     );
   }
 
@@ -1192,16 +1192,16 @@
   function responseFor(question: string): string {
     const normalized = question.toLowerCase();
     if (normalized.includes("worker") || normalized.includes("deploy")) {
-      return "Use Worker Deployments when you need a controlled rollout. Start the new Worker pool, route a small slice of traffic, watch failures and latency, then ramp while old Workers drain existing executions.";
+      return "需要逐步发布时，可使用 Worker Deployments。启动新的 Worker 池，先将少量流量导入新池并观察失败率和延迟，再逐步增加流量，让旧 Worker 完成已有任务。";
     }
     if (
       normalized.includes("signal") ||
       normalized.includes("update") ||
       normalized.includes("query")
     ) {
-      return "Use a Signal for fire-and-forget input, an Update when the caller needs accepted or rejected semantics, and a Query for read-only status. Keep those primitives behind stable HTTP actions in the app.";
+      return "无需等待响应的输入可用 Signal，调用方需要知道请求是否获准时可用 Update，只读状态可用 Query。应用可以通过稳定的 HTTP 接口调用这些机制。";
     }
-    return "I found the closest matching Temporal guidance and would start with the message-passing and Worker rollout docs. If the issue is about an active execution, include the Workflow ID and the exact event you expected next.";
+    return "建议先查阅 Temporal 的消息传递和 Worker 发布文档。如果问题涉及正在执行的工作流，请提供工作流 ID 和预期出现的下一个事件。";
   }
 
   function suggestedCitations(question: string): FileCitationAnnotation[] {
@@ -1285,20 +1285,20 @@
 
   /** How a handler's mid-turn behavior reads as a badge in the picker. */
   function midTurnLabel(mode: AgentInterfaceFunction["mid_turn"]): string {
-    if (mode === "enqueue") return "queues";
-    if (mode === "accept") return "joins";
-    return "needs idle";
+    if (mode === "enqueue") return "排队";
+    if (mode === "accept") return "加入本轮";
+    return "需要空闲";
   }
 
   /** What sending now will do, said beside the handler chip while a reply is under way. */
   function midTurnNote(mode: MidTurn): string {
     switch (mode) {
       case "enqueue":
-        return "Sends after this reply";
+        return "本次回复后发送";
       case "accept":
-        return "Joins this reply";
+        return "加入本次回复";
       case "reject":
-        return "Send once this reply ends";
+        return "本次回复结束后可发送";
       default: {
         const unhandled: never = mode;
         return unhandled;
@@ -1307,9 +1307,9 @@
   }
 
   function midTurnHint(mode: AgentInterfaceFunction["mid_turn"]): string {
-    if (mode === "enqueue") return "Sent while busy: waits its turn behind the current work.";
-    if (mode === "accept") return "Sent while busy: joins the running turn and applies now.";
-    return "Sent while busy: refused — this message needs an idle agent.";
+    if (mode === "enqueue") return "智能体忙碌时，消息会排在当前任务之后。";
+    if (mode === "accept") return "智能体忙碌时，消息会加入当前轮次并立即生效。";
+    return "智能体忙碌时会拒绝此消息，请在空闲时发送。";
   }
 
   function selectTarget(target: MessageTargetOption): void {
@@ -1332,7 +1332,7 @@
     }
     /* A form handler is the queue's card: the reader lands in its first field. */
     void tick().then(() =>
-      document.querySelector<HTMLElement>('.pending-card[aria-label^="Action:"] form :is(input, select, textarea, [role="radio"][tabindex="0"])')?.focus()
+      document.querySelector<HTMLElement>('.pending-card[aria-label^="操作："] form :is(input, select, textarea, [role="radio"][tabindex="0"])')?.focus()
     );
   }
 
@@ -1346,7 +1346,7 @@
     actionMenuOpen = false;
     pickHandler(name);
     void tick().then(() =>
-      document.querySelector<HTMLElement>('.pending-card[aria-label^="Action:"] .action-switch')?.focus()
+      document.querySelector<HTMLElement>('.pending-card[aria-label^="操作："] .action-switch')?.focus()
     );
   }
 
@@ -1522,7 +1522,7 @@
     const next = input.multiple ? Array.from(files) : Array.from(files).slice(0, 1);
     for (const file of next) {
       if (file.size > MAX_ATTACHMENT_BYTES) {
-        attachmentError = `${file.name} is larger than 10 MB.`;
+        attachmentError = `${file.name} 超过了 10 MB 的大小限制。`;
         continue;
       }
       if (
@@ -1531,7 +1531,7 @@
           ? file.type.startsWith("image/")
           : input.accept.split(",").map((type) => type.trim()).includes(file.type))
       ) {
-        attachmentError = `${file.name} is not an accepted file type.`;
+        attachmentError = `不支持 ${file.name} 的文件类型。`;
         continue;
       }
       let dataUrl: string;
@@ -1543,7 +1543,7 @@
           reader.readAsDataURL(file);
         });
       } catch {
-        attachmentError = `${file.name} could not be read.`;
+        attachmentError = `无法读取 ${file.name}。`;
         continue;
       }
       const item = {
@@ -1835,14 +1835,14 @@
   const HandlerIcon = $derived(handlerIcon(handlerKind));
   const handlerLabel = $derived(
     selectedHandler
-      ? `Handler: ${selectedHandler.name}${targetsSubagent || showTargetPicker ? ` → ${activeTarget?.label ?? agentLabel}` : ""}`
+      ? `处理函数：${selectedHandler.name}${targetsSubagent || showTargetPicker ? ` → ${activeTarget?.label ?? agentLabel}` : ""}`
       : ""
   );
   /* What the handler does with a send, said to the reader without a row of its own: the
      button's tip and the field's description. */
   const handlerHint = $derived(
     scriptInput
-      ? "Runs this Python as written."
+      ? "按原样运行这段 Python 代码。"
       : textRouteNote ||
           (replyPending && selectedHandler ? midTurnNote(selectedHandler.mid_turn) : "")
   );
@@ -1880,8 +1880,8 @@
         </span>
         <strong>{headline}</strong>
         {#each summary?.refusals ?? [] as refusal (refusal.word)}
-          <span class="turn-refusal" data-tip={`${refusal.count} ${refusal.word}`}>
-            <StateGlyph kind={STEP_GLYPHS.rejected} size={12} />{refusal.count}<span class="visually-hidden">{` ${refusal.word} `}</span>
+          <span class="turn-refusal" data-tip={`${refusal.count} ${refusal.word === "rejected" ? "项审批被拒绝" : "项请求被婉拒"}`}>
+            <StateGlyph kind={STEP_GLYPHS.rejected} size={12} />{refusal.count}<span class="visually-hidden">{` ${refusal.word === "rejected" ? "项审批被拒绝" : "项请求被婉拒"} `}</span>
           </span>
         {/each}
       {/if}
@@ -1897,7 +1897,7 @@
      the base selectors is a restyle, not a deletion, so the classes stay. -->
 <section
   class={`agent-chat embedded headerless ${closed ? "closed" : ""}`}
-  aria-label={`${agentLabel} customer chat`}
+  aria-label={`与 ${agentLabel} 对话`}
 >
   <div class="chat-shell" style:--queue-reserve={`${queueReserve}px`} style:--queue-cover={`${queueCover}px`} style:--list-gutter={`${listGutter}px`}>
     {#if !live}
@@ -1906,17 +1906,17 @@
            never resizes the message list under the reader. -->
       <div class="replay-strip">
         <span class="kicker">
-          Replay{#if viewIndex != null && total != null}&nbsp;· event {viewIndex} / {total}{/if}
+          回放{#if viewIndex != null && total != null}&nbsp;· 事件 {viewIndex} / {total}{/if}
         </span>
         {#if onJumpToLive}
           <Chip
             size="xs"
             fill="quiet"
-            aria-label="Jump to latest step"
-            title="Jump to latest step"
+            aria-label="跳至最新步骤"
+            title="跳至最新步骤"
             onclick={onJumpToLive}
           >
-            Latest
+            最新
           </Chip>
         {/if}
       </div>
@@ -1925,13 +1925,13 @@
       {#if connecting && liveMessages.length === 0}
         <div class="empty-chat">
           <Sparkles size={18} />
-          <span>Connecting to {agentLabel}...</span>
+          <span>正在连接 {agentLabel}...</span>
         </div>
       {:else if closed && liveMessages.length === 0}
-        <EmptyState title="{agentLabel} is closed" icon={CheckCircle2} />
+        <EmptyState title="{agentLabel} 已关闭" icon={CheckCircle2} />
       {:else if error && liveMessages.length === 0}
         <div class="empty-chat error">
-          <Copyable value={error} label="Copy error"><span>{error}</span></Copyable>
+          <Copyable value={error} label="复制错误信息"><span>{error}</span></Copyable>
         </div>
       {:else if runLogs.length === 0 && liveMessages.length === 0 && !replyPending}
         <!-- Attached, served, and carrying nothing: the case the three branches
@@ -1942,8 +1942,8 @@
              Gated on the whole run rather than the view: `messages` empties
              again at scrub position zero, and a 1,830-frame session parked at
              its start has plenty to show. -->
-        <EmptyState title="No events yet" icon={MessageCircle}>
-          <p>Ask {agentLabel} something to start this session.</p>
+        <EmptyState title="暂无事件" icon={MessageCircle}>
+          <p>给 {agentLabel} 发消息，即可开始会话。</p>
         </EmptyState>
       {/if}
 
@@ -1951,7 +1951,7 @@
       <div
         class="message-rows"
         role={messages.length > 0 ? "feed" : undefined}
-        aria-label={messages.length > 0 ? "Messages" : undefined}
+        aria-label={messages.length > 0 ? "消息" : undefined}
         style:height={`${$messageRows.getTotalSize()}px`}
       >
       {#each $messageRows.getVirtualItems() as row (row.key)}
@@ -1986,13 +1986,13 @@
                    as a trace row, the whole output as a code block behind it. -->
               <TraceRow
                 glyph="error"
-                status="Script error"
+                status="脚本错误"
                 note={scriptErrorHead(message.text)}
                 expandable
                 expanded={expandedLogRows.includes(groupKey(message.id, "script-error"))}
                 onToggle={() => toggleStep(message.id, "script-error")}
               >
-                <LongContent id={`message-${message.id}`} text={message.text} label="Script error" onResize={remeasureMessages}>
+                <LongContent id={`message-${message.id}`} text={message.text} label="脚本错误" onResize={remeasureMessages}>
                   <MarkdownMessage text={message.text} language="" />
                 </LongContent>
               </TraceRow>
@@ -2003,7 +2003,7 @@
                 id={`message-${message.id}`}
                 text={message.text}
                 streaming={message.streaming}
-                label={reply ? "Agent reply" : "User message"}
+                label={reply ? "智能体回复" : "用户消息"}
                 onResize={remeasureMessages}
               >
                 <MarkdownMessage
@@ -2015,47 +2015,47 @@
               </LongContent>
             {/if}
             {#if message.error}
-              <LongContent id={`message-${message.id}-error`} text={message.error} label="Reply error" onResize={remeasureMessages}>
+              <LongContent id={`message-${message.id}-error`} text={message.error} label="回复错误" onResize={remeasureMessages}>
                 <p class="reply-error">
                   <CircleAlert size={14} aria-hidden="true" />
-                  <Copyable value={message.error} label="Copy error"><span>{message.error}</span></Copyable>
+                  <Copyable value={message.error} label="复制错误信息"><span>{message.error}</span></Copyable>
                 </p>
               </LongContent>
             {/if}
             {#if reply && copyable}
-              <span class="message-copy"><Copyable value={message.text} label="Copy message" data-tip-align="end" /></span>
+              <span class="message-copy"><Copyable value={message.text} label="复制消息" data-tip-align="end" /></span>
             {/if}
           </div>
           {#if !reply && copyable}
-            <span class="message-copy"><Copyable value={message.text} label="Copy message" /></span>
+            <span class="message-copy"><Copyable value={message.text} label="复制消息" /></span>
           {/if}
         </article>
         {#if message.steering?.length}
-          <ul class="steering" aria-label="Steering">
+          <ul class="steering" aria-label="引导消息">
             {#each message.steering as steering, index (index)}
               <li class={["steering-status", steering.status]}>
                 {#if steering.status === "enqueued"}
                   <ClipboardList size={12} aria-hidden="true" />
-                  <span>Queued for the model's next tool result</span>
+                  <span>已排队，将随下一条工具结果发送给模型</span>
                 {:else if steering.status === "claimed"}
                   <CheckCircle2 size={12} aria-hidden="true" />
                   <span>
-                    Sent to the model with
-                    {#if steering.toolId}<strong class="steering-tool">{toolNames.get(steering.toolId) ?? "a tool result"}</strong>{:else}its input{/if}
+                    已随以下工具结果发送给模型：
+                    {#if steering.toolId}<strong class="steering-tool">{toolNames.get(steering.toolId) ?? "一条工具结果"}</strong>{:else}其输入{/if}
                   </span>
                 {:else}
                   <CircleAlert size={12} aria-hidden="true" />
-                  <span>Dropped: the turn ended before it reached the model</span>
+                  <span>已丢弃：本轮在消息送达模型前已结束</span>
                   <Chip
                     fill="quiet"
-                    title="Send this text again as a new message"
+                    title="将此文本作为新消息重新发送"
                     disabled={!steeringTarget || composerBusy}
                     onclick={() => void resendSteering(message, steering.text)}
                   >
                     {#snippet lead()}
                       <RotateCw size={12} />
                     {/snippet}
-                    Send as a new message
+                    作为新消息发送
                   </Chip>
                 {/if}
               </li>
@@ -2116,7 +2116,7 @@
                       <TraceRow
                         glyph={STEP_GLYPHS[step.state]}
                         running={working && (step.state === "running" || step.state === "requested")}
-                        prefix={step.nested && step.kind === "tool" ? "host" : undefined}
+                        prefix={step.nested && step.kind === "tool" ? "宿主" : undefined}
                         name={step.name}
                         mono={step.kind === "tool" || step.kind === "model"}
                         status={step.status}
@@ -2133,7 +2133,7 @@
                         {@const args = stepArguments(step)}
                         {@const fullDetail = stepFullDetail(step)}
                         {#if scriptDetail}
-                          <LongContent id={`trace-${step.id}-script`} text={scriptDetail} label="Script details" onResize={remeasureMessages}>
+                          <LongContent id={`trace-${step.id}-script`} text={scriptDetail} label="脚本详情" onResize={remeasureMessages}>
                             <div class="script-detail-wrap"><pre class="activity-script-detail" data-language="python"><code>{scriptDetail}</code></pre></div>
                           </LongContent>
                         {/if}
@@ -2143,7 +2143,7 @@
                               <div>
                                 <dt>{id.label}</dt>
                                 <dd>
-                                  <Copyable value={id.value} label={`Copy ${id.label} ID`}>
+                                  <Copyable value={id.value} label={`复制${id.label} ID`}>
                                     <code title={id.value}>{id.value}</code>
                                   </Copyable>
                                 </dd>
@@ -2152,15 +2152,15 @@
                           </dl>
                         {/if}
                         {#if args}
-                          <section class="activity-full" aria-label="Arguments">
-                            <span class="activity-full-label">Arguments</span>
+                          <section class="activity-full" aria-label="参数">
+                            <span class="activity-full-label">参数</span>
                             <JsonReply id={`trace-${step.id}-arguments`} json={args} onResize={remeasureMessages} />
                           </section>
                         {/if}
-                        <section class="activity-full" aria-label="Full details">
-                          <span class="activity-full-label">Full details</span>
-                          <LongContent id={`trace-${step.id}-details`} text={fullDetail} label="Full details" onResize={remeasureMessages}>
-                            <Copyable block value={fullDetail} label="Copy full details">
+                        <section class="activity-full" aria-label="完整详情">
+                          <span class="activity-full-label">完整详情</span>
+                          <LongContent id={`trace-${step.id}-details`} text={fullDetail} label="完整详情" onResize={remeasureMessages}>
+                            <Copyable block value={fullDetail} label="复制完整详情">
                               <pre class="activity-detail">{fullDetail}</pre>
                             </Copyable>
                           </LongContent>
@@ -2192,7 +2192,7 @@
       {#if !following && unseen}
         <Chip class="jump-latest" size="xs" tone="accent" onclick={jumpToLatest}>
           {#snippet lead()}<ArrowDown size={12} />{/snippet}
-          Jump to latest
+          跳至最新
         </Chip>
       {/if}
     </div>
@@ -2201,18 +2201,18 @@
 
     {#if !closed && error && liveMessages.length > 0}
       <div class="error-banner">
-        <Copyable value={error} label="Copy error"><span>{error}</span></Copyable>
+        <Copyable value={error} label="复制错误信息"><span>{error}</span></Copyable>
       </div>
     {/if}
 
     {#if closed}
       <div class="closed-banner">
         <CheckCircle2 size={14} aria-hidden="true" />
-        <span>Session ended</span>
+        <span>会话已结束</span>
         {#if onStartNewSession}
           <Chip class="start-new" size="sm" fill="solid" tone="accent" disabled={creatingSession} onclick={onStartNewSession}>
             {#snippet lead()}<Plus size={13} aria-hidden="true" />{/snippet}
-            Start a new session
+            开始新会话
           </Chip>
         {/if}
       </div>
@@ -2229,8 +2229,8 @@
         {#if actionHandler}
           <IconButton
             class="choice-button handler-button labeled action-switch"
-            label={`Action: ${actionHandler.name}`}
-            tip={`Action: ${actionHandler.name}. Choose another to send.`}
+            label={`操作：${actionHandler.name}`}
+            tip={`当前操作为 ${actionHandler.name}。可切换要发送的操作。`}
             disabled={locked}
             aria-haspopup="listbox"
             aria-expanded={actionMenuOpen}
@@ -2250,7 +2250,7 @@
             id="action-menu"
             role="listbox"
             tabindex="-1"
-            aria-label="Actions"
+            aria-label="操作"
             aria-activedescendant={`action-option-${actionMenuIndex}`}
             onkeydown={handleActionMenuKeydown}
             {@attach dismissable({ ondismiss: () => (actionMenuOpen = false), keep: ".action-switch" })}
@@ -2283,7 +2283,7 @@
       <PendingBannerStack
         rows={queueRows}
         key={(row) => (row === actionRow ? row.id : approvalKey(row))}
-        label="Requests waiting on you"
+        label="等待你处理的请求"
         noun={(row) => (row === actionRow ? "action" : row.event === "callback_requested" ? "response" : "approval")}
         bind:headHeight={queueHead}
         onempty={() => composerInput?.focus()}
@@ -2327,13 +2327,13 @@
               />
             {/if}
           {:else}
-            {@const title = request.toolName || request.body || "Tool approval"}
+            {@const title = request.toolName || request.body || "工具审批"}
             {@const busy = !onApproveTool || isApprovalResolving(request)}
-            <PendingCard row={request} {title} label={`Approval: ${title}`} ahead={!viewRowIds.has(request.id)}>
+            <PendingCard row={request} {title} label={`审批：${title}`} ahead={!viewRowIds.has(request.id)}>
               {#snippet action()}
                 <!-- Optional and out of the way: Reject alone still rejects in one click. -->
                 <IconButton
-                  label="Reject with a reason"
+                  label="填写拒绝原因"
                   pressed={rejectReasons[request.id] != null}
                   disabled={busy}
                   onclick={(event) => {
@@ -2349,8 +2349,8 @@
                 {#if rejectReasons[request.id] != null}
                   <input
                     class="reject-reason"
-                    aria-label="Reason for rejecting, sent to the agent (optional)"
-                    placeholder="Reason for the agent (optional)"
+                    aria-label="发给智能体的拒绝原因（选填）"
+                    placeholder="向智能体说明原因（选填）"
                     bind:value={rejectReasons[request.id]}
                     onkeydown={(event) => {
                       event.stopPropagation();
@@ -2359,19 +2359,19 @@
                   />
                 {/if}
                 {#if approvalDecidedElsewhere(request)}
-                  <p class="approval-note">Already decided</p>
+                  <p class="approval-note">已处理</p>
                 {:else if approvalError(request)}
                   <p class="approval-error" role="alert">{approvalError(request)}</p>
                 {/if}
               {/snippet}
               {#snippet foot()}
-                <Chip tone="success" fill="quiet" leadToned dense label="Approve" aria-label="Approve" data-tip="Approve" disabled={busy} onclick={(event) => void resolveApproval(event, request, true)}>
+                <Chip tone="success" fill="quiet" leadToned dense label="批准" aria-label="批准" data-tip="批准" disabled={busy} onclick={(event) => void resolveApproval(event, request, true)}>
                   {#snippet lead()}<Check size={12} />{/snippet}
                 </Chip>
-                <Chip tone="warning" fill="quiet" leadToned dense label="Always allow" aria-label="Always allow" data-tip="Always allow" disabled={busy} onclick={(event) => void resolveApproval(event, request, true, true)}>
+                <Chip tone="warning" fill="quiet" leadToned dense label="始终允许" aria-label="始终允许" data-tip="始终允许" disabled={busy} onclick={(event) => void resolveApproval(event, request, true, true)}>
                   {#snippet lead()}<ShieldCheck size={12} />{/snippet}
                 </Chip>
-                <Chip tone="error" fill="quiet" toned dense label="Reject" aria-label="Reject" data-tip="Reject" disabled={busy} onclick={(event) => void resolveApproval(event, request, false)}>
+                <Chip tone="error" fill="quiet" toned dense label="拒绝" aria-label="拒绝" data-tip="拒绝" disabled={busy} onclick={(event) => void resolveApproval(event, request, false)}>
                   {#snippet lead()}<CircleX size={12} />{/snippet}
                 </Chip>
               {/snippet}
@@ -2385,10 +2385,10 @@
       {#if queuedMessages.length > 0}
         <p
           class="composer-hint-slot"
-          aria-label="Queued messages"
+          aria-label="排队中的消息"
           data-tip={queuedMessageTip}
         >
-          <span>{queuedMessages.length} waiting</span>
+          <span>{queuedMessages.length} 条消息等待中</span>
           {#if queuedMessages.length === 1}
             <span aria-hidden="true">·</span>
             <span class="queued-preview">{queuedMessagePreview}</span>
@@ -2401,7 +2401,7 @@
           id="handler-menu"
           role="listbox"
           tabindex="-1"
-          aria-label="Accepted messages"
+          aria-label="可接收的消息"
           aria-activedescendant={pickerButtonOpen ? `picker-option-${pickerSelectionIndex}` : undefined}
           onkeydown={(event: KeyboardEvent) => pickerButtonOpen && handlePickerKeydown(event)}
           {@attach dismissable({ ondismiss: closePicker, keep: ".handler-button" })}
@@ -2409,8 +2409,8 @@
         >
           <p class="picker-hint">
             {handlers.length === 0
-              ? "This agent declares no accepted messages."
-              : `Send to ${activeTarget?.label ?? agentLabel}`}
+              ? "此智能体未声明可接收的消息类型。"
+              : `发送给 ${activeTarget?.label ?? agentLabel}`}
           </p>
           {#each pickerItems as item, index (item.id)}
             {#if item.kind === "target"}
@@ -2427,11 +2427,8 @@
               >
                 <strong class="fade-end">{item.target.label}</strong>
                 <small>
-                  {item.target.role === "parent" ? "this session" : "subagent"} ·
-                  {item.target.agentInterface.length} message{item.target.agentInterface
-                    .length === 1
-                    ? ""
-                    : "s"}
+                  {item.target.role === "parent" ? "当前会话" : "子智能体"} ·
+                  {item.target.agentInterface.length} 种消息类型
                 </small>
               </button>
             {:else}
@@ -2471,7 +2468,7 @@
               `${handlerLabel}.`,
               scriptInput ? handlerHint : "",
               replyPending ? midTurnHint(selectedHandler.mid_turn) : "",
-              "Type / to choose."
+              "输入 / 选择。"
             ].filter(Boolean).join(" ")}
             disabled={composerDisabled}
             aria-describedby={handlerHint ? handlerHintId : undefined}
@@ -2500,21 +2497,21 @@
           ]}
           onsubmit={handleSubmit}
           ondragover={(event) => {
-            if (attachmentInput && event.dataTransfer?.types.includes("Files")) event.preventDefault();
+            if (attachmentInput && event.dataTransfer?.types.includes("文件")) event.preventDefault();
           }}
           ondrop={handleComposerDrop}
           onpaste={handleComposerPaste}
         >
           {#if attachmentInput && attachments.length > 0}
-            <ul class="composer-attachments" aria-label="Attachments">
+            <ul class="composer-attachments" aria-label="附件">
               {#each attachments as attachment (attachment.id)}
                 <li>
                   <Chip
                     size="xs"
                     tone="neutral"
                     label={attachment.name}
-                    aria-label={`Remove attachment ${attachment.name}`}
-                    title={`Remove ${attachment.name}`}
+                    aria-label={`移除附件 ${attachment.name}`}
+                    title={`移除 ${attachment.name}`}
                     onclick={() => removeAttachment(attachment.id)}
                   >
                     {#snippet lead()}<CircleX size={12} />{/snippet}
@@ -2529,7 +2526,7 @@
             bind:value={draft}
             rows="1"
             placeholder={composerPlaceholder}
-            aria-label={`Message ${activeTarget?.label ?? agentLabel}`}
+            aria-label={`发消息给 ${activeTarget?.label ?? agentLabel}`}
             aria-describedby={handlerHint ? handlerHintId : undefined}
             disabled={composerDisabled || !canSendToTarget}
             spellcheck={!scriptInput}
@@ -2544,15 +2541,15 @@
                 type="file"
                 accept={attachmentInput.accept || undefined}
                 multiple={attachmentInput.multiple}
-                aria-label="Choose attachments"
+                aria-label="选择附件"
                 onchange={(event) => {
                   if (event.currentTarget.files) void addFiles(event.currentTarget.files);
                   event.currentTarget.value = "";
                 }}
               />
               <IconButton
-                label="Add attachments"
-                tip="Add photos or files"
+                label="添加附件"
+                tip="添加图片或文件"
                 tone="quiet"
                 onclick={() => attachmentInputElement?.click()}
               >
@@ -2563,21 +2560,21 @@
             {#if showRetry}
               <Chip
                 fill="quiet"
-                title="Ask the agent for the messages it accepts again"
+                title="重新获取智能体支持的消息类型"
                 onclick={() => activeTarget && void onRetryInterface?.(activeTarget.workflowId)}
               >
                 {#snippet lead()}
                   <RotateCw size={13} />
                 {/snippet}
-                Retry
+                重试
               </Chip>
             {/if}
             <span class="composer-control-spacer"></span>
             {#if contextUsage && !targetsSubagent}<ContextUsage usage={contextUsage} />{/if}
             <IconButton
               type="submit"
-              label="Send message"
-              tip={textRouteNote || "Send message"}
+              label="发送消息"
+              tip={textRouteNote || "发送消息"}
               tone="accent"
               disabled={!canSendDraft}
               aria-describedby={textRouteNote ? handlerHintId : undefined}

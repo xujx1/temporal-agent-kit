@@ -234,7 +234,7 @@
 {#snippet rowMenu(row: (typeof shown)[number])}
   {@const menuId = `${id}-menu-${row.id}`}
   <span class="row-actions" title="">
-    <button type="button" class="head-button row-more" aria-label="More actions" data-tip="More actions" data-tip-align="end" aria-expanded={openMenu === row.id} popovertarget={menuId}>
+    <button type="button" class="head-button row-more" aria-label="更多操作" data-tip="更多操作" data-tip-align="end" aria-expanded={openMenu === row.id} popovertarget={menuId}>
       <Ellipsis size={14} aria-hidden="true" />
     </button>
     <div
@@ -281,7 +281,7 @@
 <div class={["data-table", extraClass]} bind:clientWidth={tableWidth}>
   <!-- Read when a header's button is focused; the header's own name stays its column's, as it is
        repeated with every cell under it. aria-sort says how it is sorted now. -->
-  <span id={`${id}-sort-help`} class="visually-hidden">Sorts by this column{sortCount > 0 ? "; Shift-click to sort by it as well" : ""}{movable ? ". Alt and the arrow keys move the column" : ""}.</span>
+  <span id={`${id}-sort-help`} class="visually-hidden">按此列排序{sortCount > 0 ? "；按住 Shift 点击可添加排序条件" : ""}{movable ? "。按住 Alt 并使用方向键可移动此列" : ""}.</span>
   <div class="scroll">
     <table aria-label={label}>
       <colgroup>
@@ -342,8 +342,8 @@
                   <button
                     type="button"
                     class={["filter-button", chosen.length && "on"]}
-                    aria-label={chosen.length ? `Filter ${column.header}: ${chosen.join(", ")}` : `Filter ${column.header}`}
-                    data-tip={chosen.length ? `Showing ${chosen.join(", ")}` : `Filter ${column.header}`}
+                    aria-label={chosen.length ? `筛选${column.header}：${chosen.join("、")}` : `筛选${column.header}`}
+                    data-tip={chosen.length ? `正在显示${chosen.join("、")}` : `筛选${column.header}`}
                     data-tip-below
                     popovertarget={filterId}
                   >
@@ -358,7 +358,7 @@
                       </label>
                     {/each}
                     {#if chosen.length}
-                      <button type="button" class="menu-clear" onclick={() => header.column.setFilterValue(undefined)}>Show all</button>
+                      <button type="button" class="menu-clear" onclick={() => header.column.setFilterValue(undefined)}>显示全部</button>
                     {/if}
                   </div>
                 {/if}
@@ -370,13 +370,13 @@
                   class={["resize", header.column.getIsResizing() && "resizing"]}
                   role="separator"
                   aria-orientation="vertical"
-                  aria-label={`Resize ${column.header}`}
+                  aria-label={`调整${column.header}列宽`}
                   aria-valuenow={header.column.getSize()}
                   aria-valuemin={def.minSize ?? def.size}
                   aria-valuemax={def.maxSize ?? (def.size ?? 0) * 3}
                   tabindex="0"
                   draggable="true"
-                  data-tip={`Drag to resize ${column.header}\nDouble-click to reset`}
+                  data-tip={`拖动调整${column.header}列宽\n双击重置`}
                   data-tip-below
                   onmousedown={header.getResizeHandler()}
                   ontouchstart={header.getResizeHandler()}
@@ -400,7 +400,7 @@
       </tbody>
     </table>
     {#if shown.length === 0 && rows.length > 0}
-      <p class="no-match" role="status">No {label.toLowerCase()} match.</p>
+      <p class="no-match" role="status">没有符合条件的{label}。</p>
     {/if}
   </div>
 </div>

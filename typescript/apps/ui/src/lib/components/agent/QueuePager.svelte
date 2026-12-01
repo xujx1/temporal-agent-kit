@@ -20,7 +20,7 @@
 
   let { index, count, noun, onstep, live = false, spelled = false }: Props = $props();
 
-  const title = $derived(noun.charAt(0).toUpperCase() + noun.slice(1));
+  const title = $derived(({ approval: "审批", response: "回应", action: "操作", request: "请求", question: "问题" } as Record<string, string>)[noun] ?? noun);
   let previous = untrack(() => [index, count]);
   /* Forward, or the same place in a shorter queue, rolls up; back rolls down. */
   const rising = $derived.by(() => {
@@ -52,16 +52,16 @@
 {/snippet}
 
 <div class="pager">
-  <IconButton label={`Previous ${noun}`} data-pager="prev" disabled={index === 0} onclick={() => onstep(-1)}>
+  <IconButton label={`上一项${title}`} data-pager="prev" disabled={index === 0} onclick={() => onstep(-1)}>
     <ChevronUp size={14} />
   </IconButton>
   <span class={["count", { spelled }]}>
-    <span class="sr-only" aria-live={live ? "polite" : undefined}>{title} {index + 1} of {count}</span>
+    <span class="sr-only" aria-live={live ? "polite" : undefined}>{title} {index + 1}，共 {count} 项</span>
     <span aria-hidden="true">
-      {#if spelled}{title}&nbsp;{@render digits(index + 1)}&nbsp;of&nbsp;{@render digits(count)}{:else}{@render digits(index + 1)}/{@render digits(count)}{/if}
+      {#if spelled}{title}&nbsp;{@render digits(index + 1)} / {@render digits(count)}{:else}{@render digits(index + 1)}/{@render digits(count)}{/if}
     </span>
   </span>
-  <IconButton label={`Next ${noun}`} data-pager="next" disabled={index >= count - 1} onclick={() => onstep(1)}>
+  <IconButton label={`下一项${title}`} data-pager="next" disabled={index >= count - 1} onclick={() => onstep(1)}>
     <ChevronDown size={14} />
   </IconButton>
 </div>

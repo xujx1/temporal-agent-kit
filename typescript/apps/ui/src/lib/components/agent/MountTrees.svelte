@@ -241,7 +241,7 @@
     toggle(row.key);
   }
 
-  const CHANGE_WORD: Record<FileChange, string> = { added: "Added", modified: "Changed", removed: "Removed" };
+  const CHANGE_WORD: Record<FileChange, string> = { added: "新增", modified: "更改", removed: "移除" };
 
   /** The shape says how the commit at the cursor touched a path, so status isn't color alone. */
   function glyphFor(node: FileNode, isDir: boolean, open: boolean): Component<IconProps> {
@@ -263,18 +263,18 @@
     }
   }
 
-  const kindName = (mount: MountView) => (mount.kind === "index" ? "indexed" : "in memory");
+  const kindName = (mount: MountView) => (mount.kind === "index" ? "索引" : "内存");
 
   function mountLabel(mount: MountView): string {
-    const files = `${mount.fileCount.toLocaleString("en-US")} ${mount.fileCount === 1 ? "file" : "files"}`;
-    return [mount.mount, kindName(mount), mount.readOnly && "read-only", files].filter(Boolean).join(", ");
+    const files = `${mount.fileCount.toLocaleString("zh-CN")} 个文件`;
+    return [mount.mount, kindName(mount), mount.readOnly && "只读", files].filter(Boolean).join(", ");
   }
 </script>
 
 <div
   class="mounts"
   role="tree"
-  aria-label="Mounts"
+  aria-label="挂载点"
   tabindex={drawn.has(activeIndex) ? -1 : 0}
   bind:this={scroller}
   {@attach treeFocus}
@@ -306,28 +306,28 @@
             </span>
             <span class="name"><span class="stem" dir="auto">{head}</span><span class="tail">{tail}</span></span>
             {#if mount.readOnly}<Lock class="lock" size={12} aria-hidden="true" />{/if}
-            <span class="size">{mount.fileCount.toLocaleString("en-US")}</span>
+            <span class="size">{mount.fileCount.toLocaleString("zh-CN")}</span>
             <TipCard
               id={`${uid}-tip-${index}`}
               heading={mount.mount}
               fields={[
                 {
-                  key: "Kind",
+                  key: "类型",
                   value:
                     mount.kind === "index"
-                      ? "Indexed: only the paths this session's scripts looked up, listed, read or " +
-                        "wrote, not everything in the store. Opened files are read from the store as they are now"
-                      : "In memory: contents are session state, shown as of the cursor"
+                      ? "索引挂载：仅列出本会话脚本查找、列举、读取或写入的路径。" +
+                        "打开文件时会从存储中读取当前内容。"
+                      : "内存挂载：文件内容保存在会话状态中，此处显示回放位置时的内容。"
                 },
-                { key: "Access", value: mount.readOnly ? "Read-only" : "Read and write" },
-                { key: "Owner", value: mount.role === "subagent" ? mount.label : null },
+                { key: "访问权限", value: mount.readOnly ? "只读" : "可读写" },
+                { key: "所有者", value: mount.role === "subagent" ? mount.label : null },
                 {
-                  key: "Files",
+                  key: "文件",
                   value: hasTree
                     ? null
                     : mount.kind === "index"
-                      ? "None touched yet"
-                      : "None yet"
+                      ? "尚未访问文件"
+                      : "暂无文件"
                 }
               ]}
               body={markdownToText(mount.description)}
@@ -337,8 +337,8 @@
             <button
               type="button"
               class={["head-button", graphKey === mount.key && "on"]}
-              aria-label={`Open ${mount.mount} graph`}
-              data-tip="The whole OKF bundle as a graph, read from its store now"
+              aria-label={`打开 ${mount.mount} 图谱`}
+              data-tip="从存储中读取完整 OKF 知识包并绘制图谱"
               data-tip-align="end"
               onclick={() => onGraph(mount.key)}
             >
@@ -362,10 +362,10 @@
           aria-selected={isSelected ? "true" : undefined}
           aria-current={isSelected ? "true" : undefined}
           data-path={node.path}
-          data-tip={node.change ? `${CHANGE_WORD[node.change]} by this mount's latest commit at the cursor` : undefined}
+          data-tip={node.change ? `当前回放位置的最近一次挂载提交：${CHANGE_WORD[node.change]}` : undefined}
           data-tip-align={node.change ? "start" : undefined}
         >
-          {#if depth > NEST_CAP}<span class="nest-depth">{depth}<span class="visually-hidden"> levels deep</span></span>{/if}
+          {#if depth > NEST_CAP}<span class="nest-depth">{depth}<span class="visually-hidden"> 层深</span></span>{/if}
           <span class="trace-glyph">
             <Glyph size={13} aria-hidden="true" />
             {#if row.expandable}<ChevronRight class="disclosure-chevron" size={13} aria-hidden="true" />{/if}

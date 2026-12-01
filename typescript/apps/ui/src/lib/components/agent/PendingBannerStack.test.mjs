@@ -44,15 +44,15 @@ describe("the attention queue", () => {
     const html = mixed("tool_approval_requested", "callback_requested", "tool_approval_requested", "callback_requested");
     assert.equal(html.match(/role="region"/g)?.length, 1);
     assert.equal(html.match(/class="stack[ "]/g)?.length, 1, "no second stack");
-    assert.match(html, /<button[^>]*aria-expanded="true"[^>]*>[\s\S]*?<span dir="auto">4 need you<\/span>[\s\S]*?<\/button>\s*<span class="breakdown[^"]*" dir="auto">\s*· 2 approvals · 2 responses<\/span>/);
+    assert.match(html, /<button[^>]*aria-expanded="true"[^>]*>[\s\S]*?<span dir="auto">4 项待处理<\/span>[\s\S]*?<\/button>\s*<span class="breakdown[^"]*" dir="auto">\s*· 2 项审批 · 2 项回应<\/span>/);
     assert.match(html, /tool_0<\/strong>/);
-    assert.match(html, /aria-live="polite" aria-atomic="true">Request 1 of 4</);
-    assert.match(html, /aria-label="Next request"/);
+    assert.match(html, /aria-live="polite" aria-atomic="true">第 1 项，共 4 项</);
+    assert.match(html, /aria-label="下一项请求"/);
 
     const calledFirst = mixed("callback_requested", "tool_approval_requested");
-    assert.match(calledFirst, /aria-label="Response: tool_0"/, "the oldest is in front, whatever its kind");
-    assert.match(calledFirst, /· 1 approval · 1 response</, "kinds keep one order, whichever is oldest");
-    assert.match(mixed("callback_requested"), /1 needs you[\s\S]*?· 1 response</, "zero parts are left out");
+    assert.match(calledFirst, /aria-label="回应：tool_0"/, "the oldest is in front, whatever its kind");
+    assert.match(calledFirst, /· 1 项审批 · 1 项回应</, "kinds keep one order, whichever is oldest");
+    assert.match(mixed("callback_requested"), /1 项待处理[\s\S]*?· 1 项回应</, "zero parts are left out");
     assert.doesNotMatch(mixed("callback_requested"), /class="breakdown[^>]*>[^<]*approval/);
   });
 
@@ -61,27 +61,27 @@ describe("the attention queue", () => {
     assert.equal(html.match(/class="layer[^"]*" data-depth="[12]"/g)?.length, 2);
     assert.match(html, /tool_0<\/strong>/);
     assert.doesNotMatch(html, /tool_1<\/strong>/, "one approval at a time");
-    assert.match(html, /aria-live="polite" aria-atomic="true">Approval 1 of 250</);
-    assert.match(head(html), /class="head-pager[\s\S]*?class="sr-only[^"]*">Approval 1 of 250</, "the pager counts the queue, in its header");
-    assert.match(button(head(html), "Previous approval"), /disabled/);
-    assert.doesNotMatch(button(head(html), "Next approval"), /disabled/);
-    assert.doesNotMatch(card(html), /data-pager|Next approval/, "no pager on the card");
-    assert.doesNotMatch(html, />\s*Skip\s*<|aria-label="(Dismiss|Close)/, "Next skips; folding replaces dismiss");
-    assert.match(html, /250 need you[\s\S]*?· 250 approvals/);
+    assert.match(html, /aria-live="polite" aria-atomic="true">第 1 项，共 250 项</);
+    assert.match(head(html), /class="head-pager[\s\S]*?class="sr-only[^"]*">审批 1，共 250 项</, "the pager counts the queue, in its header");
+    assert.match(button(head(html), "上一项审批"), /disabled/);
+    assert.doesNotMatch(button(head(html), "下一项审批"), /disabled/);
+    assert.doesNotMatch(card(html), /data-pager|下一项审批/, "no pager on the card");
+    assert.doesNotMatch(html, />\s*Skip\s*<|aria-label="(关闭提示|Close)/, "Next skips; folding replaces dismiss");
+    assert.match(html, /250 项待处理[\s\S]*?· 250 项审批/);
     assert.match(source("./PendingBannerStack.svelte"), /\.stack-head:hover \.head-pager,\s*\.stack-head:focus-within \.head-pager \{\s*opacity: 1;[\s\S]*?@media \(hover: none\) \{\s*\.head-pager \{\s*opacity: 1;/, "dimmed until reached for, always on touch");
   });
 
   it("holds only the decisions in the footer, primary first and destructive last", () => {
     const html = approvals(2);
-    assert.deepEqual(decisions(html), ["Approve", "Always allow", "Reject"]);
+    assert.deepEqual(decisions(html), ["批准", "始终允许", "拒绝"]);
     assert.equal(foot(html).match(/<button/g)?.length, 3, "nothing but the decisions");
-    assert.match(foot(html).match(/<button[^>]*>(?:(?!<button)[\s\S])*Reject/)?.[0] ?? "", /class="chip [^"]*\berror\b/);
+    assert.match(foot(html).match(/<button[^>]*>(?:(?!<button)[\s\S])*拒绝/)?.[0] ?? "", /class="chip [^"]*\berror\b/);
 
     const callback = chatHtml([row(0, "callback_requested", { outputSchema: { type: "string" } }), row(1, "tool_approval_requested")]);
-    assert.deepEqual(decisions(callback), ["Send", "Decline"]);
+    assert.deepEqual(decisions(callback), ["发送", "婉拒"]);
     assert.equal(foot(callback).match(/<button/g)?.length, 2);
-    assert.match(foot(callback), /<button[^>]*class="chip [^"]*"[^>]*type="submit"[^>]*>[\s\S]*?Send/, "Send is a submit Chip");
-    assert.match(foot(callback).match(/<button[^>]*>(?:(?!<button)[\s\S])*Decline/)?.[0] ?? "", /class="chip [^"]*\berror\b[^"]*"[^>]*type="button"/, "Decline in the Reject red, never a submit");
+    assert.match(foot(callback), /<button[^>]*class="chip [^"]*"[^>]*type="submit"[^>]*>[\s\S]*?发送/, "Send is a submit Chip");
+    assert.match(foot(callback).match(/<button[^>]*>(?:(?!<button)[\s\S])*婉拒/)?.[0] ?? "", /class="chip [^"]*\berror\b[^"]*"[^>]*type="button"/, "Decline in the Reject red, never a submit");
     assert.doesNotMatch(source("./PendingCallbackCard.svelte"), /<button|\.send\b/, "no raw buttons on the card");
   });
 
@@ -159,10 +159,10 @@ describe("the attention queue", () => {
 
   /* At the chat's 320px minimum, Reject wrapped under Approve and Always allow. */
   it("keeps the decisions on one row in a narrow card, as icons named and tipped by their words", () => {
-    for (const name of ["Approve", "Always allow", "Reject"]) {
+    for (const name of ["批准", "始终允许", "拒绝"]) {
       assert.match(button(foot(approvals(1)), name), new RegExp(`data-tip="${name}"`), name);
     }
-    assert.match(button(foot(chatHtml([row(0, "callback_requested", { outputSchema: { type: "string" } })])), "Decline"), /data-tip="Decline"/);
+    assert.match(button(foot(chatHtml([row(0, "callback_requested", { outputSchema: { type: "string" } })])), "婉拒"), /data-tip="婉拒"/);
 
     const card = source("./PendingCard.svelte");
     assert.match(card, /\.pending-card \{\s*container: pending-card \/ inline-size;/);
@@ -177,7 +177,7 @@ describe("the attention queue", () => {
 
   it("puts the optional reason in the approval card's header, out of the way", () => {
     const html = approvals(1);
-    assert.match(cardHead(html), /aria-label="Reject with a reason"[^>]*aria-pressed="false"/);
+    assert.match(cardHead(html), /aria-label="填写拒绝原因"[^>]*aria-pressed="false"/);
     assert.doesNotMatch(card(html), /class="reject-reason/, "no reason field until asked for");
     assert.match(source("./PendingCard.svelte"), /\.pending-card:hover \.action,\s*\.pending-card:focus-within \.action/);
   });
@@ -203,18 +203,18 @@ describe("the attention queue", () => {
      noise; with no glyph of its own, the card says its kind in its name. */
   it("draws one header for every kind: the name in mono flush at the start, the time, no glyph", () => {
     const cases = [
-      [approvals(1), "Approval: tool_0"],
-      [chatHtml([row(0, "callback_requested", { outputSchema: { type: "string" } })]), "Response: tool_0"],
+      [approvals(1), "审批：tool_0"],
+      [chatHtml([row(0, "callback_requested", { outputSchema: { type: "string" } })]), "回应：tool_0"],
       [
         stripComments(render(AgentChatPanel, {
           props: { items: [], logs: [row(0, "callback_requested")], agentLabel: "Planner", sessionId: "wf-root", clientToolStatuses: { "tool-0": { state: "answering" } } }
         }).body),
-        "Client tool: tool_0, answered by the console"
+        "客户端工具：tool_0，由控制台回应"
       ]
     ];
     for (const [html, name] of cases) {
       assert.match(card(html), new RegExp(`^<article class="pending-card[^"]*" aria-label="${name}"`));
-      assert.match(cardHead(html), /^<header class="head[^"]*">\s*<strong[^>]*>tool_0<\/strong>\s*<span class="when[^"]*">Turn 1 · /);
+      assert.match(cardHead(html), /^<header class="head[^"]*">\s*<strong[^>]*>tool_0<\/strong>\s*<span class="when[^"]*">第 1 轮 · /);
       assert.doesNotMatch(cardHead(html), /state-glyph/);
     }
     assert.doesNotMatch(source("./PendingCard.svelte"), /StateGlyph/);
@@ -222,7 +222,7 @@ describe("the attention queue", () => {
   });
 
   it("hides the pager for one request, and draws nothing for none", () => {
-    assert.doesNotMatch(approvals(1), /Next approval|head-pager/);
+    assert.doesNotMatch(approvals(1), /下一项审批|head-pager/);
     const empty = approvals(0);
     assert.doesNotMatch(empty, /role="region"|class="layer|stack-toggle|class="breakdown/);
   });
@@ -237,7 +237,7 @@ describe("the attention queue", () => {
   it("draws a callback with no output schema as a whole card, never an empty frame", () => {
     const html = chatHtml([row(0, "callback_requested", { outputSchema: undefined, input: { question: "Which one?" } })]);
     const front = html.match(/data-depth="0"[\s\S]*$/)?.[0] ?? "";
-    assert.match(front, /<article class="pending-card[^"]*" aria-label="Response: tool_0"/);
+    assert.match(front, /<article class="pending-card[^"]*" aria-label="回应：tool_0"/);
     assert.match(front, /Which one\?/);
     assert.match(front, /<button[^>]*form="[^"]+"[^>]*class="chip [^"]*"[^>]*type="submit"/, "the footer's Send submits the card's form");
   });
@@ -246,10 +246,10 @@ describe("the attention queue", () => {
     const chat = source("./AgentChatPanel.svelte");
     assert.match(chat, /resolveApproval\(event, request, true\)/);
     assert.match(chat, /resolveApproval\(event, request, true, true\)/);
-    assert.match(chat, /onclick=\{\(event\) => void resolveApproval\(event, request, false\)\}/, "Reject is one click");
-    assert.match(chat, /label="Reject with a reason"/);
-    assert.match(chat, /label=\{`Approval: \$\{title\}`\}/, "the approval card is named by its kind and tool");
-    assert.match(source("../../state/agentRun.svelte.ts"), /reason: approved \? null : reason\?\.trim\(\) \|\| "Rejected in chat\."/);
+    assert.match(chat, /onclick=\{\(event\) => void resolveApproval\(event, request, false\)\}/, "拒绝 is one click");
+    assert.match(chat, /label="填写拒绝原因"/);
+    assert.match(chat, /label=\{`审批：\$\{title\}`\}/, "the approval card is named by its kind and tool");
+    assert.match(source("../../state/agentRun.svelte.ts"), /reason: approved \? null : reason\?\.trim\(\) \|\| "已在对话中拒绝。"/);
     const stack = source("./PendingBannerStack.svelte");
     assert.doesNotMatch(stack, /"Enter"|onpointerenter/, "no key decides, nothing opens on hover");
     assert.match(stack, /onkeydowncapture=\{fold\}/);
@@ -317,8 +317,8 @@ describe("the attention queue", () => {
 
     const burst = approvals(10);
     assert.match(burst, /<div class="queue is-open[^"]*">/);
-    assert.match(burst, /10 need you[\s\S]*?· 10 approvals/, "every request of the burst");
-    assert.match(burst, />Approval 1 of 10</);
+    assert.match(burst, /10 项待处理[\s\S]*?· 10 项审批/, "every request of the burst");
+    assert.match(burst, />第 1 项，共 10 项</);
     assert.match(cardHead(burst), /tool_0<\/strong>/, "the oldest in front");
   });
 });
@@ -331,7 +331,7 @@ describe("callback questions with options", () => {
     assert.equal(html.match(/type="radio"/g)?.length, 3);
     assert.doesNotMatch(html, /type="radio"[^>]*checked/);
     assert.match(html, /<fieldset class="choices/, "through SchemaForm's list");
-    assert.match(html, /Something else…/);
+    assert.match(html, /其他…/);
     const cardSource = source("./PendingCallbackCard.svelte");
     assert.match(cardSource, /<SchemaForm[^>]*choices="list"/);
     assert.doesNotMatch(cardSource, /type=\{[^}]*"radio"|<fieldset|\.choice\b/, "no card-local radio markup");
@@ -344,12 +344,12 @@ describe("callback questions with options", () => {
       required: ["cabin"]
     });
     const form = card(html).match(/<form[\s\S]*?<\/form>/)?.[0] ?? "";
-    assert.match(form, /class="sr-only[^"]*" aria-live="polite">Question 1 of 2</);
-    assert.match(form, />Question&nbsp;|>Question /, "spelled out where it is seen");
-    assert.match(button(form, "Next question"), /<button/);
-    assert.doesNotMatch(head(html), /Question \d|Next question/, "the header counts requests, not questions");
+    assert.match(form, /class="sr-only[^"]*" aria-live="polite">问题 1，共 2 项</);
+    assert.match(form, />问题&nbsp;|>问题 /, "spelled out where it is seen");
+    assert.match(button(form, "下一项问题"), /<button/);
+    assert.doesNotMatch(head(html), /Question \d|下一项问题/, "the header counts requests, not questions");
     assert.doesNotMatch(html, /Extras/, "the next question waits its turn");
-    assert.deepEqual(decisions(html), ["Send", "Decline"]);
+    assert.deepEqual(decisions(html), ["发送", "婉拒"]);
     assert.match(source("./PendingCallbackCard.svelte"), /if \(pointerPick && input\.type === "radio" && !input\.hasAttribute\("data-other"\) && step < last\)/, "only a pointer pick on a single choice, never from the last");
   });
 });
@@ -363,6 +363,6 @@ describe("requests from subagents that reuse a tool id", () => {
       row(3, "tool_approval_resolved", { toolId: "t1", workflowId: "wf-child-a" })
     ];
     assert.deepEqual(countPendingRequests(rows, "wf-root"), { approvals: 2, responses: 0 });
-    assert.match(head(chatHtml(rows)), /<span dir="auto">2 need you<\/span>/);
+    assert.match(head(chatHtml(rows)), /<span dir="auto">2 项待处理<\/span>/);
   });
 });

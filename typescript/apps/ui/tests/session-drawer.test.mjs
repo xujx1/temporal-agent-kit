@@ -65,10 +65,10 @@ describe("Session Manager drawer", () => {
     assert.match(appSource, /aria-controls="session-manager-drawer"/);
     /* The drawer and the list inside it are both regions; one name for both read as a
        nested duplicate to a screen reader. */
-    assert.match(appSource, /<DockedDrawer\s+edge="left"\s+label="Session Manager"/);
+    assert.match(appSource, /<DockedDrawer\s+edge="left"\s+label="会话管理器"/);
     assert.match(
       stripComments(render(SessionControls, { props: { display: "pane" } }).body),
-      /<section class="session-manager[^"]*" aria-label="Sessions">/
+      /<section class="session-manager[^"]*" aria-label="会话">/
     );
     assert.match(appSource, /aria-expanded=\{sessionDrawerOpen\}/);
     assert.doesNotMatch(appSource, /@attach dismissable/);
@@ -81,7 +81,7 @@ describe("Session Manager drawer", () => {
   it("labels the Session flow pane closed once its session has ended, unless it failed", () => {
     const graphCase = appSource.match(/case "graph": \{[\s\S]*?\n      \}/)?.[0] ?? "";
     assert.match(graphCase, /const closed = Boolean\(run\.session\?\.closed\) && run\.graph\.status !== "error";/);
-    assert.match(graphCase, /statusLabel: closed \? "closed" : run\.graph\.status/);
+    assert.match(graphCase, /statusLabel: closed \? "已关闭" : graphStatusLabels\[run\.graph\.status\]/);
   });
 
   it("mirrors one resize implementation across bottom and left edges", () => {
@@ -171,7 +171,7 @@ describe("Session Manager rows", () => {
     assert.match(glyphOf(failedRow), /lucide-circle-x|lucide-x-circle/);
     assert.match(failedRow, /--status-color: var\(--error\)/);
     assert.doesNotMatch(failedRow, /class="session-row closed/, "a failure stays legible, not faded like an ordinary close");
-    assert.match(failedRow, /<span class="visually-hidden[^"]*">, Needs attention,<\/span>/);
+    assert.match(failedRow, /<span class="visually-hidden[^"]*">, 需要处理,<\/span>/);
     // Still a hollow pip, not the failure glyph: closing on purpose is not breaking.
     assert.match(glyphOf(rowOf(body, "wf-done")), /class="session-pip hollow/);
     // Rendered by `render()` with no pointer or focus event dispatched: a hover-only CSS rule
@@ -198,8 +198,8 @@ describe("Session Manager rows", () => {
     const row = rowOf(open, "wf-wait");
     assert.match(glyphOf(row), /lucide-shield-alert/, "the open row's shape");
     assert.match(row, /style="--status-color: var\(--live\);"/, "and its tone");
-    assert.match(row, /<span class="visually-hidden[^"]*">, 1 approval needed when last seen,<\/span>/);
-    assert.match(row, /class="tip-card-value[^"]*" dir="auto">1 approval needed · as of 6 minutes ago</, "the card says it may be stale");
+    assert.match(row, /<span class="visually-hidden[^"]*">, 上次查看时：1 approval needed,<\/span>/);
+    assert.match(row, /class="tip-card-value[^"]*" dir="auto">1 approval needed · 上次查看于6分钟前</, "the card says it may be stale");
 
     const closed = rowOf(pane({ sessions: [session("wf-wait", { closed: true, execution_status: "COMPLETED" }), session("wf-hi")], sessionId: "wf-hi" }), "wf-wait");
     assert.match(glyphOf(closed), /class="session-pip hollow/, "the list's closed status wins");
@@ -211,10 +211,10 @@ describe("Session Manager rows", () => {
 
   it("says each row's status in words, in its name and its tip", () => {
     const body = pane({ sessions: [session("wf-open"), session("wf-closed", { closed: true })], sessionId: "" });
-    assert.match(rowOf(body, "wf-open"), /<span class="visually-hidden[^"]*">, Open,<\/span>/);
-    assert.match(rowOf(body, "wf-closed"), /<span class="visually-hidden[^"]*">, Closed,<\/span>/);
-    assert.match(rowOf(body, "wf-open"), /<span class="visually-hidden[^"]*">, 2 minutes ago<\/span>/);
-    assert.match(rowOf(body, "wf-open"), /<time aria-hidden="true"[^>]*>2m<\/time>/);
+    assert.match(rowOf(body, "wf-open"), /<span class="visually-hidden[^"]*">, 进行中,<\/span>/);
+    assert.match(rowOf(body, "wf-closed"), /<span class="visually-hidden[^"]*">, 已关闭,<\/span>/);
+    assert.match(rowOf(body, "wf-open"), /<span class="visually-hidden[^"]*">, 2分钟前<\/span>/);
+    assert.match(rowOf(body, "wf-open"), /<time aria-hidden="true"[^>]*>2分钟<\/time>/);
   });
 
   /* The tip spent half its width on "STATUS", "STARTED" and "ID" over and over, and left out
@@ -248,10 +248,10 @@ describe("Session Manager rows", () => {
     assert.match(icons[0], /class="session-glyph[\s\S]*lucide-circle-x|lucide-x-circle/, "the row's own status shape");
     assert.match(icons[1], /class="icon-agent/);
     assert.match(icons[2], /lucide-clock/);
-    assert.doesNotMatch(card, /tip-card-key|>(Agent|Status|Started|ID)</, "no text labels");
+    assert.doesNotMatch(card, /tip-card-key|>(智能体|状态|开始时间|ID)</, "no text labels");
     const values = [...card.matchAll(/class="tip-card-value[^"]*" dir="auto">([^<]*)</g)].map((m) => m[1]);
-    assert.deepEqual(values.slice(0, 2), ["Needs attention · timed out", "Monty · MontyConversationAgent"]);
-    assert.match(values[2], /ago · .*2026/, "relative and absolute");
+    assert.deepEqual(values.slice(0, 2), ["需要处理 · 已超时", "Monty · MontyConversationAgent"]);
+    assert.match(values[2], /前 · .*2026/, "relative and absolute");
     /* An unbroken id wrapped the card; it is gone, not hidden. Search still matches on it. */
     assert.equal(values.length, 3);
     assert.doesNotMatch(card, /lucide-hash|wf-a</);
@@ -260,7 +260,7 @@ describe("Session Manager rows", () => {
 
     const unknown = rowOf(pane({ sessions: [session("wf-b", { created_at: 0 })], sessionId: "" }), "wf-b");
     assert.equal(unknown.match(/class="tip-card-icon/g)?.length, 2, "a missing start draws no line and no orphan icon");
-    assert.doesNotMatch(unknown, /lucide-clock|Unknown start time/);
+    assert.doesNotMatch(unknown, /lucide-clock|未知开始时间/);
     assert.match(unknown, /class="tip-card-value[^"]*" dir="auto">Hello</, "an agent named by its type is not repeated");
   });
 
@@ -348,7 +348,7 @@ describe("Session Manager rows", () => {
       assert.match(rowOf(body, id), /class="icon-button[^"]*session-archive at-rest/, id);
       assert.match(rowOf(body, id), gap, `${id}: one slot, the archive by the age`);
     }
-    for (const id of ["wf-arch", "wf-arch-done"]) assert.match(rowOf(body, id), /aria-label="Unarchive session — [^"]*" aria-pressed="true"/, `${id}: always restorable, open or closed`);
+    for (const id of ["wf-arch", "wf-arch-done"]) assert.match(rowOf(body, id), /aria-label="取消归档会话 — [^"]*" aria-pressed="true"/, `${id}: always restorable, open or closed`);
     assert.deepEqual(drawn(rowOf(body, "wf-arch")), ["session-pin", "session-end", "session-archive"], "still running: End on hover, before the archive at rest");
     assert.deepEqual(drawn(rowOf(body, "wf-arch-done")), ["session-pin", "session-archive"]);
     for (const id of ["wf-plain", "wf-pin"]) assert.doesNotMatch(rowOf(body, id), /session-kept-gap|at-rest|session-archive/, id);
@@ -372,7 +372,7 @@ describe("Session Manager rows", () => {
 
   it("mutes the Untitled session fallback so it doesn't read as a real title", () => {
     const body = pane({ sessions: [session("wf-none", { title: null, label: "" }), session("wf-real")], sessionId: "" });
-    assert.match(rowOf(body, "wf-none"), /class="session-title fade-end untitled[^"]*" dir="auto">Untitled session</);
+    assert.match(rowOf(body, "wf-none"), /class="session-title fade-end untitled[^"]*" dir="auto">未命名会话</);
     assert.doesNotMatch(rowOf(body, "wf-real"), /untitled/);
     assert.match(rule(".session-title.untitled"), /color: var\(--text-3\);/);
   });
@@ -404,9 +404,9 @@ describe("Session Manager rows", () => {
     ];
     const body = pane({ sessions, sessionId: "" });
     const done = rowOf(body, "wf-done");
-    assert.match(done, /<span class="session-status-words fade-end[^"]*" aria-hidden="true" dir="auto">Needs attention · timed out<\/span>/, "the card's wording");
-    assert.match(done, /<span class="session-started fade-end[^"]*" aria-hidden="true">Jan 2, 9:05/);
-    assert.match(rowOf(body, "wf-old"), new RegExp(`class="session-started[^"]*" aria-hidden="true">May 6, ${year - 2}<`), "an older year in place of the time");
+    assert.match(done, /<span class="session-status-words fade-end[^"]*" aria-hidden="true" dir="auto">需要处理 · 已超时<\/span>/, "the card's wording");
+    assert.match(done, /<span class="session-started fade-end[^"]*" aria-hidden="true">1月2日 9:05/);
+    assert.match(rowOf(body, "wf-old"), new RegExp(`class="session-started[^"]*" aria-hidden="true">${year - 2}年5月6日<`), "an older year in place of the time");
     assert.match(rowOf(body, "wf-zero"), /class="session-started[^"]*" aria-hidden="true"><\/span>/, "no start, no made-up date");
     assert.doesNotMatch(rowOf(body, "wf-old"), />wf-old</, "no column repeats the workflow id the card dropped");
   });
@@ -418,12 +418,12 @@ describe("Session Manager rows", () => {
     const headings = (body) => [...body.matchAll(/<div class="group-heading[^"]*" aria-hidden="true">([^<]*?) <span/g)].map((m) => m[1]);
     const order = (body) => [...body.matchAll(/role="option"[^>]*aria-posinset="(\d+)"/g)].map((m) => Number(m[1]));
     const ids = (body) => [...body.matchAll(/id="session-option-([^"]+)" class="session-row/g)].map((m) => m[1]);
-    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["Today"]);
+    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["今天"]);
 
     assert.deepEqual(togglePinnedSession("wf-c"), ["wf-c"]);
     assert.deepEqual(togglePinnedSession("wf-a"), ["wf-a", "wf-c"], "most recently pinned first");
     const body = pane({ sessions, sessionId: "" });
-    assert.deepEqual(headings(body), ["Pinned", "Today"]);
+    assert.deepEqual(headings(body), ["已置顶", "今天"]);
     assert.deepEqual(ids(body), ["wf-a", "wf-c", "wf-b"]);
     assert.deepEqual(order(body), [1, 2, 3], "positions follow the drawn order, pins first");
     assert.match(
@@ -434,8 +434,8 @@ describe("Session Manager rows", () => {
     assert.deepEqual(JSON.parse(storage.local.getItem(key)).pinnedSessions, ["wf-a", "wf-c"]);
 
     const pinnedRow = rowOf(body, "wf-a");
-    assert.match(pinnedRow, /<button[^>]*class="icon-button[^"]*session-pin[^"]*"[^>]*aria-label="Unpin session — Hello — Title wf-a" aria-pressed="true"/);
-    assert.match(rowOf(body, "wf-b"), /class="icon-button[^"]*session-pin[^"]*"[^>]*aria-label="Pin session — Hello — Title wf-b" aria-pressed="false"/);
+    assert.match(pinnedRow, /<button[^>]*class="icon-button[^"]*session-pin[^"]*"[^>]*aria-label="取消置顶会话 — Hello — Title wf-a" aria-pressed="true"/);
+    assert.match(rowOf(body, "wf-b"), /class="icon-button[^"]*session-pin[^"]*"[^>]*aria-label="置顶会话 — Hello — Title wf-b" aria-pressed="false"/);
     const option = pinnedRow.match(/<button[^>]*role="option"[\s\S]*?<\/button>/)?.[0] ?? "";
     assert.ok(option, "the row is an option");
     assert.doesNotMatch(option.slice(1), /<button/, "the pin sits beside the option, never inside it");
@@ -443,7 +443,7 @@ describe("Session Manager rows", () => {
     /* Unlisted pins survive other toggles: a filter or a shorter page only hides them. */
     togglePinnedSession("wf-gone");
     assert.deepEqual(togglePinnedSession("wf-a"), ["wf-gone", "wf-c"]);
-    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["Pinned", "Today"]);
+    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["已置顶", "今天"]);
 
     for (const [stored, expected] of [
       ["{not json", []],
@@ -456,7 +456,7 @@ describe("Session Manager rows", () => {
     }
     assert.equal(validPinnedSessions(Array.from({ length: 150 }, (_, i) => `wf-${i}`)).length, MAX_PINNED_SESSIONS);
     storage.local.setItem(key, JSON.stringify({ pinnedSessions: [42] }));
-    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["Today"]);
+    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["今天"]);
   });
 
   it("archives into a shut Archived group that persists, keeps the listbox valid, and unarchives back", () => {
@@ -469,7 +469,7 @@ describe("Session Manager rows", () => {
 
     const archiveOf = (row) => row.match(/<button[^>]*class="icon-button[^"]*session-archive[^"]*"[^>]*>/)?.[0] ?? "";
     const before = pane({ sessions, sessionId: "" });
-    assert.match(archiveOf(rowOf(before, "wf-a")), /aria-label="Archive session — Hello — Title wf-a" aria-pressed="false"/);
+    assert.match(archiveOf(rowOf(before, "wf-a")), /aria-label="归档会话 — Hello — Title wf-a" aria-pressed="false"/);
     assert.match(archiveOf(rowOf(before, "wf-gone")), /session-archive at-rest/, "a gone row shows it at rest");
     assert.doesNotMatch(archiveOf(rowOf(before, "wf-a")), /at-rest/);
     assert.match(rowOf(before, "wf-a"), /lucide-archive/);
@@ -479,24 +479,24 @@ describe("Session Manager rows", () => {
     assert.deepEqual(toggleArchivedSession("wf-gone"), ["wf-gone", "wf-a"]);
     assert.deepEqual(JSON.parse(storage.local.getItem(key)).archivedSessions, ["wf-gone", "wf-a"]);
     const shut = pane({ sessions, sessionId: "" });
-    assert.deepEqual(headings(shut), ["Today", "Archived"], "out of Pinned and its day, into a group at the bottom");
+    assert.deepEqual(headings(shut), ["今天", "已归档"], "out of Pinned and its day, into a group at the bottom");
     assert.deepEqual(ids(shut), ["wf-b"], "shut by default, so its rows are not drawn or arrowed to");
-    assert.match(shut, /<button type="button" class="group-heading archive-toggle disclosure[^"]*" aria-expanded="false">Archived <span[^>]*>2<\/span>\s*<svg[^>]*disclosure-chevron/);
+    assert.match(shut, /<button type="button" class="group-heading archive-toggle disclosure[^"]*" aria-expanded="false">已归档 <span[^>]*>2<\/span>\s*<svg[^>]*disclosure-chevron/);
     assert.deepEqual(options(shut).map((m) => [m[1], m[2]]), [["1", "1"]]);
 
     storage.local.setItem(key, JSON.stringify({ ...JSON.parse(storage.local.getItem(key)), sessionArchiveOpen: true }));
     const open = pane({ sessions, sessionId: "" });
-    assert.match(open, /aria-expanded="true">Archived <span[^>]*>2</);
+    assert.match(open, /aria-expanded="true">已归档 <span[^>]*>2</);
     assert.deepEqual(ids(open), ["wf-b", "wf-a", "wf-gone"], "newest first, like every other group");
     const drawn = options(open);
     assert.deepEqual(drawn.map((m) => [m[1], m[2]]), [["3", "1"], ["3", "2"], ["3", "3"]], "positions count only drawn rows");
     for (const [option] of drawn) assert.doesNotMatch(option.slice(1), /<button/, "nothing pressable inside an option");
-    assert.match(archiveOf(rowOf(open, "wf-a")), /aria-label="Unarchive session — Hello — Title wf-a" aria-pressed="true"/);
+    assert.match(archiveOf(rowOf(open, "wf-a")), /aria-label="取消归档会话 — Hello — Title wf-a" aria-pressed="true"/);
     assert.match(rowOf(open, "wf-a"), /lucide-archive-restore/);
     assert.match(controls, /if \(archivedIds\.has\(workflowId\)\) onArchiveSession\?\.\(workflowId\);/, "archiving stops its stream");
 
     assert.deepEqual(toggleArchivedSession("wf-a"), ["wf-gone"]);
-    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["Pinned", "Today", "Archived"], "back to Pinned, its pin kept");
+    assert.deepEqual(headings(pane({ sessions, sessionId: "" })), ["已置顶", "今天", "已归档"], "back to Pinned, its pin kept");
     toggleArchivedSession("wf-unlisted");
     assert.deepEqual(readArchivedSessions(), ["wf-unlisted", "wf-gone"], "an unlisted id is kept");
 
@@ -532,8 +532,8 @@ describe("Session Manager rows", () => {
     const body = pane({ sessions, sessionId: "wf-open" });
     const ids = [...body.matchAll(/id="session-option-([^"]+)" class="session-row/g)].map((m) => m[1]);
     assert.deepEqual(ids, ["wf-a", "wf-open"], "only the open one of the archived rows");
-    assert.ok(body.indexOf('aria-expanded="false">Archived') < body.indexOf('id="session-option-wf-open"'), "under its shut toggle, in its archived place");
-    assert.match(body, /aria-expanded="false">Archived <span[^>]*>2</, "the count is still the whole group");
+    assert.ok(body.indexOf('aria-expanded="false">已归档') < body.indexOf('id="session-option-wf-open"'), "under its shut toggle, in its archived place");
+    assert.match(body, /aria-expanded="false">已归档 <span[^>]*>2</, "the count is still the whole group");
     assert.equal(body.match(/archive-toggle/g)?.length, 1, "one toggle");
     storage.local.clear();
   });
@@ -543,11 +543,11 @@ describe("Session Manager rows", () => {
     const { storage } = installBrowserSurface();
     storage.local.setItem("temporal-agent-ui.prefs.v1", JSON.stringify({ archivedSessions: ["wf-open"] }));
     const body = pane({ sessions: [session("wf-a"), session("wf-open")], sessionId: "wf-open" });
-    assert.match(body, /<div class="group-heading[^"]*" aria-hidden="true">Archived <span[^>]*>1<\/span><\/div>/);
+    assert.match(body, /<div class="group-heading[^"]*" aria-hidden="true">已归档 <span[^>]*>1<\/span><\/div>/);
     assert.doesNotMatch(body, /archive-toggle/, "nothing hidden, so nothing to open");
     assert.match(body, /id="session-option-wf-open"/);
     storage.local.setItem("temporal-agent-ui.prefs.v1", JSON.stringify({ archivedSessions: ["wf-open"], sessionArchiveOpen: true }));
-    assert.match(pane({ sessions: [session("wf-a"), session("wf-open")], sessionId: "wf-open" }), /aria-expanded="true">Archived/, "an open group can still be shut");
+    assert.match(pane({ sessions: [session("wf-a"), session("wf-open")], sessionId: "wf-open" }), /aria-expanded="true">已归档/, "an open group can still be shut");
     storage.local.clear();
   });
 
@@ -557,9 +557,9 @@ describe("Session Manager rows", () => {
     const sessions = [session("wf-a"), session("wf-b")];
     storage.local.setItem("temporal-agent-ui.prefs.v1", JSON.stringify({ archivedSessions: ["wf-a", "wf-b"] }));
     const body = pane({ sessions, sessionId: "" });
-    assert.match(body, /<div class="session-empty[^"]*"><strong>Every session is archived<\/strong><\/div>/);
-    assert.match(body, /aria-expanded="false">Archived <span[^>]*>2</);
-    assert.doesNotMatch(pane({ sessions: [session("wf-c"), ...sessions], sessionId: "" }), /Every session is archived/);
+    assert.match(body, /<div class="session-empty[^"]*"><strong>所有会话均已归档<\/strong><\/div>/);
+    assert.match(body, /aria-expanded="false">已归档 <span[^>]*>2</);
+    assert.doesNotMatch(pane({ sessions: [session("wf-c"), ...sessions], sessionId: "" }), /所有会话均已归档/);
     storage.local.clear();
   });
 
@@ -585,9 +585,9 @@ describe("Session Manager rows", () => {
 
   it("offers older sessions below the list only while the server has more", () => {
     const more = pane({ sessions: [session("wf-a")], sessionId: "", hasOlderSessions: true });
-    assert.match(more, /<button type="button" class="group-heading load-older[^"]*"[^>]*>\s*Load older sessions\s*<\/button>/);
+    assert.match(more, /<button type="button" class="group-heading load-older[^"]*"[^>]*>\s*加载更早的会话\s*<\/button>/);
     const loading = pane({ sessions: [session("wf-a")], sessionId: "", hasOlderSessions: true, loadingOlderSessions: true });
-    assert.match(loading, /class="group-heading load-older[^"]*" disabled[^>]*>\s*Loading older sessions…/);
+    assert.match(loading, /class="group-heading load-older[^"]*" disabled[^>]*>\s*正在加载更早的会话…/);
     assert.doesNotMatch(pane({ sessions: [session("wf-a")], sessionId: "" }), /load-older/);
   });
 
@@ -629,10 +629,10 @@ describe("Session Manager rows", () => {
       sessions: [session("wf-a"), session("wf-b", { closed: true }), session("wf-c", { agent_workflow_type: "Other", execution_status: "FAILED" })],
       sessionId: ""
     });
-    assert.match(body, /<button type="button" class="head-button[^"]*" aria-label="Filter sessions"[^>]*popovertarget="session-filter"/);
+    assert.match(body, /<button type="button" class="head-button[^"]*" aria-label="筛选会话"[^>]*popovertarget="session-filter"/);
     assert.deepEqual(checks(facet(body, "Agent")), ["Hello 2", "Other 1"]);
-    assert.deepEqual(checks(facet(body, "Status")), ["Open 1", "Needs attention 1", "Closed 1"], "in a fixed order, only those present");
-    assert.doesNotMatch(body, /<select aria-label="Agent"/, "no dropdown beside the search");
+    assert.deepEqual(checks(facet(body, "Status")), ["进行中 1", "需要处理 1", "已关闭 1"], "in a fixed order, only those present");
+    assert.doesNotMatch(body, /<select aria-label="智能体"/, "no dropdown beside the search");
     assert.match(controls, /\(!chosenAgents\.length \|\| chosenAgents\.includes\(session\.agent_workflow_type\)\) &&\s*\(!chosenStatuses\.length \|\| chosenStatuses\.includes\(sessionStatusFilter\(session\)\)\)/, "either in a facet, both across them");
   });
 
@@ -641,7 +641,7 @@ describe("Session Manager rows", () => {
     assert.ok(facet(agentsOnly, "Agent"));
     assert.equal(facet(agentsOnly, "Status"), "", "every session is Open");
     const single = pane({ sessions: [session("wf-a"), session("wf-b")], sessionId: "" });
-    assert.doesNotMatch(single, /Filter sessions/);
+    assert.doesNotMatch(single, /筛选会话/);
     assert.match(controls, /const STATUS_FILTERS = \["Open", "Needs attention", "No worker", "Closed", "Unavailable"\] as const;/, "a wait seen last time is not a current status, so it is not one to filter by");
   });
 
@@ -656,13 +656,13 @@ describe("Session Manager rows", () => {
     window.location.search = "?sa=Other&ss=Closed";
     const linked = pane({ sessions, sessionId: "" });
     assert.deepEqual(listed(linked), ["wf-c"]);
-    assert.match(linked, /class="head-button on[^"]*" aria-label="Filter sessions: Other, Closed"/);
+    assert.match(linked, /class="head-button on[^"]*" aria-label="筛选会话：Other、已关闭"/);
     /* An agent the list doesn't have, or doesn't yet while it loads, hides nothing and lights
        nothing: there would be no checkbox to untick it. */
     window.location.search = "?sa=Gone";
     const stale = pane({ sessions, sessionId: "" });
     assert.deepEqual(listed(stale).sort(), ["wf-a", "wf-b", "wf-c"]);
-    assert.match(stale, /aria-label="Filter sessions"/);
+    assert.match(stale, /aria-label="筛选会话"/);
     assert.match(controls, /\$effect\(\(\) => \{\s*if \(display !== "pane"\) return;\s*writeUrlList\(AGENT_PARAM, agentFilter\);\s*writeUrlList\(STATUS_PARAM, statusFilter\);/);
   });
 
@@ -748,7 +748,7 @@ describe("a session whose workflow is gone", () => {
     await waitFor("the session to read as gone", () => controller.sessionGone);
     await sleep(100);
     assert.equal(calls.agentStatus, 1);
-    await assert.rejects(controller.endSession("wf-a"), /no longer exists/, "nothing is sent to it");
+    await assert.rejects(controller.endSession("wf-a"), /已找不到此会话的工作流/, "nothing is sent to it");
   });
 
   it("opens read-only: no stream, composer disabled, approvals off, an empty state with no cache", async () => {
@@ -757,17 +757,17 @@ describe("a session whose workflow is gone", () => {
     assert.equal(controller.sessionGone, true);
     assert.equal(controller.sessionClosed, true);
     assert.equal(calls.attach, 0, "nothing to stream from");
-    await assert.rejects(controller.approveTool("wf-a", "t1", true), /no longer exists/);
+    await assert.rejects(controller.approveTool("wf-a", "t1", true), /已找不到此会话的工作流/);
 
     const chat = stripComments(render(AgentChatPanel, {
       props: { items: [], logs: [], agentLabel: "Hello", sessionId: "wf-a", closed: controller.sessionClosed }
     }).body);
-    assert.match(chat, /<textarea[^>]*placeholder="Session ended"[^>]*disabled/);
+    assert.match(chat, /<textarea[^>]*placeholder="会话已结束"[^>]*disabled/);
 
     const app = readFileSync(fileURLToPath(new URL("../src/App.svelte", import.meta.url)), "utf8");
     assert.match(app, /onApproveTool=\{run\.sessionGone \? undefined :/, "approval buttons read as busy");
     assert.match(app, /onCallbackResult=\{run\.sessionGone \? undefined :/);
-    assert.match(app, /pane\.kind === "chat" && run\.sessionGone && run\.frames\.length === 0\}\s*<EmptyState title="This session's workflow no longer exists and nothing was cached" \/>/);
+    assert.match(app, /pane\.kind === "chat" && run\.sessionGone && run\.frames\.length === 0\}\s*<EmptyState title="此会话的工作流已不存在，也没有缓存记录" \/>/);
   });
 
   /* It drew the same hollow pip as a session a person closed, though it can't even be opened. */
@@ -788,15 +788,15 @@ describe("a session whose workflow is gone", () => {
       assert.doesNotMatch(whole, /session-pip/, "not the closed pip");
     }
     assert.match(rowOf("wf-failed"), /--status-color: var\(--error\)/, "a failure keeps the error tone");
-    assert.match(row, /<span class="visually-hidden[^"]*">, Unavailable,<\/span>/);
-    assert.match(row, /class="tip-card-value[^"]*" dir="auto">Workflow no longer exists in Temporal</);
+    assert.match(row, /<span class="visually-hidden[^"]*">, 不可用,<\/span>/);
+    assert.match(row, /class="tip-card-value[^"]*" dir="auto">Temporal 中已找不到该工作流</);
     assert.doesNotMatch(row, /session-end/, "nothing to end");
 
     const launcher = stripComments(render(SessionControls, {
       props: { display: "launcher", sessions: [gone], sessionId: "wf-gone", closed: true, gone: true }
     }).body);
-    assert.match(launcher, /class="kicker session-state[^"]*">Unavailable</);
+    assert.match(launcher, /class="kicker session-state[^"]*">不可用</);
     assert.match(launcher, /class="session-glyph[^"]*"[^>]*--status-color: var\(--text-4\)[^>]*>[\s\S]*?lucide-circle-x/, "the nav draws the same glyph");
-    assert.match(launcher, /Workflow no longer exists in Temporal\. What this browser cached is shown read-only\./);
+    assert.match(launcher, /Temporal 中已找不到该工作流。当前显示此浏览器缓存的只读内容。/);
   });
 });

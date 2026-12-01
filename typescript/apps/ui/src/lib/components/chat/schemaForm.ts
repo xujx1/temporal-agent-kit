@@ -13,5 +13,5 @@ export async function focusFirstProblem(form: HTMLElement | null | undefined): P
 export function problemSummary(problems: Record<string, string>): string | null {
   const count = Object.keys(problems).length;
   if (count === 0) return null;
-  return count === 1 ? "Fix the marked field." : `Fix the ${count} marked fields.`;
+  return count === 1 ? "请更正标出的字段。" : `请更正标出的 ${count} 个字段。`;
 }

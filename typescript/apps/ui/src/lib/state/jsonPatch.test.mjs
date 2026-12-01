@@ -101,7 +101,7 @@ describe("applying ops", () => {
        builds a document that never existed. */
     assert.equal(applied.length, 1);
     assert.equal(next.goal, "landed");
-    assert.match(error, /outside an array of 1/);
+    assert.match(error, /超出数组范围（长度 1）/);
   });
 
   it("refuses an op kind the harness does not emit", () => {
@@ -110,21 +110,21 @@ describe("applying ops", () => {
     ]);
     /* Not a gap to fill. A `move` on this stream means the two ends disagree
        about the contract, and quietly implementing it would hide that. */
-    assert.match(error, /unsupported op/);
+    assert.match(error, /不支持操作/);
   });
 
   it("names a missing container rather than throwing", () => {
     const { error } = applyOps(doc(), [
       { op: "add", path: "/nowhere/deep/key", value: 1 }
     ]);
-    assert.match(error, /no container at/);
+    assert.match(error, /找不到执行/);
   });
 
   it("refuses a pointer that reaches the prototype chain", () => {
     for (const path of ["/__proto__/polluted", "/constructor/prototype/polluted"]) {
       const { applied, error } = applyOps(doc(), [{ op: "add", path, value: true }]);
       assert.equal(applied.length, 0);
-      assert.match(error, /unsafe pointer/);
+      assert.match(error, /不安全的指针/);
     }
     assert.equal({}.polluted, undefined);
   });

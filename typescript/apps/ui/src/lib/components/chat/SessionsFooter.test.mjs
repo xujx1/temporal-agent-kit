@@ -15,7 +15,7 @@ const links = (body) => [...body.matchAll(/<a href="([^"]+)"/g)].map((match) => 
 describe("the Sessions sidebar's footer", () => {
   it("is one button that opens a menu of links", () => {
     const body = draw();
-    assert.match(body, /<footer class="sessions-footer[^"]*">\s*<button(?=[^>]*class="head-button)(?=[^>]*aria-label="Links and help")(?=[^>]*popovertarget="[^"]+-menu")[^>]*>/);
+    assert.match(body, /<footer class="sessions-footer[^"]*">\s*<button(?=[^>]*class="head-button)(?=[^>]*aria-label="链接与帮助")(?=[^>]*popovertarget="[^"]+-menu")[^>]*>/);
     assert.match(body, /<div id="[^"]+-menu" class="footer-menu[^"]*" popover="auto">/);
   });
 

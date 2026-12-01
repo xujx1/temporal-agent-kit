@@ -72,33 +72,33 @@ describe("the console with no session open", () => {
     const bay = part("bay");
     assert.equal(bay.match(/<th scope="row"[^>]*>\s*<button type="button" class="row-button[ "]/g)?.length, 2, "each agent's name heads its row and holds its button");
     assert.match(bay, /Alpha<\/span>[\s\S]*?Answers\.[\s\S]*?alpha-q[\s\S]*?Beta<\/span>/);
-    assert.match(bay, /No worker[\s\S]*?Beta<\/span>[\s\S]*?BetaAgent/, "a row's worker status leads it, and a blank description falls back to the workflow type");
+    assert.match(bay, /无工作进程[\s\S]*?Beta<\/span>[\s\S]*?BetaAgent/, "a row's worker status leads it, and a blank description falls back to the workflow type");
     assert.doesNotMatch(bay, />#<|>01</, "rows are not numbered: the order is the registry's and nothing refers to it");
     const setup = part("setup");
-    assert.doesNotMatch(setup, /metric-strip|No worker|Running/, "setup leaves the counts to the bay and the Sessions sidebar");
-    assert.match(setup, /Start the three services[\s\S]*?Each in its own terminal/, "the step is the README's, by its own name");
-    assert.match(setup, /Temporal service[\s\S]*?temporal server start-dev[\s\S]*?API and console[\s\S]*?temporal-agent-kit serve agents\.toml[\s\S]*?Your Python agent worker/, "each command says which service it starts");
+    assert.doesNotMatch(setup, /metric-strip|无工作进程|运行中/, "setup leaves the counts to the bay and the Sessions sidebar");
+    assert.match(setup, /启动三个服务[\s\S]*?在项目目录下打开三个终端/, "the step is the README's, by its own name");
+    assert.match(setup, /Temporal 服务[\s\S]*?temporal server start-dev[\s\S]*?API 与控制台[\s\S]*?temporal-agent-kit serve agents\.toml[\s\S]*?Python 智能体工作进程/, "each command says which service it starts");
     const features = part("capabilities");
     assert.equal(features.match(/<a class="cap[^"]*" href="https:\/\/github\.com\/[^"]+\/docs\/guides\/[a-z]+\.md#/g)?.length, 6, "each feature links the guide section that explains it");
-    assert.doesNotMatch(setup, />\s*Examples\s*<|>\s*PyPI\s*</, "setup keeps only its quickstart; examples and the package page live elsewhere");
-    assert.match(setup, /Start the three services[\s\S]*?Quickstart/, "the quickstart link sits on the step it mirrors");
+    assert.doesNotMatch(setup, />\s*示例\s*<|>\s*PyPI\s*</, "setup keeps only its quickstart; examples and the package page live elsewhere");
+    assert.match(setup, /启动三个服务[\s\S]*?快速入门/, "the quickstart link sits on the step it mirrors");
     const releases = part("releases");
-    assert.match(releases, /href="https:\/\/pypi\.org\/project\/temporal-agent-kit\/"[\s\S]*?temporal-agent-kit on PyPI/, "each package links its registry page");
-    assert.match(releases, /href="https:\/\/www\.npmjs\.com\/package\/@temporalio\/agent-kit"[\s\S]*?@temporalio\/agent-kit on npm/);
-    assert.match(releases, /href="https:\/\/github\.com\/[^"]+\/releases"[\s\S]*?Release notes/);
+    assert.match(releases, /href="https:\/\/pypi\.org\/project\/temporal-agent-kit\/"[\s\S]*?PyPI 上的 temporal-agent-kit/, "each package links its registry page");
+    assert.match(releases, /href="https:\/\/www\.npmjs\.com\/package\/@temporalio\/agent-kit"[\s\S]*?npm 上的 @temporalio\/agent-kit/);
+    assert.match(releases, /href="https:\/\/github\.com\/[^"]+\/releases"[\s\S]*?版本说明/);
     assert.doesNotMatch(releases, /\d+\.\d+\.\d+/, "no version is typed in: the registries and GitHub have the current one");
-    assert.match(part("status"), /aria-label="Examples"/, "examples join the status line's other links");
+    assert.match(part("status"), /aria-label="示例"/, "examples join the status line's other links");
     for (const name of ["bay", "setup", "releases", "capabilities"]) {
       assert.doesNotMatch(part(name), /<footer/, `${name} has no pinned footer to crowd a stacked pane`);
     }
     const status = part("status");
-    assert.doesNotMatch(status, /without a worker|PyPI|npm/, "each pane's status rides in its own head, not the status line");
-    assert.doesNotMatch(status, /running/, "sessions open from the header's sidebar button, not the status line");
+    assert.doesNotMatch(status, /没有工作进程|PyPI|npm/, "each pane's status rides in its own head, not the status line");
+    assert.doesNotMatch(status, /运行中/, "sessions open from the header's sidebar button, not the status line");
     assert.equal(agentsWithoutWorker(props.agents), 1);
     assert.match(app, /case "bay": \{[\s\S]*?title: PANE_META\.bay\.kindLabel,/, "the bay is named by its kind alone; its rows show how many agents there are");
     assert.match(
       app,
-      /case "bay": \{\s*const idle = agentsWithoutWorker\(run\.agents\);[\s\S]*?statusLabel: idle > 0 \? `\$\{idle\} without a worker` : null,\s*statusTone: idle > 0 \? "--live" : null/,
+      /case "bay": \{\s*const idle = agentsWithoutWorker\(run\.agents\);[\s\S]*?statusLabel: idle > 0 \? `\$\{idle\} 个智能体没有工作进程` : null,\s*statusTone: idle > 0 \? "--live" : null/,
       "the bay's head carries its agents without a worker, as the rows' chips do"
     );
     const view = readFileSync(new URL("../src/lib/components/chat/HomeView.svelte", import.meta.url), "utf8");
@@ -134,10 +134,10 @@ describe("the console with no session open", () => {
   it("says the server couldn't be reached rather than that nothing is registered", () => {
     const part = (name, extra) => stripComments(render(HomeView, { props: { agents: [], sessions: [], onStart() {}, onRefreshAgents() {}, part: name, ...extra } }).body);
     const down = { agentsError: "Request failed (500)" };
-    assert.match(part("bay", down), /Couldn't reach the server\.[\s\S]*?Request failed \(500\)[\s\S]*?Retry/);
-    assert.doesNotMatch(part("bay", down), /No agents are registered/);
-    assert.match(part("bay", { ...down, refreshingAgents: true }), /Loading agents…/, "a retry in flight is still loading");
-    assert.match(part("bay"), /No agents are registered yet\./, "an answer with no agents is still empty");
+    assert.match(part("bay", down), /无法连接服务器。[\s\S]*?Request failed \(500\)[\s\S]*?重试/);
+    assert.doesNotMatch(part("bay", down), /尚未注册智能体/);
+    assert.match(part("bay", { ...down, refreshingAgents: true }), /正在加载智能体…/, "a retry in flight is still loading");
+    assert.match(part("bay"), /尚未注册智能体。/, "an answer with no agents is still empty");
     const listed = stripComments(
       render(HomeView, {
         props: { part: "bay", agentsError: "Request failed (500)", sessions: [], onStart() {}, agents: [{ key: "a", label: "Alpha", workflow_type: "AlphaAgent", task_queue: "q", description: "", worker: { status: "ready" } }] }
@@ -149,12 +149,12 @@ describe("the console with no session open", () => {
   /* Adding agents is the bay's own action: first in its header, and the way out of an empty bay. */
   it("offers adding agents from the Agent Bay", () => {
     const bay = (extra) => stripComments(render(HomeView, { props: { agents: [], sessions: [], onStart() {}, part: "bay", ...extra } }).body);
-    assert.match(bay({ onAddAgents() {} }), /No agents are registered yet\.[\s\S]*?<button[^>]*class="chip sm solid accent[^"]*"[^>]*>[\s\S]*?Add agents\s*<\/button>/);
-    assert.doesNotMatch(bay({ onAddAgents() {}, refreshingAgents: true }), /Add agents/, "not while the list is loading");
-    assert.doesNotMatch(bay(), /Add agents/);
+    assert.match(bay({ onAddAgents() {} }), /尚未注册智能体。[\s\S]*?<button[^>]*class="chip sm solid accent[^"]*"[^>]*>[\s\S]*?添加智能体\s*<\/button>/);
+    assert.doesNotMatch(bay({ onAddAgents() {}, refreshingAgents: true }), /添加智能体/, "not while the list is loading");
+    assert.doesNotMatch(bay(), /添加智能体/);
     const controls = app.slice(app.indexOf("{#snippet bayControls()}"), app.indexOf("<HotkeyHelp"));
     assert.match(controls, /^[^]*?<Chip class="bay-add" size="xs" fill="solid" tone="accent" onclick=\{\(\) => \(addingAgents = true\)\}>/, "the header's first control");
-    assert.ok(controls.indexOf("bay-add") < controls.indexOf('aria-label="Search agents"'));
+    assert.ok(controls.indexOf("bay-add") < controls.indexOf('aria-label="搜索智能体"'));
     assert.match(app, /\{#if addingAgents\}\s*<RegisterAgentsDialog actions=\{registryActions\}/);
   });
 
@@ -187,9 +187,9 @@ describe("the console with no session open", () => {
     assert.match(app, /if \(!home \|\| booting\) return;[\s\S]*?if \(!document\.hidden\) void run\.ensureSessionsEnriched\(\);[\s\S]*?addEventListener\("focus", refresh\)/);
     assert.doesNotMatch(app, /setInterval\(/, "no list is read on a timer");
     assert.match(app, /<PaneMinimap[\s\S]*?onHome=\{\(\) => run\.closeSessionView\(\)\}\s*atHome=\{home\}/, "the Temporal mark leads home");
-    assert.doesNotMatch(app, /aria-label="Home"/, "no separate Home button beside it");
+    assert.doesNotMatch(app, /aria-label="首页"/, "no separate Home button beside it");
     const minimap = readFileSync(new URL("../src/lib/panes/PaneMinimap.svelte", import.meta.url), "utf8");
-    assert.match(minimap, /\{#if onHome\}\s*<!--[\s\S]*?-->\s*<button\s+type="button"\s+class="brand-home"\s+aria-label="Home"\s+aria-current=\{atHome \? "page" : undefined\}[\s\S]*?onclick=\{onHome\}\s*>\s*\{@render mark\(\)\}/);
+    assert.match(minimap, /\{#if onHome\}\s*<!--[\s\S]*?-->\s*<button\s+type="button"\s+class="brand-home"\s+aria-label="首页"\s+aria-current=\{atHome \? "page" : undefined\}[\s\S]*?onclick=\{onHome\}\s*>\s*\{@render mark\(\)\}/);
   });
 
   /* With no session the header keeps Sessions, New session and the pane map, which maps the
@@ -197,7 +197,7 @@ describe("the console with no session open", () => {
      shortcuts, and a Temporal link to "unknown-session". */
   it("strips the header to what applies before a session starts", () => {
     assert.match(app, /<PaneMinimap[\s\S]*?canLaunch=\{!home\}/);
-    assert.match(app, /\{#snippet trail\(\)\}[\s\S]*?\{#if !home\}\s*<button[\s\S]*?Replay keyboard shortcuts/);
+    assert.match(app, /\{#snippet trail\(\)\}[\s\S]*?\{#if !home\}\s*<button[\s\S]*?回放快捷键/);
     assert.doesNotMatch(app, /sessionId=\{run\.runInfo\.sessionId\}\s*connecting/, "the header and list must not be handed the placeholder id");
     const minimap = readFileSync(new URL("../src/lib/panes/PaneMinimap.svelte", import.meta.url), "utf8");
     assert.match(minimap, /<div class="minimap-trail">\s*<div\s+class="ticks"/, "the pane map is drawn for every desk");

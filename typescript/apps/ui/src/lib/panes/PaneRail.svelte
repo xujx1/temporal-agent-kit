@@ -468,7 +468,7 @@
   bind:this={railElement}
   style={`--pane-spine: ${SPINE_SIZE}px; --split-min: ${SPLIT_MIN}px`}
   role="region"
-  aria-label="Pane rail"
+  aria-label="面板区"
   ondragover={updateDrop}
   ondrop={handleDrop}
   ondragleave={handleDragLeave}
@@ -481,11 +481,9 @@
 >
   {#if stack.groups.length === 0}
     <div class="rail-empty">
-      <p class="empty-title">Open space</p>
+      <p class="empty-title">打开面板</p>
       <p class="empty-body">
-        Every reference opens here. Drag a pane by its header: to the side of a
-        column to move it there, to the top or bottom of one to split it, or onto
-        the middle to keep both as tabs.
+        在这里打开所需面板。拖动面板标题栏到任一列的左侧或右侧可移动面板，拖到顶部或底部可分栏显示，拖到中间可合并为标签页。
       </p>
       <div class="empty-actions">
         {#each PANE_KINDS as kind (kind)}
@@ -522,7 +520,7 @@
         animate:flip={{ duration: reducedMotion() ? 0 : SETTLE_MS, easing: cubicOut }}
       >
         {#if tabbed}
-          <div class="tab-strip" role="tablist" aria-label="Panes in this column">
+          <div class="tab-strip" role="tablist" aria-label="本列面板">
             {#each group as pane, tabIndex (pane.id)}
               {@const description = describe(pane)}
               {@const meta = PANE_META[pane.kind]}
@@ -607,8 +605,8 @@
                 <button
                   type="button"
                   class="share-gutter"
-                  aria-label={`Resize ${description.title} within its column`}
-                  title="Drag to move the split — double-click to share evenly"
+                  aria-label={`调整「${description.title}」在本列中的高度`}
+                  title="拖动以调整分隔位置，双击以均分高度"
                   onpointerdown={(event) => startShareResize(event, pane)}
                   onpointermove={(event) => moveShareResize(event, pane)}
                   onpointerup={stopShareResize}
@@ -632,8 +630,8 @@
           <button
             type="button"
             class="col-gutter"
-            aria-label="Resize this column"
-            title="Drag to set the column width — double-click to reset"
+            aria-label="调整列宽"
+            title="拖动以调整列宽，双击以重置"
             onpointerdown={(event) => startColumnResize(event, group)}
             onpointermove={(event) => moveColumnResize(event, group)}
             onpointerup={stopColumnResize}
@@ -645,7 +643,7 @@
         {#if dropSlot === slotKey(group) && dropEdge && edgeInColumn(dropEdge)}
           <div class="drop-mark" data-edge={dropEdge} aria-hidden="true">
             {#if dropEdge === "tab"}
-              <span class="drop-label kicker">{stack.single ? "Swap" : dropEdgeLabel(dropEdge)}</span>
+              <span class="drop-label kicker">{stack.single ? "交换位置" : dropEdgeLabel(dropEdge)}</span>
             {/if}
           </div>
         {/if}
@@ -658,10 +656,10 @@
     {#if stack.allFolded}
       <div class="rail-folded">
         <p class="folded-note">
-          <span class="kicker">All folded</span>
-          Press a spine to open its pane.
+          <span class="kicker">面板已全部折叠</span>
+          点击折叠栏即可打开对应面板。
         </p>
-        <Chip label="Unfold all" size="xs" fill="quiet" onclick={() => stack.foldAll(false)} />
+        <Chip label="全部展开" size="xs" fill="quiet" onclick={() => stack.foldAll(false)} />
       </div>
     {/if}
   {/if}

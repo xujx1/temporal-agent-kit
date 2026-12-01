@@ -46,7 +46,7 @@
       citation.custom_metadata?.heading ??
       citation.custom_metadata?.title ??
       citation.file_name ??
-      "Source"
+      "来源"
     );
   }
 
@@ -87,7 +87,7 @@
    *  title the hover card shows, where it leads, and — since every citation opens a new tab —
    *  that cue too, same as the chip's visible hover card already carries both. */
   export function citationAriaLabel(citation: CitationLink): string {
-    return `${citation.title}, ${announcedLocation(citation.url)}, opens in a new tab`;
+    return `${citation.title}，${announcedLocation(citation.url)}，在新标签页中打开`;
   }
 
   function markerForCitation(citation: CitationLink, glued: boolean): string {
@@ -490,7 +490,7 @@
   <div class="md-code-wrap" class:open dir="ltr">
     <div class="md-code-head">
       {#if !open}
-        <Copyable value={code} label="Copy code" select={() => codeElements[key]} data-tip-align="end" data-tip-below />
+        <Copyable value={code} label="复制代码" select={() => codeElements[key]} data-tip-align="end" data-tip-below />
       {/if}
       {#if lang}<span class="code-language-tag">{lang}</span>{/if}
     </div>

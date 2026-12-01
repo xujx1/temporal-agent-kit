@@ -56,8 +56,8 @@
 
   type Display = "launcher" | "pane";
 
-  const ARCHIVED = "Archived";
-  const OLDER = "Older";
+  const ARCHIVED = "已归档";
+  const OLDER = "更早";
 
   interface Props {
     sessions?: Session[];
@@ -185,6 +185,9 @@
   /* Only what the list knows now. A wait seen when a session was last open is not here: it may
      be over, and the row already says so. */
   const STATUS_FILTERS = ["Open", "Needs attention", "No worker", "Closed", "Unavailable"] as const;
+  const filterLabels: Record<(typeof STATUS_FILTERS)[number], string> = {
+    Open: "进行中", "Needs attention": "需要处理", "No worker": "无工作进程", Closed: "已关闭", Unavailable: "不可用"
+  };
   let sessionSearch = $state("");
   let sessionSearchInput = $state<HTMLInputElement | null>(null);
 
@@ -236,7 +239,7 @@
     const pinned = listed
       .filter((session) => pinRank.has(session.workflow_id))
       .sort((a, b) => pinRank.get(a.workflow_id)! - pinRank.get(b.workflow_id)!);
-    if (pinned.length) groups.push({ label: "Pinned", sessions: pinned });
+    if (pinned.length) groups.push({ label: "已置顶", sessions: pinned });
     const today = new Date(now);
     for (const session of listed) {
       if (pinRank.has(session.workflow_id)) continue;
@@ -291,7 +294,7 @@
     activeSession
       ? agentName(agents, activeSession.agent_workflow_type)
       : statusKind === "available"
-        ? "No session"
+        ? "暂无会话"
         : statusLabel
   );
   const agentDescription = $derived(
@@ -325,7 +328,7 @@
   function sessionStarted(value: number, ago: string): string {
     if (!knownStart(value)) return "";
     const date = new Date(value * 1000);
-    const at = date.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const at = date.toLocaleString("zh-CN", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
     return ago ? `${ago} · ${at}` : at;
   }
 
@@ -339,12 +342,12 @@
     const status = sessionGone(session)
       ? SESSION_GONE_TIP
       : seen
-        ? `${seen.label} · as of ${sessionAge(seen.at / 1000, now).long}`
+        ? `${seen.label} · 上次查看于${sessionAge(seen.at / 1000, now).long}`
         : sessionStatusWords(session);
     return [
-      { key: "Status", icon: glyph, value: status },
-      { key: "Agent", icon: agentIcon, value: type && name !== type && name !== humanizeWorkflowType(type) ? `${name} · ${type}` : name },
-      { key: "Started", icon: startedIcon, value: sessionStarted(session.created_at, ago) }
+      { key: "状态", icon: glyph, value: status },
+      { key: "智能体", icon: agentIcon, value: type && name !== type && name !== humanizeWorkflowType(type) ? `${name} · ${type}` : name },
+      { key: "开始时间", icon: startedIcon, value: sessionStarted(session.created_at, ago) }
     ];
   }
 
@@ -365,7 +368,7 @@
 
   function sessionAgentLabel(session: Session): string {
     const name = agentName(agents, session.agent_workflow_type);
-    return retiredTypes.has(session.agent_workflow_type) ? `${name} (retired)` : name;
+    return retiredTypes.has(session.agent_workflow_type) ? `${name}（已停用）` : name;
   }
 
   const openStatus = $derived({ kind: statusKind, label: statusLabel });
@@ -388,14 +391,19 @@
 
   const sessionStatusLabel = (session: Session) => rowStatus(session).label;
 
+  const executionLabels: Record<string, string> = {
+    RUNNING: "运行中", COMPLETED: "已完成", FAILED: "失败", CANCELED: "已取消",
+    TERMINATED: "已终止", CONTINUED_AS_NEW: "已续为新执行", TIMED_OUT: "已超时"
+  };
+
   /* The status line of the card and the wide row's status column: a closed workflow says how it ended. */
   function sessionStatusWords(session: Session): string {
-    const ended = sessionClosed(session) && !sessionGone(session) ? session.execution_status?.toLowerCase().replaceAll("_", " ") : null;
-    return ended ? `${sessionStatusLabel(session)} · ${ended}` : sessionStatusLabel(session);
+    const ended = sessionClosed(session) && !sessionGone(session) ? session.execution_status : null;
+    return ended ? `${sessionStatusLabel(session)} · ${executionLabels[ended] ?? ended}` : sessionStatusLabel(session);
   }
 
-  const startedFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const startedYearFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" });
+  const startedFormat = new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const startedYearFormat = new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric", year: "numeric" });
 
   /* The wide row's started column. An older year takes the time's place, so the cell keeps its width. */
   function sessionStartedShort(value: number): string {
@@ -632,8 +640,8 @@
     <button
       type="button"
       class="head-button session-new"
-      aria-label="New session"
-      data-tip="New session"
+      aria-label="新建会话"
+      data-tip="新建会话"
       data-tip-below
       aria-haspopup="dialog"
       onclick={openNewSessionMenu}
@@ -666,7 +674,7 @@
             role="tooltip"
             aria-hidden="true"
             heading={activeSession ? sessionTitle(activeSession) : null}
-            fields={activeSession ? [{ key: "Agent", value: agentDescription ? `${agentTitle} — ${agentDescription}` : agentTitle }] : []}
+            fields={activeSession ? [{ key: "智能体", value: agentDescription ? `${agentTitle} — ${agentDescription}` : agentTitle }] : []}
             body={headline.hint}
           />
         {/if}
@@ -681,11 +689,11 @@
         href={temporalHref}
         target="_blank"
         rel="noreferrer noopener"
-        aria-label="Open in Temporal Web UI"
+        aria-label="在 Temporal 网页控制台中打开"
         data-tip-below
         data-tip={temporalHref.startsWith(`${DEFAULT_TEMPORAL_UI}/`)
-          ? "Open in Temporal Web UI, assuming the local dev server (localhost:8233, namespace default)"
-          : "Open in Temporal Web UI"}
+          ? "在 Temporal 网页控制台中打开（默认使用本地开发服务器 localhost:8233，命名空间 default）"
+          : "在 Temporal 网页控制台中打开"}
       >
         <ExternalLink size={13} aria-hidden="true" />
       </a>
@@ -705,30 +713,30 @@
     />
   {/if}
 {:else}
-  <section class="session-manager" aria-label="Sessions">
+  <section class="session-manager" aria-label="会话">
     <!-- The pane header's row, so the drawer and the pane beside it share one top edge. -->
     <header class="surface-head">
-      <h2 class="head-name"><span class="kicker head-kind">Sessions</span><span class="session-count">{countFormat.format(sessionItems.length)}</span></h2>
+      <h2 class="head-name"><span class="kicker head-kind">会话</span><span class="session-count">{countFormat.format(sessionItems.length)}</span></h2>
       {#if onOpenSearch}
         <button
           type="button"
           class="head-button"
-          aria-label="Search sessions"
-          data-tip="Search sessions&#10;⌘K"
+          aria-label="搜索会话"
+          data-tip="搜索会话&#10;⌘K"
           data-tip-below
           data-tip-align="end"
           onclick={onOpenSearch}
         ><Search size={13} aria-hidden="true" /></button>
       {/if}
       {#if agentOptions.length > 1 || statusOptions.length > 1}
-        {@const chosen = [...agentOptions.filter((option) => chosenAgents.includes(option.type)).map((option) => option.label), ...chosenStatuses].join(", ")}
+        {@const chosen = [...agentOptions.filter((option) => chosenAgents.includes(option.type)).map((option) => option.label), ...statusOptions.filter((option) => chosenStatuses.includes(option.status)).map((option) => filterLabels[option.status])].join("、")}
         <!-- The table's column filter, on the list: a checklist per facet, with counts. A facet with
              one value has nothing to choose between, so it isn't shown. -->
         <button
           type="button"
           class={["head-button", filtering && "on"]}
-          aria-label={filtering ? `Filter sessions: ${chosen}` : "Filter sessions"}
-          data-tip={filtering ? `Showing ${chosen}` : "Filter by agent or status"}
+          aria-label={filtering ? `筛选会话：${chosen}` : "筛选会话"}
+          data-tip={filtering ? `当前显示：${chosen}` : "按智能体或状态筛选"}
           data-tip-below
           data-tip-align="end"
           popovertarget="session-filter"
@@ -741,7 +749,7 @@
         >
           {#if agentOptions.length > 1}
             <div class="menu-group" role="group" aria-labelledby="session-filter-agent">
-              <span class="kicker menu-heading" id="session-filter-agent">Agent</span>
+              <span class="kicker menu-heading" id="session-filter-agent">智能体</span>
               {#each agentOptions as option (option.type)}
                 <label class="menu-check">
                   <input type="checkbox" checked={chosenAgents.includes(option.type)} onchange={() => ((agentFilter = toggled(chosenAgents, option.type)), (arrowedId = null))} />
@@ -753,18 +761,18 @@
           {/if}
           {#if statusOptions.length > 1}
             <div class="menu-group" role="group" aria-labelledby="session-filter-status">
-              <span class="kicker menu-heading" id="session-filter-status">Status</span>
+              <span class="kicker menu-heading" id="session-filter-status">状态</span>
               {#each statusOptions as option (option.status)}
                 <label class="menu-check">
                   <input type="checkbox" checked={chosenStatuses.includes(option.status)} onchange={() => ((statusFilter = toggled(chosenStatuses, option.status)), (arrowedId = null))} />
-                  <span>{option.status}</span>
+                  <span>{filterLabels[option.status]}</span>
                   <span class="kicker menu-count">{countFormat.format(option.count)}</span>
                 </label>
               {/each}
             </div>
           {/if}
           {#if filtering}
-            <button type="button" class="menu-clear" onclick={() => ((agentFilter = []), (statusFilter = []), (arrowedId = null))}>Show all</button>
+            <button type="button" class="menu-clear" onclick={() => ((agentFilter = []), (statusFilter = []), (arrowedId = null))}>显示全部</button>
           {/if}
         </div>
       {/if}
@@ -772,8 +780,8 @@
         <button
           type="button"
           class={["head-button session-refresh", refreshingSessions && "spinning"]}
-          aria-label="Refresh sessions"
-          data-tip="Refresh sessions"
+          aria-label="刷新会话"
+          data-tip="刷新会话"
           data-tip-below
           data-tip-align="end"
           disabled={refreshingSessions}
@@ -790,8 +798,8 @@
           {@attach focusFirst}
           bind:this={sessionSearchInput}
           bind:value={sessionSearch}
-          placeholder="Search message, agent, or ID"
-          aria-label="Search sessions"
+          placeholder="搜索消息、智能体或 ID"
+          aria-label="搜索会话"
           role="combobox"
           aria-autocomplete="list"
           aria-controls="session-listbox"
@@ -802,7 +810,7 @@
           onkeydown={handleSearchKeydown}
         />
         {#if sessionSearch}
-          <IconButton class="clear-search" label="Clear search" onclick={clearSessionSearch}>
+          <IconButton class="clear-search" label="清除搜索" onclick={clearSessionSearch}>
             <X size={13} aria-hidden="true" />
           </IconButton>
         {/if}
@@ -812,26 +820,26 @@
       {#if notice}
         <div class="session-error session-notice" role="status">
           <p>{notice}</p>
-          {#if onDismissNotice}<Chip size="xs" fill="quiet" onclick={onDismissNotice}>Dismiss</Chip>{/if}
+          {#if onDismissNotice}<Chip size="xs" fill="quiet" onclick={onDismissNotice}>关闭提示</Chip>{/if}
         </div>
       {/if}
       {#if sessionsError}
         <div class="session-error" role="alert">
           <p>{sessionsError}</p>
           {#if onRefreshSessions}
-            <Chip size="xs" fill="quiet" disabled={refreshingSessions} onclick={() => void onRefreshSessions?.()}>Retry</Chip>
+            <Chip size="xs" fill="quiet" disabled={refreshingSessions} onclick={() => void onRefreshSessions?.()}>重试</Chip>
           {/if}
         </div>
       {/if}
-      <div class="session-list" id="session-listbox" role="listbox" aria-label="Sessions" tabindex="-1" bind:this={sessionListElement} {@attach windowedFocus()}>
+      <div class="session-list" id="session-listbox" role="listbox" aria-label="会话" tabindex="-1" bind:this={sessionListElement} {@attach windowedFocus()}>
         {#if !sessionsError && filteredSessionItems.length === 0}
           <div class="session-empty">
-            <strong>{sessionItems.length ? "No matching sessions" : "No sessions yet"}</strong>
-            <p>{sessionItems.length ? "Try another search or filter." : "Start one with any of your agents."}</p>
+            <strong>{sessionItems.length ? "没有匹配的会话" : "暂无会话"}</strong>
+            <p>{sessionItems.length ? "请更换关键词或筛选条件。" : "选择智能体即可启动会话。"}</p>
           </div>
         {:else if !sessionsError && sessionGroups.length === 0}
           <!-- Every listed session is archived: the list above the Archived group was blank. -->
-          <div class="session-empty"><strong>{sessionSearchTerm || filtering ? "Every match is archived" : "Every session is archived"}</strong></div>
+          <div class="session-empty"><strong>{sessionSearchTerm || filtering ? "所有匹配的会话均已归档" : "所有会话均已归档"}</strong></div>
         {/if}
         <div class="session-rows" style:height={`${$sessionRows.getTotalSize()}px`}>
         {#each visibleGroups as group (group.label)}
@@ -850,7 +858,7 @@
                 </button>
               {:else if entry.kind === "older"}
                 <button type="button" class="group-heading load-older" disabled={loadingOlderSessions} onclick={() => void onLoadOlderSessions?.()}>
-                  {loadingOlderSessions ? "Loading older sessions…" : "Load older sessions"}
+                  {loadingOlderSessions ? "正在加载更早的会话…" : "加载更早的会话"}
                 </button>
               {:else}
               {@const item = entry.item}
@@ -911,8 +919,8 @@
                 <!-- A toggle, so it says which way it is. -->
                 <IconButton
                   class="session-pin"
-                  label={`${pinned ? "Unpin session" : "Pin session"} — ${sessionName(item)}`}
-                  tip={pinned ? "Unpin session" : "Pin session"}
+                  label={`${pinned ? "取消置顶会话" : "置顶会话"} — ${sessionName(item)}`}
+                  tip={pinned ? "取消置顶会话" : "置顶会话"}
                   pressed={pinned}
                   data-tip-align="end"
                   onclick={(event) => void togglePin(item.workflow_id, event.currentTarget as HTMLElement)}
@@ -922,7 +930,7 @@
                 {#if endable}
                   <IconButton
                     class="session-end"
-                    label={`End session — ${sessionName(item)}`}
+                    label={`结束会话 — ${sessionName(item)}`}
                     data-tip-align="end"
                     onclick={(event) => askToEnd(item, event.currentTarget as HTMLElement)}
                   >
@@ -934,8 +942,8 @@
                 {#if archivable}
                   <IconButton
                     class={atRest ? "session-archive at-rest" : "session-archive"}
-                    label={`${isArchived ? "Unarchive session" : "Archive session"} — ${sessionName(item)}`}
-                    tip={isArchived ? "Unarchive session" : "Archive session"}
+                    label={`${isArchived ? "取消归档会话" : "归档会话"} — ${sessionName(item)}`}
+                    tip={isArchived ? "取消归档会话" : "归档会话"}
                     pressed={isArchived}
                     data-tip-align="end"
                     onclick={(event) => void toggleArchive(item.workflow_id, event.currentTarget as HTMLElement)}

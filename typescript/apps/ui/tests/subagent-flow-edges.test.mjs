@@ -64,7 +64,7 @@ const subagentEdges = graph.edges.filter((edge) => edge.id.startsWith("wf-a::"))
 
 describe("a subagent's own flow arrows", () => {
   /* The flow itself, before anything about how it paints: a subagent that took a
-     turn runs Input -> Model interaction -> Output, and the graph should say so. */
+     turn runs Input -> 模型交互 -> Output, and the graph should say so. */
   it("are drawn", () => {
     assert.deepEqual(
       subagentEdges.map((edge) => `${edge.source} -> ${edge.target}`).sort(),
@@ -116,7 +116,7 @@ describe("a subagent's own flow arrows", () => {
       const z = edge.zIndex ?? 0;
       assert.ok(
         z > containerZ,
-        `edge "${edge.id}" at z ${z} is under the Subagent activity container at ${containerZ}`
+        `edge "${edge.id}" at z ${z} is under the 子智能体活动 container at ${containerZ}`
       );
       assert.ok(
         z > boundaryZ,
@@ -349,14 +349,14 @@ describe("a subagent whose stream could not be read", () => {
      and state, and the inspector, built from context alone, never said why. */
   it("announces its own name, state and reason, and explains itself in the inspector", () => {
     const { boundary } = treeWith([marker("wf-a"), reply("ok")]);
-    assert.equal(boundary.ariaLabel, "task subagent runtime, complete, gave up");
+    assert.equal(boundary.ariaLabel, "子智能体 task运行时，已完成，gave up");
     const why = boundary.data.context[0];
-    assert.equal(why.label, "Why the detail is missing");
+    assert.equal(why.label, "缺少详情的原因");
     assert.match(why.text, /gave up/);
-    assert.match(why.text, /Parent reply: ok/);
+    assert.match(why.text, /父智能体回复：ok/);
 
     const plain = buildAgentTreeGraph([parent, sub]).nodes.find((node) => node.id === "wf-a::agent-runtime");
-    assert.equal(plain.ariaLabel, `${plain.data.title}, stopped`);
+    assert.equal(plain.ariaLabel, `${plain.data.title}，已停止`);
   });
 
   /* The reason line grows the header, so a child that drew something keeps its cards clear of it. */
@@ -382,8 +382,8 @@ describe("a subagent whose stream could not be read", () => {
 
   it("words its reason from reason_code when the backend sends one", () => {
     const coded = treeWith([marker("wf-a", { reason_code: "stalled" }), reply("ok")]);
-    assert.equal(coded.boundary.data.reason, "Stalled without delivering its turn");
-    assert.equal(unreadableReasonLine(undefined, "  "), "Its detail could not be read");
+    assert.equal(coded.boundary.data.reason, "运行停滞，未返回本轮结果");
+    assert.equal(unreadableReasonLine(undefined, "  "), "无法读取详情");
     for (const code of ["closed_not_replayable", "read_failed", "ended_mid_turn", "stalled"]) {
       assert.ok(unreadableReasonLine(code, "free text").length > 0);
       assert.notEqual(unreadableReasonLine(code, "free text"), "free text", code);

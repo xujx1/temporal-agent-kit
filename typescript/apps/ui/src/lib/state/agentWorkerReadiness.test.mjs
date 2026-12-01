@@ -171,11 +171,11 @@ describe("agent worker readiness", () => {
       props: { agents: [agent(noWorker)], onStart() {}, onClose() {} }
     });
     assert.match(body, /role="option"[^>]*aria-selected="true"/);
-    assert.match(body, /No worker/);
-    assert.match(body, /class="callout-warning worker-hint[^"]*">No worker is polling/);
-    assert.match(body, /Unless this agent runs on serverless workers that start on demand, start one/);
+    assert.match(body, /无工作进程/);
+    assert.match(body, /class="callout-warning worker-hint[^"]*">当前没有工作进程轮询/);
+    assert.match(body, /如果该智能体未使用按需启动的无服务器工作进程，请在使用会话前启动工作进程/);
     assert.match(body, /monty-dynamic-agent/);
-    assert.match(body, /aria-label="Copy task queue name"/);
+    assert.match(body, /aria-label="复制任务队列名称"/);
     assert.doesNotMatch(body.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "", /disabled/);
   });
 
@@ -183,7 +183,7 @@ describe("agent worker readiness", () => {
     const { body } = render(StartSessionDialog, {
       props: { agents: [agent({ ...noWorker, status: "unknown" })], onStart() {}, onClose() {} }
     });
-    assert.match(body, /availability could not be checked/);
+    assert.match(body, /无法检查工作进程的可用性/);
     assert.doesNotMatch(body.match(/<button[^>]*type="submit"[^>]*>/)?.[0] ?? "", /disabled/);
   });
 

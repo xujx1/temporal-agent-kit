@@ -12,7 +12,7 @@
   let { src, alt = "" }: Props = $props();
 
   const policy = $derived(imagePolicy(src));
-  const label = $derived(alt.trim() || "Generated image");
+  const label = $derived(alt.trim() || "生成的图片");
   let failed = $state(false);
   let viewer = $state<HTMLDialogElement | null>(null);
   /* The full-size copy is drawn only while the viewer is open, so a closed one decodes nothing. */
@@ -31,7 +31,7 @@
       type="button"
       class="frame nodrag nopan"
       aria-haspopup="dialog"
-      aria-label={`Open full size: ${label}`}
+      aria-label={`查看原图：${label}`}
       onclick={openViewer}
     >
       <img src={policy.src} alt={label} loading="lazy" decoding="async" onerror={() => (failed = true)} />
@@ -48,7 +48,7 @@
     >
       <div class="viewer-head">
         <span class="viewer-title" dir="auto">{label}</span>
-        <IconButton label="Close image" onclick={() => viewer?.close()}><X size={14} /></IconButton>
+        <IconButton label="关闭图片" onclick={() => viewer?.close()}><X size={14} /></IconButton>
       </div>
       {#if viewing}
         <img class="full" src={policy.src} alt={label} decoding="async" />
@@ -57,7 +57,7 @@
   </span>
 {:else if policy}
   <span class="image-note">
-    <strong>{policy.status === "too-large" ? `Image too large to preview (${formatImageBytes(policy.bytes)})` : "Image unavailable"}</strong>
+    <strong>{policy.status === "too-large" ? `图片过大，无法预览（${formatImageBytes(policy.bytes)}）` : "图片不可用"}</strong>
     <span dir="auto">{label}</span>
   </span>
 {:else}

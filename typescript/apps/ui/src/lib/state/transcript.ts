@@ -379,7 +379,7 @@ export function transcriptBuilder(): TranscriptFold {
         if (frame.event === "tool_approval_requested") item.status = "awaiting";
         else if (frame.event === "auto_approval_evaluation_started") {
           item.status = "evaluating";
-          item.message = `${frame.data.evaluator} is deciding…`;
+          item.message = `${frame.data.evaluator} 正在评估…`;
         } else if (frame.event === "auto_approval_evaluation_ended") {
           /* An approve or a deny is about to arrive as its own tool_approval_resolved, which
              overwrites this. An ESCALATE is not — it resolves nothing — so for that verdict

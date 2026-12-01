@@ -38,7 +38,7 @@
   /* Shares of what was reported by the cursor: a model whose calls reported nothing has
      no share to draw, and its figure says so. */
   const reported = $derived(rows.reduce((sum, row) => sum + row.total, 0));
-  const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
+  const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 0 });
   const turns = $derived.by(() => {
     const totals: Record<string, { total: number; unknown: number }> = Object.create(null);
     for (const point of points) {
@@ -55,15 +55,15 @@
      and a tab get a glyph, and edge spaces stay (white-space: pre), so "gpt\n5" and
      " gpt-5" never pass for ordinary ids. */
   function idOf(model: string): string {
-    if (model.length === 0) return "(empty model id)";
+    if (model.length === 0) return "（模型 ID 为空）";
     return model.replaceAll("\n", "↵").replaceAll("\t", "→");
   }
 </script>
 
 <section class="model-breakdown" aria-labelledby={titleId}>
-  <h3 class="kicker" id={titleId}>By model</h3>
+  <h3 class="kicker" id={titleId}>按模型</h3>
   {#if rows.length === 0}
-    <p class="empty">No model calls yet.</p>
+    <p class="empty">暂无模型调用。</p>
   {:else}
     <ul style={`--value-ch: ${valueCh}ch`}>
       {#each rows as row (row.model)}
@@ -86,11 +86,11 @@
     </ul>
   {/if}
   {#if turns.length > 0}
-    <h4 class="kicker">By turn{turns.length === 5 ? " · latest 5" : ""}</h4>
+    <h4 class="kicker">按轮次{turns.length === 5 ? " · 最近 5 轮" : ""}</h4>
     <dl class="turn-list">
       {#each turns as [turn, tokens] (turn)}
         <div>
-          <dt>Turn {turn}</dt>
+          <dt>轮次 {turn}</dt>
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
           <dd data-tip={tokens.unknown > 0 ? UNREPORTED_TIP : undefined} tabindex={tokens.unknown > 0 ? 0 : undefined}>
             {tokenFigure(tokens.total, tokens.unknown)}

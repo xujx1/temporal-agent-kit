@@ -62,7 +62,7 @@
 
   const meta = $derived(PANE_META[pane.kind]);
   /* What the pane is called aloud, folded or open: its kind, and its title where that says more. */
-  const name = $derived(title.trim().toLowerCase() === meta.kindLabel.toLowerCase() ? meta.kindLabel : `${meta.kindLabel}: ${title}`);
+  const name = $derived(title.trim().toLowerCase() === meta.kindLabel.toLowerCase() ? meta.kindLabel : `${meta.kindLabel}：${title}`);
 
   /* A pane whose subject has not resolved yet is titled after its own kind —
      "Subagent" before the run names the agent — and the badge has said that. */
@@ -113,8 +113,8 @@
   <button
     type="button"
     class="spine"
-    title={statusLabel ? `Expand ${name} — ${statusLabel}` : `Expand ${name}`}
-    aria-label={statusLabel ? `Expand ${name}, ${statusLabel}` : `Expand ${name}`}
+    title={statusLabel ? `展开「${name}」 · ${statusLabel}` : `展开「${name}」`}
+    aria-label={statusLabel ? `展开「${name}」，${statusLabel}` : `展开「${name}」`}
     ondragover={(event) => event.preventDefault()}
     onclick={onToggleCollapse}
   >
@@ -153,9 +153,9 @@
     <header
       class="surface-head pane-head"
       role="group"
-      aria-label={`${meta.kindLabel} controls`}
+      aria-label={`${meta.kindLabel}操作`}
       aria-keyshortcuts="Meta+Shift+ArrowLeft Meta+Shift+ArrowRight Meta+Shift+ArrowUp Meta+Shift+ArrowDown"
-      title="Drag to a column's side to move it, its top or bottom to split, its middle to tab — or Cmd+Shift+Arrows"
+      title="拖到列的左右两侧可移动面板，上下两端可拆分，中间可合并为标签页。也可按 Cmd+Shift+方向键"
       draggable="true"
       ondragstart={onDragStart}
       ondragend={onDragEnd}
@@ -181,10 +181,10 @@
           type="button"
           class="head-button"
           data-arrange={split ? "split" : "tabs"}
-          title={split ? "Show this column as tabs" : "Split the column, both visible"}
+          title={split ? "以标签页显示本列" : "拆分此列，同时显示面板"}
           aria-label={split
-            ? `Show the column holding ${title} as tabs`
-            : `Split the column holding ${title} so every pane stays visible`}
+            ? `以标签页显示「${title}」所在的列`
+            : `拆分「${title}」所在的列，同时显示全部面板`}
           onclick={onToggleSplit}
         >
           {#if split}
@@ -200,7 +200,7 @@
           class="head-button"
           class:on={pane.pinned}
           aria-pressed={pane.pinned}
-          title={pane.pinned ? "Unpin pane" : "Pin pane open"}
+          title={pane.pinned ? "取消固定面板" : "固定面板"}
           onclick={onTogglePin}
         >
           <Pin size={12} />
@@ -208,11 +208,11 @@
       {/if}
       <button
         type="button"
-        class="head-button"
-        title={shared ? "Collapse the column to a spine" : "Collapse to a spine"}
+        class="head-button collapse-pane"
+        title={shared ? "折叠此列" : "折叠面板"}
         aria-label={shared
-          ? `Collapse the column holding ${title} to a spine`
-          : `Collapse ${title} to a spine`}
+          ? `折叠「${title}」所在的列`
+          : `折叠「${title}」`}
         onclick={onToggleCollapse}
       >
         <ChevronsLeft size={13} />
@@ -221,8 +221,8 @@
         <button
           type="button"
           class="head-button danger"
-          title="Close pane"
-          aria-label={`Close ${title}`}
+          title="关闭面板"
+          aria-label={`关闭「${title}」`}
           onclick={onClose}
         >
           <X size={13} />
@@ -238,9 +238,9 @@
       <button
         type="button"
         class="resize-gutter"
-        aria-label={shared ? `Resize the column holding ${title}` : `Resize ${title}`}
+        aria-label={shared ? `调整「${title}」所在列的宽度` : `调整「${title}」的宽度`}
         aria-keyshortcuts="ArrowLeft ArrowRight Home"
-        title="Drag to resize — double-click to reset"
+        title="拖动以调整大小，双击以重置"
         onpointerdown={startResize}
         ondblclick={() => onResize(null)}
         onpointermove={moveResize}

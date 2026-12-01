@@ -13,24 +13,24 @@
   }
 
   let { row, status: toolStatus, ahead = false, onRetry }: Props = $props();
-  const title = $derived(row.toolName || "Client tool");
+  const title = $derived(row.toolName || "客户端工具");
 </script>
 
-<PendingCard {row} {title} label={`Client tool: ${title}, answered by the console`} {ahead}>
+<PendingCard {row} {title} label={`客户端工具：${title}，由控制台回应`} {ahead}>
   {#snippet status()}
     {#if toolStatus.state === "failed"}
       <p class="error" role="alert">{toolStatus.error}</p>
     {:else}
       <p class="note" role="status">
         {toolStatus.state === "answering"
-          ? "Answering automatically…"
-          : "Answered by console · waiting for the agent to continue"}
+          ? "正在自动回应…"
+          : "控制台已回应，等待智能体继续运行"}
       </p>
     {/if}
   {/snippet}
   {#snippet foot()}
     {#if toolStatus.state === "failed"}
-      <Chip fill="quiet" dense label="Retry" aria-label="Retry" data-tip="Retry" onclick={onRetry}>
+      <Chip fill="quiet" dense label="重试" aria-label="重试" data-tip="重试" onclick={onRetry}>
         {#snippet lead()}<RotateCw size={12} />{/snippet}
       </Chip>
     {/if}

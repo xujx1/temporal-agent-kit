@@ -86,14 +86,14 @@ describe("the auto approval evaluation as its own node", () => {
        substrings like "approved"/"denied", so the raw verdict words would fall through
        every rule to the neutral idle chip — a DENIED call drawn as if nothing happened. */
     assert.equal(card.data.state, "escalated");
-    assert.equal(sectionText(card, "Evaluator"), "jev_evaluator");
-    assert.equal(sectionText(card, "Verdict"), "escalate");
-    assert.equal(sectionText(card, "Reason"), "confidence 61% < 80%");
-    assert.match(sectionText(card, "Evaluator reasoning"), /min_confidence/);
+    assert.equal(sectionText(card, "评估器"), "jev_evaluator");
+    assert.equal(sectionText(card, "判定"), "escalate");
+    assert.equal(sectionText(card, "原因"), "confidence 61% < 80%");
+    assert.match(sectionText(card, "评估器推理过程"), /min_confidence/);
     // The regression this file exists for: the tool's own payload must not be what an
     // approval card shows.
-    assert.equal(sectionText(card, "Tool input"), undefined);
-    assert.equal(sectionText(card, "Tool output"), undefined);
+    assert.equal(sectionText(card, "工具输入"), undefined);
+    assert.equal(sectionText(card, "工具输出"), undefined);
   });
 
   it("shows a cancelled evaluator as cancelled, not as failed", () => {
@@ -115,7 +115,7 @@ describe("the auto approval evaluation as its own node", () => {
     /* Neutral rather than error-toned: nothing went wrong. The answer arrived from
        somewhere else and the evaluator was stopped, which is the design working. */
     assert.equal(card.data.tone, "neutral");
-    assert.match(card.data.detail, /decided first/);
+    assert.match(card.data.detail, /审批已先行处理/);
   });
 
   it("keeps a failed evaluator distinct from a cancelled one", () => {

@@ -16,22 +16,22 @@
      sidebar's footer menu. `name` is the full name for the tip and a screen reader where the
      label is short. */
   export const RESOURCES = [
-    { label: "Guides", name: "Guides", href: CAPABILITIES, icon: BookOpen },
-    { label: "Examples", name: "Examples", href: EXAMPLES, icon: LayoutGrid },
-    { label: "Community", name: "Community Slack", href: "https://temporal.io/slack", icon: MessageCircle },
-    { label: "MIT", name: "MIT License", href: `${DOCS}/LICENSE`, icon: Scale }
+    { label: "使用指南", name: "使用指南", href: CAPABILITIES, icon: BookOpen },
+    { label: "示例", name: "示例", href: EXAMPLES, icon: LayoutGrid },
+    { label: "社区", name: "Slack 社区", href: "https://temporal.io/slack", icon: MessageCircle },
+    { label: "MIT", name: "MIT 许可证", href: `${DOCS}/LICENSE`, icon: Scale }
   ];
 
   /* What the harness does, one card each, linked to the guide section that explains it. Two of
      those headings open with an emoji, whose invisible joiners GitHub keeps in the anchor. The
      docs-drift test checks every section is still there. */
   export const FEATURES = [
-    { title: "Durable by default", href: `${GUIDES}/capabilities.md#%EF%B8%8F-durable-execution--the-foundation`, body: "Every agent is a Temporal workflow. A worker can crash or redeploy mid-turn and the agent resumes where it left off, without running a tool call twice." },
-    { title: "Approvals that wait", href: `${GUIDES}/capabilities.md#-human-in-the-loop-solved`, body: "Gate any tool call on a person. The turn pauses durably, for seconds or days, and resumes in place when they answer." },
-    { title: "Auto mode", href: `${GUIDES}/approvals.md#auto-mode--letting-code-or-a-model-decide`, body: "Let code or a model judge gated calls against rules you can edit mid-session. Anything it isn't sure of still goes to a person." },
-    { title: "Code Mode", href: `${GUIDES}/capabilities.md#%E2%80%8D-code-mode--give-the-model-code-not-just-a-call-menu`, body: "Give the model one tool that runs a Python script over your toolset, with every host call still a durable, gated activity." },
-    { title: "Typed composition", href: `${GUIDES}/capabilities.md#-composable-by-construction`, body: "Handlers declared with @agent.accepts describe themselves, so one agent can drive another through a typed contract." },
-    { title: "One event stream", href: `${GUIDES}/capabilities.md#-standardized-agents-fully-observable`, body: "Every turn, model call, tool call and approval lands on one stream. Watch it live in this console, or replay it afterward." }
+    { title: "持久执行", href: `${GUIDES}/capabilities.md#%EF%B8%8F-durable-execution--the-foundation`, body: "每个智能体都是一个 Temporal 工作流。即使工作进程在对话中途崩溃或重新部署，智能体也会从中断处继续执行，避免重复调用工具。" },
+    { title: "人工审批", href: `${GUIDES}/capabilities.md#-human-in-the-loop-solved`, body: "可以为任何工具调用设置人工审批。无论等待几秒还是几天，当前轮次的进度都会保存，收到答复后即可继续。" },
+    { title: "自动审批", href: `${GUIDES}/approvals.md#auto-mode--letting-code-or-a-model-decide`, body: "由代码或模型按规则审批工具调用。你可以在会话中修改规则，无法确定的调用会交由人工审批。" },
+    { title: "代码模式", href: `${GUIDES}/capabilities.md#%E2%80%8D-code-mode--give-the-model-code-not-just-a-call-menu`, body: "模型可以通过一个工具运行 Python 脚本，调用你的工具集。每次宿主调用都作为可审批的持久活动执行。" },
+    { title: "类型化组合", href: `${GUIDES}/capabilities.md#-composable-by-construction`, body: "使用 @agent.accepts 声明的处理程序会说明它支持的操作，方便其他智能体通过类型明确的接口调用它。" },
+    { title: "统一事件流", href: `${GUIDES}/capabilities.md#-standardized-agents-fully-observable`, body: "每个对话轮次、模型调用、工具调用和审批都会记录在同一条事件流中。你可以在控制台实时查看，也可以稍后回放。" }
   ];
 
   /* Each SDK's quickstart, as its README has it: "Start the three services" is that README's step
@@ -45,11 +45,11 @@
       packageName: "temporal-agent-kit",
       packageUrl: "https://pypi.org/project/temporal-agent-kit/",
       prompt:
-        "Set up the Temporal Agent Kit for Python in this project: run `uvx temporal-agent-kit@latest init my-agent`, then `uv run temporal-agent-kit skills install`. Pin the version it installs; the project is pre-1.0. Then use the /temporal-agent-kit-python skill: every agent is a Temporal workflow declared with @agent.defn, with @agent.accepts handlers for typed operations and @agent.activity_tool_defn for durable tools.",
+        "请在当前项目中配置 Temporal Agent Kit 的 Python SDK。先运行 `uvx temporal-agent-kit@latest init my-agent`，再运行 `uv run temporal-agent-kit skills install`。项目尚处于 1.0 之前的阶段，请锁定安装的版本。接着使用 /temporal-agent-kit-python 技能，通过 @agent.defn 将每个智能体声明为 Temporal 工作流，用 @agent.accepts 声明类型化操作的处理程序，用 @agent.activity_tool_defn 声明持久工具。",
       services: [
-        { name: "Temporal service", command: "temporal server start-dev" },
-        { name: "API and console", command: "uv run temporal-agent-kit serve agents.toml" },
-        { name: "Your Python agent worker", command: "uv run --env-file .env.local python -m my_agent.worker" }
+        { name: "Temporal 服务", command: "temporal server start-dev" },
+        { name: "API 与控制台", command: "uv run temporal-agent-kit serve agents.toml" },
+        { name: "Python 智能体工作进程", command: "uv run --env-file .env.local python -m my_agent.worker" }
       ]
     },
     {
@@ -60,11 +60,11 @@
       packageName: "@temporalio/agent-kit",
       packageUrl: "https://www.npmjs.com/package/@temporalio/agent-kit",
       prompt:
-        "Set up the Temporal Agent Kit for TypeScript in this project: run `npx -y -p @temporalio/agent-kit-worker@latest agent-kit init my-agent`, then `npm run agent-kit:skill`. Pin the version it installs; the project is pre-1.0. Then use the /temporal-agent-kit-typescript skill: every agent is a Temporal workflow built with defineAgent and typed handler() operations, run on a worker with AgentKitPlugin.",
+        "请在当前项目中配置 Temporal Agent Kit 的 TypeScript SDK。先运行 `npx -y -p @temporalio/agent-kit-worker@latest agent-kit init my-agent`，再运行 `npm run agent-kit:skill`。项目尚处于 1.0 之前的阶段，请锁定安装的版本。接着使用 /temporal-agent-kit-typescript 技能，通过 defineAgent 和类型化的 handler() 操作构建智能体工作流，并将其运行在启用了 AgentKitPlugin 的工作进程中。",
       services: [
-        { name: "Temporal service", command: "temporal server start-dev" },
-        { name: "API and console", command: "npm run agent-kit:dev" },
-        { name: "Your TypeScript agent worker", command: "npm start" }
+        { name: "Temporal 服务", command: "temporal server start-dev" },
+        { name: "API 与控制台", command: "npm run agent-kit:dev" },
+        { name: "TypeScript 智能体工作进程", command: "npm start" }
       ]
     }
   ];
@@ -78,9 +78,9 @@
      Compact is one line; comfortable puts a line of description under the name; detailed wraps
      it to two. */
   export const BAY_DENSITIES = [
-    { key: "compact", label: "Compact rows", icon: Rows4 },
-    { key: "comfortable", label: "Comfortable rows", icon: Rows3 },
-    { key: "detailed", label: "Detailed rows", icon: LayoutList }
+    { key: "compact", label: "紧凑行", icon: Rows4 },
+    { key: "comfortable", label: "标准行", icon: Rows3 },
+    { key: "detailed", label: "详细行", icon: LayoutList }
   ];
   const DENSITY_KEY = "temporal-agent-ui.bay-density";
   export const bayDensity = $state({ key: (typeof localStorage === "undefined" ? null : localStorage.getItem(DENSITY_KEY)) ?? "comfortable" });
@@ -191,21 +191,21 @@
   type BayRow = ReturnType<typeof agentEntries>[number] & { live: number };
   const activeAgents = $derived(agents.filter((agent) => !agent.retired));
   const bayRows = $derived(agentEntries(activeAgents).map((entry) => ({ ...entry, live: runningByType.get(entry.agent.workflow_type) ?? 0 })));
-  const WORKER_LABELS: Record<string, string> = { no_worker: "No worker", unknown: "Unknown" };
-  const workerLabel = (row: BayRow) => WORKER_LABELS[row.agent.worker?.status ?? ""] ?? "Ready";
+  const WORKER_LABELS: Record<string, string> = { no_worker: "无工作进程", unknown: "未知" };
+  const workerLabel = (row: BayRow) => WORKER_LABELS[row.agent.worker?.status ?? ""] ?? "就绪";
   /* Status first, then the name and its task queue, then the figures, each sized to fit its
      header. Task queue, the least read, drops first in a narrow pane. */
   const BAY_COLUMNS: DataColumn<BayRow>[] = $derived([
-    { id: "agent", header: "Agent", value: (row) => row.name, cell: agentCell, rowHeader: true },
-    { id: "worker", header: "Worker", value: workerLabel, cell: workerCell, filter: true, size: 104, minSize: 88, tip: "Ready: a worker is polling this agent's task queue, so a session starts at once.\nNo worker: none is, so a new session waits for one." },
-    { id: "running", header: "Running", value: (row) => row.live, cell: runningCell, align: "end", size: 64, tip: "This agent's sessions running now" },
-    { id: "queue", header: "Task queue", value: (row) => row.agent.task_queue, cell: queueCell, class: "c-queue", size: 160, minSize: 96, hideBelow: 560, tip: "The Temporal task queue this agent's worker polls" },
-    { id: "seen", header: "Last seen", value: (row) => row.agent.worker?.last_seen ?? -1, cell: seenCell, align: "end", class: "c-seen", size: 80, tip: "When a worker last polled this agent's task queue" }
+    { id: "agent", header: "智能体", value: (row) => row.name, cell: agentCell, rowHeader: true },
+    { id: "worker", header: "工作进程", value: workerLabel, cell: workerCell, filter: true, size: 104, minSize: 88, tip: "就绪：工作进程正在轮询该智能体的任务队列，可立即启动会话。\n无工作进程：新会话将等待工作进程接入。" },
+    { id: "running", header: "运行中", value: (row) => row.live, cell: runningCell, align: "end", size: 64, tip: "此智能体当前运行的会话数" },
+    { id: "queue", header: "任务队列", value: (row) => row.agent.task_queue, cell: queueCell, class: "c-queue", size: 160, minSize: 96, hideBelow: 560, tip: "此智能体的工作进程轮询的 Temporal 任务队列" },
+    { id: "seen", header: "最近活跃", value: (row) => row.agent.worker?.last_seen ?? -1, cell: seenCell, align: "end", class: "c-seen", size: 80, tip: "工作进程上次轮询此智能体任务队列的时间" }
   ]);
   const bayActions = (row: BayRow) => [
-    { label: "Start session", icon: Play, run: () => (picked = row.agent.workflow_type) },
-    { label: "Copy task queue", icon: Copy, run: () => void copyText(row.agent.task_queue) },
-    { label: "Copy workflow type", icon: Copy, run: () => void copyText(row.agent.workflow_type) }
+    { label: "启动会话", icon: Play, run: () => (picked = row.agent.workflow_type) },
+    { label: "复制任务队列", icon: Copy, run: () => void copyText(row.agent.task_queue) },
+    { label: "复制工作流类型", icon: Copy, run: () => void copyText(row.agent.workflow_type) }
   ];
   const noWorker = $derived(agentsWithoutWorker(activeAgents));
   const running = $derived(sessions.filter((session) => !session.closed).length);
@@ -214,10 +214,10 @@
   function workerTip(agent: AgentDescriptor): string | undefined {
     const worker = agent.worker;
     if (!worker) return undefined;
-    if (worker.status === "unknown") return worker.error ?? "The server couldn't check this task queue";
-    if (worker.poller_count === 0) return `No worker is polling ${agent.task_queue}`;
-    const seen = worker.last_seen == null ? "" : ` · last seen ${sessionAge(worker.last_seen, Date.now()).long}`;
-    return `${worker.poller_count} ${worker.poller_count === 1 ? "worker" : "workers"} polling${seen}`;
+    if (worker.status === "unknown") return worker.error ?? "服务器无法检查此任务队列";
+    if (worker.poller_count === 0) return `当前没有工作进程轮询 ${agent.task_queue}`;
+    const seen = worker.last_seen == null ? "" : ` · 最近活跃时间：${sessionAge(worker.last_seen, Date.now()).long}`;
+    return `${worker.poller_count} 个工作进程正在轮询${seen}`;
   }
 
   const runningByType = $derived(
@@ -244,29 +244,29 @@
   <div class="stack home-pane">
     {#if agentsError && !unreachable}<p class="error" role="alert">{agentsError}</p>{/if}
     {#if unreachable}
-      <EmptyState title="Couldn't reach the server." >
+      <EmptyState title="无法连接服务器。" >
         <p class="error-detail">{agentsError}</p>
-        {#if onRefreshAgents}<Chip fill="bare" onclick={() => void onRefreshAgents?.()}>Retry</Chip>{/if}
+        {#if onRefreshAgents}<Chip fill="bare" onclick={() => void onRefreshAgents?.()}>重试</Chip>{/if}
       </EmptyState>
     {:else if bayRows.length === 0}
-      <EmptyState title={refreshingAgents ? "Loading agents…" : "No agents are registered yet."} >
-        {#if !refreshingAgents}<p>Add your agents to this server, with an agents.toml or by filling in each one. Setup shows how to write one and run its worker.</p>{/if}
+      <EmptyState title={refreshingAgents ? "正在加载智能体…" : "尚未注册智能体。"} >
+        {#if !refreshingAgents}<p>导入 agents.toml 或逐个填写信息即可将智能体添加到此服务器。配置指南说明了如何编写智能体并启动其工作进程。</p>{/if}
         <div class="row-of empty-actions">
           {#if onAddAgents && !refreshingAgents}
             <Chip fill="solid" tone="accent" onclick={onAddAgents}>
               {#snippet lead()}<Plus size={13} aria-hidden="true" />{/snippet}
-              Add agents
+              添加智能体
             </Chip>
           {/if}
           {#if onRefreshAgents}
-            <Chip fill="bare" disabled={refreshingAgents} onclick={() => void onRefreshAgents?.()}>{refreshingAgents ? "Checking…" : "Recheck"}</Chip>
+            <Chip fill="bare" disabled={refreshingAgents} onclick={() => void onRefreshAgents?.()}>{refreshingAgents ? "正在检查…" : "重新检查"}</Chip>
           {/if}
         </div>
       </EmptyState>
     {:else}
       <DataTable
         class={`bay-cols density-${bayDensity.key}`}
-        label="Agents"
+        label="智能体"
         rows={bayRows}
         columns={BAY_COLUMNS}
         rowKey={(row) => row.agent.key}
@@ -288,10 +288,10 @@
         <!-- The copy button sits in the block it copies, as the console's code blocks keep theirs. -->
         <figure class="prompt-box">
           <figcaption class="prompt-head">
-            <span class="kicker" id={`${id}-prompt`}>Agent prompt</span>
+            <span class="kicker" id={`${id}-prompt`}>智能体提示词</span>
             <Chip fill="solid" tone="accent" size="xs" onclick={copyPrompt} aria-describedby={`${id}-prompt`}>
               {#snippet lead()}{#if copied}<Check size={12} aria-hidden="true" />{:else}<Copy size={12} aria-hidden="true" />{/if}{/snippet}
-              {copied ? "Copied" : "Copy"}
+              {copied ? "已复制" : "复制"}
             </Chip>
           </figcaption>
           <p class="prompt">{sdk.prompt}</p>
@@ -300,17 +300,17 @@
       <div class="setup-group">
       <section class="run" aria-labelledby="home-run">
         <div class="run-head">
-          <h3 class="kicker" id="home-run">Start the three services</h3>
-          <Chip fill="bare" tone="accent" toned href={sdk.quickstart} aria-label={`${sdk.label} quickstart`}>Quickstart <ArrowUpRight size={12} aria-hidden="true" /></Chip>
+          <h3 class="kicker" id="home-run">启动三个服务</h3>
+          <Chip fill="bare" tone="accent" toned href={sdk.quickstart} aria-label={`${sdk.label} 快速入门`}>快速入门 <ArrowUpRight size={12} aria-hidden="true" /></Chip>
         </div>
-        <p class="run-note">Each in its own terminal, from your project directory.</p>
+        <p class="run-note">在项目目录下打开三个终端，各运行一条命令。</p>
         <ol class="run-steps">
           {#each sdk.services as service, i (service.command)}
             <li>
               <span class="kicker">{i + 1}</span>
               <span class="service">
                 <span class="service-name">{service.name}</span>
-                <Copyable value={service.command} label={`Copy: ${service.name}`}><code>{service.command}</code></Copyable>
+                <Copyable value={service.command} label={`复制${service.name}命令`}><code>{service.command}</code></Copyable>
               </span>
             </li>
           {/each}
@@ -323,17 +323,17 @@
   <!-- Where each package's versions are published, rather than a list of them typed in here:
        the registries and GitHub always have the current one. -->
   <div class="stack home-pane">
-    <div class="thead link-cols" aria-hidden="true"><span>Go to</span><span></span></div>
+    <div class="thead link-cols" aria-hidden="true"><span>前往</span><span></span></div>
     <ol class="scroll table link-cols">
       {#each SDKS as item (item.key)}
-        <li><a class="trow" href={item.packageUrl} target="_blank" rel="noopener noreferrer"><span class="c-main fade-end"><Package class="row-icon" size={14} aria-hidden="true" /><span class="t-name">{item.label}</span> <span class="t-desc">{item.packageName} on {item.registry}</span></span><ArrowUpRight size={12} aria-hidden="true" /></a></li>
+        <li><a class="trow" href={item.packageUrl} target="_blank" rel="noopener noreferrer"><span class="c-main fade-end"><Package class="row-icon" size={14} aria-hidden="true" /><span class="t-name">{item.label}</span> <span class="t-desc">{item.registry} 上的 {item.packageName}</span></span><ArrowUpRight size={12} aria-hidden="true" /></a></li>
       {/each}
-      <li><a class="trow" href={RELEASES} target="_blank" rel="noopener noreferrer"><span class="c-main fade-end"><ScrollText class="row-icon" size={14} aria-hidden="true" /><span class="t-name">Release notes</span> <span class="t-desc">Every release of both SDKs, on GitHub</span></span><ArrowUpRight size={12} aria-hidden="true" /></a></li>
+      <li><a class="trow" href={RELEASES} target="_blank" rel="noopener noreferrer"><span class="c-main fade-end"><ScrollText class="row-icon" size={14} aria-hidden="true" /><span class="t-name">版本说明</span> <span class="t-desc">在 GitHub 上查看两个 SDK 的所有版本</span></span><ArrowUpRight size={12} aria-hidden="true" /></a></li>
     </ol>
   </div>
 {:else}
-  <footer class="home-status" aria-label="Status">
-    <nav class="resources" aria-label="Resources">
+  <footer class="home-status" aria-label="状态">
+    <nav class="resources" aria-label="资源">
       {#each RESOURCES as link (link.href)}
         {@const Icon = link.icon}
         <Chip size="xs" fill="bare" href={link.href} aria-label={link.name} title={link.name}>
@@ -344,8 +344,8 @@
     </nav>
     {#if onToggleDrawer}
       <IconButton
-        label={drawerOpen ? "Close the bottom drawer" : "Open the bottom drawer"}
-        tip={drawerOpen ? "Close the bottom drawer\nD" : "Open the bottom drawer\nD"}
+        label={drawerOpen ? "关闭底部抽屉" : "打开底部抽屉"}
+        tip={drawerOpen ? "关闭底部抽屉\nD" : "打开底部抽屉\nD"}
         pressed={drawerOpen}
         onclick={onToggleDrawer}
       >
@@ -357,7 +357,7 @@
 
 <!-- The bay's cells; DataTable draws the rows and the header around them. -->
 {#snippet agentCell(row: BayRow)}
-  <span class="c-main fade-end" dir="auto"><span class="t-head"><span class="t-name">{row.name}</span>{#if row.agent.init_data?.required}{" "}<span class="kicker t-needs">Needs data</span>{/if}</span> <span class="t-desc">{row.summary || row.agent.workflow_type}</span></span>
+  <span class="c-main fade-end" dir="auto"><span class="t-head"><span class="t-name">{row.name}</span>{#if row.agent.init_data?.required}{" "}<span class="kicker t-needs">需要初始数据</span>{/if}</span> <span class="t-desc">{row.summary || row.agent.workflow_type}</span></span>
 {/snippet}
 
 {#snippet runningCell(row: BayRow)}

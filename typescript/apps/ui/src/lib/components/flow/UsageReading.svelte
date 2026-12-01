@@ -49,15 +49,15 @@
      the session banner already (`connectionError`), so this is the short form: what
      the dashes mean, and that nothing was lost. */
   const UNMEASURED_NOTE =
-    "Unknown, not zero: this run finished and Temporal cannot replay its event stream, " +
-    "so this console read none of the model calls it made. The run's own history is " +
-    "intact in Temporal.";
+    "本次运行已结束，Temporal 无法回放其事件流，" +
+    "控制台未能读取模型调用记录，因此用量未知。" +
+    "完整运行历史仍保存在 Temporal 中。";
 
   /* Same words, different cause: a call that ended with `usage: null` is not a
      replay failure, and saying it was would send the reader looking in Temporal. */
   const unreportedNote = $derived(
-    `Unknown, not zero: ${usage.unreportedCalls === 1 ? "a model call" : `${usage.unreportedCalls} model calls`} ` +
-      "ended without reporting token usage, so these count only the calls that did."
+    `有 ${usage.unreportedCalls} 次模型调用` +
+      "已结束但未报告词元用量，仅统计已报告用量的调用。"
   );
 
   /* The known sum is still worth reading after a silent call, as long as it says
@@ -65,9 +65,9 @@
   const lowerBound = $derived(!unmeasured && usage.unreportedCalls > 0);
   const note = $derived(lowerBound ? UNREPORTED_TIP : undefined);
   const CACHE_HIT_TIP =
-    "Cached ÷ (input + cached), using the same provider cache field as the Cached figure. " +
-    "Hidden when none report cache data; a lower bound when a call reports no usage.";
-  const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 0 });
+    "缓存命中率 = 缓存词元 ÷（未缓存的输入词元 + 缓存词元），数据来自提供方的缓存统计。" +
+    "如果所有调用都未报告缓存数据，则隐藏此项。部分调用缺少用量时，显示值为下限。";
+  const percent = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 0 });
 
   /** One figure: a dash for an unmeasured run, a lower bound after a silent call. */
   function figure(value: number): string {
@@ -78,7 +78,7 @@
      of this panel. */
   const headline: Metric[] = $derived([
     {
-      label: "total",
+      label: "总计",
       value: figure(usage.tokens.total),
       /* The tone is affirmative — a total is drawn in --accent — and neither a
          dash nor a floor has anything to affirm. */
@@ -87,7 +87,7 @@
     },
     ...(usage.cacheReadReportedCalls > 0
       ? [{
-          label: "cache hit",
+          label: "缓存命中率",
           value:
             unmeasured
               ? "—"
@@ -104,7 +104,7 @@
      each figure is one color of the bars, and the grid is their legend. Only
      categories the run spent tokens on are listed, from the whole run, so
      scrubbing never adds or drops a column. */
-  const shareFormat = new Intl.NumberFormat("en-US", { style: "percent", maximumFractionDigits: 1 });
+  const shareFormat = new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 1 });
   const categories = $derived(presentCategories(usageTimeline));
   const parts = $derived(categoryTotals(usageTimeline, viewIndex));
   const unreported = $derived(unreportedCategories(usageTimeline));
@@ -119,7 +119,7 @@
         label,
         value: `${figure(parts[category])}${missing ? "*" : ""}${share}`,
         swatch: color,
-        note: missing ? `${label}: not reported by ${missing.join(", ")}` : note
+        note: missing ? `${label}：${missing.join("、")} 未报告` : note
       };
     })
   );
@@ -127,16 +127,16 @@
     categories.flatMap((category) => {
       const missing = unreported.get(category);
       if (!missing) return [];
-      const names = missing.slice(0, 3).join(", ") + (missing.length > 3 ? ` and ${missing.length - 3} more` : "");
-      return [`* ${TOKEN_CATEGORY_STYLES[category].label}: not reported by ${names}`];
+      const names = missing.slice(0, 3).join(", ") + (missing.length > 3 ? `等另外 ${missing.length - 3} 项` : "");
+      return [`* ${TOKEN_CATEGORY_STYLES[category].label}：${names} 未报告`];
     })
   );
 
   const breakdownTip =
-    "Disjoint parts of each call, one per bar color: input (uncached) is input less " +
-    "cached, output leaves out thought where a provider counts it inside output, and " +
-    "decisions are the auto-approval model's calls. They add up to the total unless a " +
-    "provider counts tokens in its total that it reports nowhere else.";
+    "柱体的各部分互不重叠：输入不含缓存，" +
+    "提供方将思考计入输出时会从输出中扣除，审批用量" +
+    "来自自动审批模型。各部分之和应等于总数，除非" +
+    "提供方仅在总数中计入了额外词元。";
 </script>
 
 <!-- Its own container, so a tip inside the reading measures this pane rather than
@@ -147,8 +147,8 @@
   {#if !unmeasured && usageTimeline.length === 0}
     <!-- Nothing has been metered yet, so there is no zero to report and no time
          to chart: a wall of zeros over an empty axis reads as a broken panel. -->
-    <EmptyState title="No model calls yet" icon={Coins}>
-      <p>Token counts and the chart appear after the agent's first model call.</p>
+    <EmptyState title="暂无模型调用" icon={Coins}>
+      <p>智能体首次调用模型后将显示词元用量及图表。</p>
     </EmptyState>
   {:else}
     <div class="usage-reading-body">
@@ -157,7 +157,7 @@
              nothing else in a pane says so. Scrubbing moves them, so a reader who takes
              the total for the run's own is reading an answer to a question they did
              not ask. -->
-        <Reading label="At cursor" {headline} {breakdown} breakdownLabel="Breakdown" {breakdownTip} />
+        <Reading label="回放位置" {headline} {breakdown} breakdownLabel="用量明细" {breakdownTip} />
         {#each footnotes as footnote (footnote)}
           <p class="usage-footnote" dir="auto">{footnote}</p>
         {/each}

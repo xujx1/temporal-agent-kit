@@ -61,13 +61,13 @@ export function checkRows(rows: RegistrationRow[]): { registrations: AgentRegist
   rows.forEach((row, index) => {
     const found = problems[index];
     for (const field of REQUIRED_FIELDS) {
-      if (!row[field].trim()) found[field] = "Required.";
+      if (!row[field].trim()) found[field] = "必填。";
     }
     const key = row.key.trim();
     const type = row.workflow_type.trim();
-    if (key && keys.has(key)) found.key = `Also the key of row ${keys.get(key)! + 1}.`;
+    if (key && keys.has(key)) found.key = `标识与第 ${keys.get(key)! + 1} 行重复。`;
     if (key && !keys.has(key)) keys.set(key, index);
-    if (type && types.has(type)) found.workflow_type = `Also the workflow type of row ${types.get(type)! + 1}.`;
+    if (type && types.has(type)) found.workflow_type = `工作流类型与第 ${types.get(type)! + 1} 行重复。`;
     if (type && !types.has(type)) types.set(type, index);
 
     let schema: JsonRecord | null = null;
@@ -94,14 +94,14 @@ function schemaDocument(text: string, workflowType: string): { document: JsonRec
   try {
     document = JSON.parse(text);
   } catch (error) {
-    return { problem: `Not JSON: ${error instanceof Error ? error.message : String(error)}` };
+    return { problem: `JSON 格式有误：${error instanceof Error ? error.message : String(error)}` };
   }
   if (typeof document !== "object" || document === null || Array.isArray(document)) {
-    return { problem: "A schema document is a JSON object." };
+    return { problem: "架构文档必须是 JSON 对象。" };
   }
   const agent = (document as JsonRecord).agent;
   if (workflowType && agent !== workflowType) {
-    return { problem: `Describes the workflow ${JSON.stringify(agent ?? null)}, not ${JSON.stringify(workflowType)}.` };
+    return { problem: `架构中的工作流类型为 ${JSON.stringify(agent ?? null)}，此处需要 ${JSON.stringify(workflowType)}。` };
   }
   return { document: document as JsonRecord };
 }
@@ -126,20 +126,20 @@ export interface ImportedRows {
  */
 export function rowsFromFiles(files: ChosenFile[]): ImportedRows | { error: string } {
   const registries = files.filter((file) => file.path.toLowerCase().endsWith(".toml"));
-  if (registries.length === 0) return { error: "Choose an agents.toml." };
+  if (registries.length === 0) return { error: "请选择 agents.toml 文件。" };
   if (registries.length > 1) {
-    return { error: `Choose one agents.toml, not ${registries.length} (${registries.map((file) => file.path).join(", ")}).` };
+    return { error: `请选择一个 agents.toml 文件，当前已选 ${registries.length} 个（${registries.map((file) => file.path).join("、")}）。` };
   }
   const [registry] = registries;
   let raw: unknown;
   try {
     raw = parse(registry.text);
   } catch (error) {
-    return { error: `${registry.path} is not TOML: ${error instanceof Error ? error.message : String(error)}` };
+    return { error: `${registry.path} 的 TOML 格式有误：${error instanceof Error ? error.message : String(error)}` };
   }
   const entries = (raw as { agents?: unknown }).agents;
   if (!Array.isArray(entries) || entries.length === 0) {
-    return { error: `${registry.path} has no [[agents]] entries.` };
+    return { error: `${registry.path} 中没有 [[agents]] 条目。` };
   }
 
   const folder = dirname(registry.path);
@@ -176,8 +176,8 @@ function schemaFile(files: ChosenFile[], folder: string, schemaPath: string): { 
   const name = basename(schemaPath);
   const named = files.filter((file) => basename(file.path) === name);
   if (named.length === 1) return { file: named[0] };
-  if (named.length > 1) return { problem: `${named.length} chosen files are named ${name}; choose the folder instead.` };
-  return { problem: `${schemaPath} is not among the chosen files.` };
+  if (named.length > 1) return { problem: `有 ${named.length} 个所选文件名为 ${name}，请选择所在文件夹。` };
+  return { problem: `所选文件中缺少 ${schemaPath}。` };
 }
 
 /** Every file in a zip, as text, by its path inside it. */

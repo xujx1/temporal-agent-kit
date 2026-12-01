@@ -29,19 +29,19 @@ describe("the Input card's turn label", () => {
   it("names the turn a message opened before its turn_started arrives", () => {
     const card = inputCard([...finished(1), ...finished(2), accepted(3, "message 3", "opened")]);
     assert.equal(card.detail, "message 3");
-    assert.equal(card.state, "turn 3");
+    assert.equal(card.state, "第 3 轮");
   });
 
   it("counts queued messages, then shows each queued turn its own message when it starts", () => {
     const running = [accepted(1, "first", "opened"), frame("turn_started", { turn_number: 1 })];
     const queue = [accepted(2, "second", "queued"), accepted(3, "third", "queued")];
-    assert.equal(inputCard([...running, ...queue]).state, "2 queued");
+    assert.equal(inputCard([...running, ...queue]).state, "2 项排队中");
     const second = inputCard([
       ...running,
       ...queue,
       frame("turn_end", { turn_number: 1 }),
       frame("turn_started", { turn_number: 2 })
     ]);
-    assert.deepEqual([second.state, second.detail], ["turn 2", "second"]);
+    assert.deepEqual([second.state, second.detail], ["第 2 轮", "second"]);
   });
 });

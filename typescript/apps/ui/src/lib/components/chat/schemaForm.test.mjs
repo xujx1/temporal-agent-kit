@@ -64,15 +64,15 @@ describe("schema form in the gate card's design", () => {
     const submits = body.match(/<button[^>]*type="submit"[^>]*>/g) ?? [];
     assert.equal(submits.length, 1);
     assert.match(submits[0], /class="chip [^"]*\bquiet\b[^"]*\bdense\b/);
-    assert.match(submits[0], /aria-label="Send set_model"/);
+    assert.match(submits[0], /aria-label="发送 set_model"/);
     assert.match(body, /<div class="schema-foot[^"]*">/);
     for (const button of body.match(/<button[^>]*>/g) ?? []) assert.match(button, /class="chip /);
     assert.doesNotMatch(html(), /type="submit"/, "the submit row is opt-in");
   });
 
   it("puts the form-level alert above the Send chip", () => {
-    const body = html({ send: { handler: "set_model", alert: "Fix the marked field." } });
-    assert.match(body, /role="alert">Fix the marked field\.<\/p>[\s\S]*type="submit"/);
+    const body = html({ send: { handler: "set_model", alert: "请更正标出的字段。" } });
+    assert.match(body, /role="alert">请更正标出的字段。<\/p>[\s\S]*type="submit"/);
   });
 
   it("gives every input and textarea the shared control box, and a dropdown the shared Select", () => {
@@ -86,16 +86,16 @@ describe("schema form in the gate card's design", () => {
     const body = html({ values: { model: "", label: "", size: "", notes: "", tags: [] } });
     const select = body.match(/<select[^>]*id="t-model"[^>]*>[\s\S]*?<\/select>/)?.[0] ?? "";
     assert.match(select, /aria-required="true"/);
-    assert.match(select, /<option value="" disabled[^>]*selected[^>]*>Choose…<\/option>/);
+    assert.match(select, /<option value="" disabled[^>]*selected[^>]*>请选择…<\/option>/);
     assert.doesNotMatch(select, /value="m0"[^>]*selected/, "the first choice is not drawn as picked");
-    assert.doesNotMatch(select, /\(unset\)/, "a required field offers no way to unset it");
+    assert.doesNotMatch(select, /（未设置）/, "a required field offers no way to unset it");
   });
 
   it("marks a required field with a muted star and a read-out \"required\"", () => {
     const label = html().match(/<label[^>]*for="t-model"[^>]*>[\s\S]*?<\/label>/)?.[0] ?? "";
     assert.match(label, /class="kicker\b/);
-    assert.match(label, /<span class="req[^"]*" aria-hidden="true">\*<\/span><span class="visually-hidden[^"]*">required<\/span>/);
-    assert.doesNotMatch(html().match(/<label[^>]*for="t-label"[^>]*>[\s\S]*?<\/label>/)?.[0] ?? "", /required/);
+    assert.match(label, /<span class="req[^"]*" aria-hidden="true">\*<\/span><span class="visually-hidden[^"]*">必填<\/span>/);
+    assert.doesNotMatch(html().match(/<label[^>]*for="t-label"[^>]*>[\s\S]*?<\/label>/)?.[0] ?? "", /必填/);
   });
 });
 
@@ -117,15 +117,15 @@ describe("schema form choices as a list", () => {
     assert.equal(body.match(/type="checkbox"/g)?.length, 2);
     assert.doesNotMatch(body, /<select|\bchecked\b/);
     assert.match(body, /<fieldset class="choices[^"]*"[^>]*>\s*<legend[^>]*>\s*City/);
-    assert.doesNotMatch(body, /Something else…/, "the free-text row is opt-in");
+    assert.doesNotMatch(body, /其他…/, "the free-text row is opt-in");
   });
 
   it("offers \"Something else…\" when bound, its text box only once picked", () => {
     assert.equal(html({ other: {} }).match(/data-other=""/g)?.length, 2);
-    assert.doesNotMatch(html({ other: {} }), /Say it in your own words/);
+    assert.doesNotMatch(html({ other: {} }), /用自己的话描述/);
     const picked = html({ other: { city: "Portland" } });
     assert.match(picked, /<input[^>]*type="radio"[^>]*data-other=""[^>]*checked/);
-    assert.match(picked, /placeholder="Say it in your own words"/);
+    assert.match(picked, /placeholder="用自己的话描述"/);
   });
 
   it("draws a short set as buttons by default, not radios", () => {
@@ -207,8 +207,8 @@ describe("schema form validation", () => {
 
   it("sums up the problems in one line", () => {
     const problems = validate(fields, { title: "", count: "0", address: { city: "" } });
-    assert.equal(problemSummary(problems), "Fix the 3 marked fields.");
-    assert.equal(problemSummary({ title: "Required." }), "Fix the marked field.");
+    assert.equal(problemSummary(problems), "请更正标出的 3 个字段。");
+    assert.equal(problemSummary({ title: "Required." }), "请更正标出的字段。");
     assert.equal(problemSummary({}), null);
   });
 
@@ -220,8 +220,8 @@ describe("schema form validation", () => {
     const titleInput = body.match(/<input[^>]*id="t-title"[^>]*>/)?.[0] ?? "";
     assert.match(titleInput, /aria-invalid="true"/);
     assert.match(titleInput, /aria-describedby="t-title-error"/);
-    assert.match(body, /<p class="field-error[^"]*" id="t-title-error">Required\.<\/p>/);
-    assert.match(body, /<p class="field-error[^"]*" id="t-address-city-error">Required\.<\/p>/);
+    assert.match(body, /<p class="field-error[^"]*" id="t-title-error">必填。<\/p>/);
+    assert.match(body, /<p class="field-error[^"]*" id="t-address-city-error">必填。<\/p>/);
     assert.doesNotMatch(body, /id="t-count-error"/);
   });
 });

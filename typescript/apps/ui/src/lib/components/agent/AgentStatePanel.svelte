@@ -150,15 +150,15 @@
     return byPath;
   });
 
-  const count = new Intl.NumberFormat("en-US");
+  const count = new Intl.NumberFormat("zh-CN");
   const figure = (value: number) => (Number.isFinite(value) ? count.format(value) : "—");
 
   const headline: Metric[] = $derived(
     current
       ? [
           Number.isFinite(current.version)
-            ? { label: "version", value: `v${figure(current.version)}`, tone: "strong" }
-            : { label: "version", value: "—" }
+            ? { label: "版本", value: `v${figure(current.version)}`, tone: "strong" }
+            : { label: "版本", value: "—" }
         ]
       : []
   );
@@ -166,10 +166,10 @@
   const breakdown: Metric[] = $derived(
     current
       ? [
-          { label: "commits", value: figure(current.commits) },
+          { label: "提交次数", value: figure(current.commits) },
           {
-            label: "this step",
-            value: `${figure(current.changed.length)} op${current.changed.length === 1 ? "" : "s"}`
+            label: "本步骤",
+            value: `${figure(current.changed.length)} 项操作`
           }
         ]
       : []
@@ -233,7 +233,7 @@
         style:--at={Math.min(ring.depth, NEST_CAP)}
         data-change={ring.op}
       ></span>{/each}{#if line.kind !== "close" && line.depth > NEST_CAP}<span class="nest-depth"
-        >{line.depth}<span class="visually-hidden"> levels deep</span></span
+        >{line.depth}<span class="visually-hidden"> 层深</span></span
       >{/if}{#if line.kind !== "close" && line.label !== null}<span class="md-syntax-property"
         >"{line.label}"</span
       ><span class="punc colon">:</span>{/if}{#if line.kind === "open"}<span class="punc"
@@ -252,27 +252,26 @@
   </div>
 {/snippet}
 
-<section class="agent-state" class:empty={!current} aria-label="Agent state">
+<section class="agent-state" class:empty={!current} aria-label="智能体状态">
   {#if !current}
     <!-- Not an error and not a loading state: most agents declare none. The line
          that would make this pane say something is short enough to print, so it
          is printed rather than described. -->
     <EmptyState
-      title="No agent in this run has published observable state."
+      title="本次运行中尚无智能体发布可观察状态。"
       icon={Braces}
       language="python"
       code='self._plan = self._runner.state("plan", PlanState())'
     >
       <p>
-        A workflow author opts in with one call, and Agent Kit streams every change
-        to it from then on:
+        在工作流中调用以下方法即可注册状态，Agent Kit 将持续推送其变更。
       </p>
     </EmptyState>
   {:else}
     {#if selectable}
       <!-- Each tab is its own Tab stop rather than one stop with arrow keys between them:
            moving focus from script is what followScroll.test.mjs keeps out of this pane. -->
-      <div class="state-tabs" role="tablist" aria-label="Registered state">
+      <div class="state-tabs" role="tablist" aria-label="已注册状态">
         {#each states as doc, index (doc.key)}
           {@const selected = doc.key === current.key}
           <Chip
@@ -300,14 +299,14 @@
     >
       <!-- Every figure here is as of the playhead, not as of the run. The same
            sentence the token pane uses, for the same reason: scrubbing moves them. -->
-      <Reading label={`${current.stateId} · at cursor`} {headline} {breakdown} />
+      <Reading label={`${current.stateId} · 回放位置`} {headline} {breakdown} />
 
       {#if current.problem}
         <p class="callout-warning">{current.problem}</p>
       {/if}
 
       {#if current.changed.length > 0}
-        <div class="changes" role="list" aria-label="What this commit changed" bind:this={changesElement}>
+        <div class="changes" role="list" aria-label="本次提交的更改" bind:this={changesElement}>
           <!-- Keyed by position. One commit can carry two ops at the SAME path: the state
                layer records an op per write and never coalesces per path, so `d.x = 1; d.x = 2`,
                two `pop(0)`s draining a list head, and a `sort()` followed by a `reverse()` all
@@ -321,7 +320,7 @@
             {#snippet children(change)}
               <div class={`change ${change.op}`} role="listitem">
                 <span class="kicker op">{change.op}</span>
-                <span class="path">{change.path || "/ (whole document)"}</span>
+                <span class="path">{change.path || "/（整个文档）"}</span>
                 <span class="delta">
                   {#if change.op === "remove"}
                     <span class="was">{preview(change.before)}</span>
@@ -340,7 +339,7 @@
       {/if}
 
       {#if current.value !== null}
-        <Copyable block value={JSON.stringify(current.value, null, 2)} label="Copy state">
+        <Copyable block value={JSON.stringify(current.value, null, 2)} label="复制状态">
           <!-- LTR whatever the page is: an Arabic key would otherwise swap places with its
                value. Focusable because it is a scroller a keyboard must reach. -->
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -348,7 +347,7 @@
             class="doc"
             dir="ltr"
             role="region"
-            aria-label="State document"
+            aria-label="状态文档"
             tabindex="0"
             bind:this={docElement}
             onscroll={follower.handleScroll}

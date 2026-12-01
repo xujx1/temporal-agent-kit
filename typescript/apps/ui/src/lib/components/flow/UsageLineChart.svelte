@@ -45,8 +45,8 @@
      height: a plot stretched to a tall pane draws four calls as cliffs. */
   const PLOT_MIN = 140;
   const PLOT_MAX = 260;
-  const compactTokens = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
-  const compactRate = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  const compactTokens = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
+  const compactRate = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
 
   /* The renderer sizes its own SVG from the number it is handed, so the box is
      measured and the number passed down. The box is sized by CSS, never by the SVG
@@ -133,7 +133,7 @@
   const allHidden = $derived(legendKeys.length > 0 && legendKeys.every((key) => hidden.has(key)));
 
   function visibleModel(model: string): string {
-    return model.replaceAll("\n", "↵").replaceAll("\t", "→") || "(empty model id)";
+    return model.replaceAll("\n", "↵").replaceAll("\t", "→") || "（模型 ID 为空）";
   }
 
   function shortModel(model: string): string {
@@ -145,20 +145,20 @@
   function activityTip(event: UsageActivity): { heading: string; fields: TipField[] } {
     if (event.count && event.last) {
       return {
-        heading: `${formatTokens(event.count)} tool calls`,
+        heading: `${formatTokens(event.count)} 次工具调用`,
         fields: [
-          { key: "First", value: event.label, mono: true },
-          { key: "Last", value: event.last.label, mono: true },
-          { key: "At", value: `+${formatDuration(event.x1)} – +${formatDuration(event.last.x1)}` }
+          { key: "首次", value: event.label, mono: true },
+          { key: "末次", value: event.last.label, mono: true },
+          { key: "时间", value: `+${formatDuration(event.x1)} – +${formatDuration(event.last.x1)}` }
         ]
       };
     }
     return {
-      heading: event.kind === "tool" ? "Tool call" : "Wait",
+      heading: event.kind === "tool" ? "工具调用" : "等待",
       fields: [
-        { key: event.kind === "tool" ? "Tool" : "For", value: event.label, mono: event.kind === "tool" },
-        { key: "At", value: `+${formatDuration(event.x1)}` },
-        { key: "Took", value: formatElapsedDuration(event.durationSeconds * 1000) }
+        { key: event.kind === "tool" ? "工具" : "对象", value: event.label, mono: event.kind === "tool" },
+        { key: "时间", value: `+${formatDuration(event.x1)}` },
+        { key: "耗时", value: formatElapsedDuration(event.durationSeconds * 1000) }
       ]
     };
   }
@@ -177,20 +177,20 @@
 
   /* The chart is an image to assistive tech, so the numbers it encodes are stated here. */
   const summary = $derived(
-    `${calls} model ${calls === 1 ? "call" : "calls"} over ${formatDuration(layout.span)}, ` +
-      `${unknownCalls > 0 ? "at least " : ""}${formatTokens(finalTotal)} tokens in all` +
-      (unknownCalls > 0 ? `; ${unknownCalls} reported no usage` : "") +
+    `${formatDuration(layout.span)} 内共调用模型 ${calls} 次，` +
+      `共${unknownCalls > 0 ? "至少 " : " "}${formatTokens(finalTotal)} 个词元` +
+      (unknownCalls > 0 ? `，其中 ${unknownCalls} 次调用未报告用量` : "") +
       (categories.length > 0
-        ? `. Each bar stacks ${categories.map((category) => TOKEN_CATEGORY_STYLES[category].label).join(", ")}, bottom to top; at the cursor ` +
+        ? `。柱体从下到上依次为${categories.map((category) => TOKEN_CATEGORY_STYLES[category].label).join("、")}。在当前回放位置，` +
           categories.map((category) => `${TOKEN_CATEGORY_STYLES[category].label} ${formatTokens(cursorParts[category])}`).join(", ")
         : "") +
-      `. On log scales, ${showTotal ? "a heavier line shows the run's total and " : ""}lines show the running total of ${run.lines.map((line) => shortModel(line.label)).join(", ")}` +
-      (waited >= 1 ? `; approval and callback waits took ${formatDuration(waited)}` : "") +
-      `. Replay is at +${formatDuration(cursor?.x ?? 0)}.`
+      `。对数坐标下，${showTotal ? "粗线表示运行总用量，" : ""}曲线表示 ${run.lines.map((line) => shortModel(line.label)).join("、")} 的累计用量` +
+      (waited >= 1 ? `，等待审批和回调耗时 ${formatDuration(waited)}` : "") +
+      `。回放位置为 +${formatDuration(cursor?.x ?? 0)}。`
   );
 </script>
 
-<section class="usage-chart" aria-label="Tokens over time">
+<section class="usage-chart" aria-label="词元用量趋势">
   {#snippet entry(key: SeriesKey, swatch: string, name: string, full: string, background?: string)}
     <li>
       <button
@@ -209,28 +209,28 @@
        the axes; this row only names the series, and it is absent when there is
        nothing to name so the plot starts at the top. -->
   {#if calls > 0 || hasTools || hasWaits}
-    <ul class="legend" dir="ltr" aria-label="Series shown">
+    <ul class="legend" dir="ltr" aria-label="显示的系列">
       {#if calls > 0}
-        {@const label = grouped ? "Calls by time" : "Each call"}
+        {@const label = grouped ? "按时间显示调用" : "单次调用"}
         {@render entry("calls", "bar", label, label, callsSwatch)}
       {/if}
-      {#if unknownCalls > 0}<li class="key"><span class="swatch unknown"></span>No usage</li>{/if}
-      {#if showTotal}{@render entry("total", "line total", "Total", "Total", TOTAL_LINE_STYLE.color)}{/if}
+      {#if unknownCalls > 0}<li class="key"><span class="swatch unknown"></span>暂无用量</li>{/if}
+      {#if showTotal}{@render entry("total", "累计曲线", "总计", "总计", TOTAL_LINE_STYLE.color)}{/if}
       {#each run.lines as line (line.label)}
         {@const name = line.line == null ? line.label : shortModel(line.label)}
         {@render entry(modelKey(line), "line", name, line.label, lineSwatch(lineStyle(line.line)))}
       {/each}
-      {#if hasTools}{@render entry("tools", "tool", "Tools", "Tools")}{/if}
+      {#if hasTools}{@render entry("tools", "tool", "工具", "工具")}{/if}
       {#if hasWaits}
-        {@const label = `Approval / callback waits${waited >= 1 ? ` · ${formatDuration(waited)}` : ""}`}
+        {@const label = `审批及回调等待${waited >= 1 ? ` · ${formatDuration(waited)}` : ""}`}
         {@render entry("waits", "wait", label, label)}
       {/if}
     </ul>
   {/if}
 
   <div class="plot" style={`--plot-min: ${PLOT_MIN}px; --plot-max: ${PLOT_MAX}px`} bind:clientHeight={plotBox} bind:clientWidth={plotWidth}>
-    {#if allHidden}<p class="all-hidden">Every series is hidden. Pick one in the legend to show it.</p>{/if}
-    <Chart {definition} height={plotHeight} class="usage-plot" ariaLabel="Tokens per model call and running total over run time" ariaDescription={summary}>
+    {#if allHidden}<p class="all-hidden">所有系列均已隐藏。请在图例中选择要显示的系列。</p>{/if}
+    <Chart {definition} height={plotHeight} class="usage-plot" ariaLabel="每次模型调用的词元用量及运行期间的累计用量" ariaDescription={summary}>
       {#snippet tooltipBody({ points: hovered })}
         {@const event = hoveredActivity(hovered)}
         {@const slot = hoveredSlot(hovered)}
@@ -239,8 +239,8 @@
         {:else if slot}
           <TipCard
             heading={slot.tokens > 0
-              ? `${formatTokens(slot.tokens)} tok${slot.unknown > 0 ? ` + ${slot.unknown} unreported` : ""}`
-              : "No usage reported"}
+              ? `${formatTokens(slot.tokens)} 个词元${slot.unknown > 0 ? `，${slot.unknown} 次未报告用量` : ""}`
+              : "未报告用量"}
             fields={slotTipFields(slot, categories)}
             body={lineTotals(slot)}
           />
@@ -264,18 +264,18 @@
         <ModelIcon size={12} /><span class="fade-end" dir="auto">{visibleModel(cursorCall.model)}</span>
       </span>
       {@render reading("at", `+${formatDuration(Math.max(0, cursorCall.timestamp - origin))}`)}
-      {@render reading("call", `call ${formatTokens(cursorOrdinal)}`)}
+      {@render reading("call", `第 ${formatTokens(cursorOrdinal)} 次调用`)}
       {#if cursorCall.call}
-        {@render reading("input", `${compactTokens.format(cursorCall.call.input)} in`)}
-        {@render reading("output", `${compactTokens.format(cursorCall.call.output)} out`)}
-        {@render reading("cached", `${compactTokens.format(cursorCall.call.cached)} cache`)}
+        {@render reading("input", `${compactTokens.format(cursorCall.call.input)} 输入`)}
+        {@render reading("output", `${compactTokens.format(cursorCall.call.output)} 输出`)}
+        {@render reading("cached", `${compactTokens.format(cursorCall.call.cached)} 缓存`)}
       {:else}
-        <span>Usage not reported</span>
+        <span>用量未报告</span>
       {/if}
       {#if seconds != null}{@render reading("duration", formatElapsedDuration(seconds * 1000))}{/if}
       <!-- A call that took no measurable time has no rate; dividing by a floor invents one. -->
       {#if cursorCall.call && seconds != null && seconds > 0 && Number.isFinite(cursorCall.call.total)}
-        {@render reading("rate", `${compactRate.format(Math.round(cursorCall.call.total / seconds))} tok/s`)}
+        {@render reading("rate", `${compactRate.format(Math.round(cursorCall.call.total / seconds))} 词元/秒`)}
       {/if}
     </p>
   {/if}

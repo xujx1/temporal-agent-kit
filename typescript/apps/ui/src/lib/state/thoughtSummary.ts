@@ -34,7 +34,7 @@ import type { ReplayLogRow } from "$lib/state/replayLog";
  * formatCost use.
  */
 export const NO_THOUGHT_SUMMARY =
-  "— The model reported thinking, but no thought summary text was streamed.";
+  "— 模型报告已进行思考，但未返回思考摘要。";
 
 const asText = (value: unknown): string => (typeof value === "string" ? value : "");
 

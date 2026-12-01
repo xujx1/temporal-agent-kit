@@ -37,7 +37,7 @@ describe("the registered-state tabs", () => {
     assert.doesNotMatch(one, /role="tab/, "a lone state name rendered as a tab");
     assert.doesNotMatch(one, /aria-pressed|aria-selected/, "a lone state name claimed to be a control");
     assert.doesNotMatch(one, /class="[^"]*chip/, "a lone state name rendered as a chip");
-    assert.match(one, /class="kicker reading-label[^"]*" title="plan · at cursor"[^>]*>plan · at cursor</);
+    assert.match(one, /class="kicker reading-label[^"]*" title="plan · 回放位置"[^>]*>plan · 回放位置</);
   });
 
   it("are a real tablist when there is another document to switch to", () => {
@@ -68,7 +68,7 @@ describe("a large state document", () => {
     const rows = body.match(/class="change\b/g)?.length ?? 0;
     assert.ok(lines > 0 && lines <= 60, `${lines} lines drawn of ${docLines(value).length}`);
     assert.ok(rows > 0 && rows <= 60, `${rows} change rows drawn of ${changed.length}`);
-    assert.match(body, /role="list" aria-label="What this commit changed"/);
+    assert.match(body, /role="list" aria-label="本次提交的更改"/);
     assert.doesNotMatch(body, /id="agent-state-first-change"/, "the change at the end is not drawn until revealed");
   });
 
@@ -105,8 +105,8 @@ describe("the state document", () => {
 
     assert.match(docTag, /dir="ltr"/);
     assert.match(docTag, /role="region"/);
-    assert.match(docTag, /aria-label="State document"/);
+    assert.match(docTag, /aria-label="状态文档"/);
     assert.match(docTag, /tabindex="0"/);
-    assert.match(body, /aria-label="Copy state"/);
+    assert.match(body, /aria-label="复制状态"/);
   });
 });

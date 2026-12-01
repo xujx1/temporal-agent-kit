@@ -41,8 +41,8 @@ describe("the shared header row", () => {
     assert.match(pane, /<header\s+class="surface-head pane-head"/);
     assert.match(pane, /<h2 class="head-name">\s*<span class=\{\["kicker head-kind"/);
     assert.match(manager, /<header class="surface-head">/);
-    assert.match(manager, /<h2 class="head-name"><span class="kicker head-kind">Sessions<\/span>/);
-    assert.match(manager, /<button[^>]*class=\{\["head-button session-refresh"[^>]*aria-label="Refresh sessions"[^>]*data-tip="Refresh sessions"/);
+    assert.match(manager, /<h2 class="head-name"><span class="kicker head-kind">会话<\/span>/);
+    assert.match(manager, /<button[^>]*class=\{\["head-button session-refresh"[^>]*aria-label="刷新会话"[^>]*data-tip="刷新会话"/);
     assert.doesNotMatch(manager.slice(0, manager.indexOf("</header>")), /<IconButton/, "refresh is a quiet head button, not a boxed one");
   });
 
@@ -61,9 +61,9 @@ describe("the shared header row", () => {
   it("is the top bar's row too, with quiet icon buttons and no boxed chips", () => {
     assert.ok(bar, "the top bar takes .surface-head");
     assert.doesNotMatch(rule(minimap, ".minimap"), /\b(height|padding|border-bottom|background):/);
-    assert.match(lead, /<button\s+type="button"\s+class=\{\["head-button session-drawer-trigger"[^>]*aria-label="Sessions"[^>]*aria-pressed=[^>]*aria-expanded=[^>]*aria-controls="session-manager-drawer"/);
-    assert.match(launcher, /<button\s+type="button"\s+class="head-button session-new"\s+aria-label="New session"/);
-    assert.match(launcher, /<a\s+class="head-button session-temporal"[^>]*aria-label="Open in Temporal Web UI"/);
+    assert.match(lead, /<button\s+type="button"\s+class=\{\["head-button session-drawer-trigger"[^>]*aria-label="会话"[^>]*aria-pressed=[^>]*aria-expanded=[^>]*aria-controls="session-manager-drawer"/);
+    assert.match(launcher, /<button\s+type="button"\s+class="head-button session-new"\s+aria-label="新建会话"/);
+    assert.match(launcher, /<a\s+class="head-button session-temporal"[^>]*aria-label="在 Temporal 网页控制台中打开"/);
     assert.match(launcher, /class="head-name session-anchor"[\s\S]*class="kicker head-kind session-name"/);
     for (const [name, markup] of [["lead", lead], ["launcher", launcher], ["minimap", bar]]) {
       assert.doesNotMatch(markup, /<(Chip|IconButton)\b/, `the ${name} draws no bordered chip or boxed icon`);

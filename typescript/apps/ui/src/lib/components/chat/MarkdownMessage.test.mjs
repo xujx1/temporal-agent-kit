@@ -266,8 +266,8 @@ describe("a streaming reply, block by block", () => {
     ];
     const body = markup({ text, citations });
     const [link] = citationLinks(citations);
-    assert.equal(citationAriaLabel(link), "Opening hours, example.com, opens in a new tab");
-    assert.match(body, /class="md-citation"[^>]*aria-label="Opening hours, example\.com, opens in a new tab"[^>]*data-cite-title="Opening hours"/);
+    assert.equal(citationAriaLabel(link), "Opening hours，example.com，在新标签页中打开");
+    assert.match(body, /class="md-citation"[^>]*aria-label="Opening hours，example\.com，在新标签页中打开"[^>]*data-cite-title="Opening hours"/);
   });
 
   it("lets each text block find its own direction and keeps code left to right", () => {
@@ -297,25 +297,25 @@ describe("code fences", () => {
 
   it("copies exactly the code: inner blank lines kept, trailing ones dropped", () => {
     assert.equal(only("```ts\nconst a = 1;\n\nconst b = 2;\n\n\n```").code, "const a = 1;\n\nconst b = 2;");
-    assert.match(markup({ text: "```ts\nconst a = 1;\n```" }), /<span class="copyable[\s\S]*?aria-label="Copy code"/);
+    assert.match(markup({ text: "```ts\nconst a = 1;\n```" }), /<span class="copyable[\s\S]*?aria-label="复制代码"/);
   });
 
   it("draws an open fence plain while it streams, and highlights it once it closes", () => {
     const open = markup({ text: "Look:\n\n```ts\nconst a = 1", streaming: true });
     assert.match(open, /class="md-code-wrap[^"]*\bopen\b/);
     assert.match(open, /<code>const a = 1<\/code>/);
-    assert.doesNotMatch(open, /md-syntax|Copy code/);
+    assert.doesNotMatch(open, /md-syntax|复制代码/);
 
     const closed = markup({ text: "Look:\n\n```ts\nconst a = 1\n```", streaming: true });
     assert.doesNotMatch(closed, /class="md-code-wrap[^"]*\bopen\b/);
     assert.match(closed, /md-syntax-keyword">const</);
-    assert.match(closed, /aria-label="Copy code"/);
+    assert.match(closed, /aria-label="复制代码"/);
   });
 
   it("treats a closed fence followed by a whitespace-only line as closed", () => {
     const body = markup({ text: "```js\nconst a = 1\n```\n   ", streaming: true });
     assert.doesNotMatch(body, /class="md-code-wrap[^"]*\bopen\b/);
-    assert.match(body, /aria-label="Copy code"/);
+    assert.match(body, /aria-label="复制代码"/);
   });
 
   it("highlights an unclosed fence once the reply has ended", () => {
@@ -490,7 +490,7 @@ describe("the shared renderer outside the chat", () => {
   it("draws a gated script as the shared highlighted, copyable code block", () => {
     const body = html(CallInput, { input: { script: "import asyncio\nprint('hi')" } });
     assert.match(body, /<dd class="block[^"]*"><div class="markdown-message compact[\s\S]*?class="md-code-wrap/);
-    assert.match(body, /aria-label="Copy code"/);
+    assert.match(body, /aria-label="复制代码"/);
     assert.match(body, /<span class="code-language-tag">python<\/span>/);
     assert.match(body, /md-syntax-keyword[^>]*>import</);
   });

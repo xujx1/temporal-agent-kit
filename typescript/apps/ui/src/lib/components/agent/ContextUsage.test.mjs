@@ -42,13 +42,13 @@ describe("contextWindowUsage", () => {
 describe("ContextUsage", () => {
   it("shows the percent on the chip and the counts over a bar in the card", () => {
     const html = render(ContextUsage, { props: { usage: { used: 32_768, limit: 128_000 } } }).body;
-    assert.match(text(html), /25\.6% context/);
-    assert.match(text(html), /Context 32,768 \/ 128,000/);
-    assert.match(html, /<progress[^>]*value="32768"[^>]*max="128000"[^>]*aria-label="Context used"/);
+    assert.match(text(html), /25\.6% 上下文/);
+    assert.match(text(html), /上下文 32,768 \/ 128,000/);
+    assert.match(html, /<progress[^>]*value="32768"[^>]*max="128000"[^>]*aria-label="已用上下文"/);
   });
 
   it("never reads a filled window as 0%", () => {
     const html = render(ContextUsage, { props: { usage: { used: 11_400, limit: 2_000_000_000 } } }).body;
-    assert.match(text(html), /&lt;0\.1% context/);
+    assert.match(text(html), /&lt;0\.1% 上下文/);
   });
 });

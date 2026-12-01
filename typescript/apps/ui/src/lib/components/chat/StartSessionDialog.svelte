@@ -22,37 +22,37 @@
   const RETIRED = "retired";
 
   export const CAPABILITIES: readonly Capability[] = [
-    { id: "ready", group: "availability", label: "Ready now", has: (agent) => agent.worker?.status === "ready" },
-    { id: "no-setup", group: "setup", label: "No setup", has: (agent) => !agent.init_data },
+    { id: "ready", group: "availability", label: "已就绪", has: (agent) => agent.worker?.status === "ready" },
+    { id: "no-setup", group: "setup", label: "无需配置", has: (agent) => !agent.init_data },
     {
       id: "setup-required",
       group: "setup",
-      label: "Setup required",
+      label: "需要配置",
       has: (agent) => agent.init_data?.required === true,
-      tag: () => "Setup required"
+      tag: () => "需要配置"
     },
     {
       id: "setup-optional",
       group: "setup",
-      label: "Optional setup",
+      label: "可选配置",
       has: (agent) => agent.init_data?.required === false,
-      tag: () => "Optional setup"
+      tag: () => "可选配置"
     },
     {
       id: "live-state",
       group: "interface",
-      label: "Live state",
+      label: "实时状态",
       has: (agent) => (agent.states?.length ?? 0) > 0,
-      tag: () => "Live state"
+      tag: () => "实时状态"
     },
     {
       id: "handlers",
       group: "interface",
-      label: "Several handlers",
+      label: "多个处理程序",
       has: (agent) => (agent.handlers?.length ?? 0) > 1,
-      tag: (agent) => `${agent.handlers?.length} handlers`
+      tag: (agent) => `${agent.handlers?.length} 个处理程序`
     },
-    { id: RETIRED, group: "lifecycle", label: "Retired", has: (agent) => agent.retired === true, tag: () => "Retired" }
+    { id: RETIRED, group: "lifecycle", label: "已停用", has: (agent) => agent.retired === true, tag: () => "已停用" }
   ];
 
   interface SkillResult {
@@ -341,9 +341,9 @@
   /* Ready says nothing: a card only speaks up when starting it would not just work. */
   function statusOf(option: AgentDescriptor): { label: string; kind: StatusKind } | null {
     if (option.worker?.status === "ready") return null;
-    if (refreshing) return { label: "Checking…", kind: "idle" };
-    if (option.worker?.status === "no_worker") return { label: "No worker", kind: "stuck" };
-    if (option.worker?.status === "unknown") return { label: "Unknown", kind: "idle" };
+    if (refreshing) return { label: "正在检查…", kind: "idle" };
+    if (option.worker?.status === "no_worker") return { label: "无工作进程", kind: "stuck" };
+    if (option.worker?.status === "unknown") return { label: "未知", kind: "idle" };
     return null;
   }
 
@@ -401,7 +401,7 @@
     try {
       await action();
     } catch (error) {
-      manageFailure = { key, message: error instanceof Error ? error.message : "That did not work. Try again." };
+      manageFailure = { key, message: error instanceof Error ? error.message : "操作失败，请重试。" };
     } finally {
       managing = false;
       confirmingDelete = null;
@@ -467,7 +467,7 @@
       await onStart(agent.workflow_type, data);
       dialogElement?.close();
     } catch (error) {
-      failure = { key, problems: {}, error: error instanceof Error ? error.message : "Could not start this session. Try again." };
+      failure = { key, problems: {}, error: error instanceof Error ? error.message : "无法启动会话，请重试。" };
     } finally {
       submitting = false;
     }
@@ -495,19 +495,19 @@
   <form onsubmit={(event) => { event.preventDefault(); void start(); }}>
     <header class="surface-head">
       <div class="head-name">
-        <h2 class="head-title" id={`${uid}-title`}>New session</h2>
-        <p class="head-subtitle" id={`${uid}-subtitle`}>Browse the agents you can run and start one.</p>
+        <h2 class="head-title" id={`${uid}-title`}>新建会话</h2>
+        <p class="head-subtitle" id={`${uid}-subtitle`}>选择一个可运行的智能体，启动新会话。</p>
       </div>
       {#if registry}
         <Chip class="head-add" size="xs" fill="solid" tone="accent" disabled={busy} onclick={() => (adding = [])}>
           {#snippet lead()}<Plus size={12} aria-hidden="true" />{/snippet}
-          Add agents
+          添加智能体
         </Chip>
         <button
           type="button"
           class="head-button"
-          aria-label="Download agents.toml"
-          data-tip="Download agents.toml"
+          aria-label="下载 agents.toml"
+          data-tip="下载 agents.toml"
           data-tip-below
           data-tip-align="end"
           disabled={busy || !agents.some((option) => !option.retired)}
@@ -518,8 +518,8 @@
         <button
           type="button"
           class="head-button"
-          aria-label="Re-check availability"
-          data-tip="Re-check availability"
+          aria-label="重新检查可用性"
+          data-tip="重新检查可用性"
           data-tip-below
           data-tip-align="end"
           disabled={refreshing || busy}
@@ -529,8 +529,8 @@
       <button
         type="button"
         class="head-button"
-        aria-label="Close"
-        data-tip="Close"
+        aria-label="关闭"
+        data-tip="关闭"
         data-tip-below
         data-tip-align="end"
         disabled={busy}
@@ -545,8 +545,8 @@
           <input
             bind:this={searchInput}
             bind:value={query}
-            placeholder="Search agents"
-            aria-label="Search agents"
+            placeholder="搜索智能体"
+            aria-label="搜索智能体"
             autocomplete="off"
             spellcheck="false"
             role="combobox"
@@ -558,26 +558,26 @@
             onkeydown={(event) => handleKey(event, true)}
           />
           {#if query}
-            <IconButton class="clear-search" label="Clear search" onclick={clearSearch}>
+            <IconButton class="clear-search" label="清除搜索" onclick={clearSearch}>
               <X size={13} aria-hidden="true" />
             </IconButton>
           {/if}
         </div>
         {#if agents.length > 0}
           <span class="kicker count" aria-live="polite">
-            {refreshing ? "Checking…" : filtered.length < agents.length ? `${filtered.length} of ${agents.length}` : `${agents.length} ${agents.length === 1 ? "agent" : "agents"}`}
+            {refreshing ? "正在检查…" : filtered.length < agents.length ? `已显示 ${filtered.length} 个，共 ${agents.length} 个` : `共 ${agents.length} 个智能体`}
           </span>
         {/if}
       </div>
       {#if chips.length > 0}
-        <div class="filters" role="group" aria-label="Filter agents">
+        <div class="filters" role="group" aria-label="筛选智能体">
           {#each chips as chip (chip.id)}
             <Chip size="xs" fill="quiet" active={active.includes(chip.id)} aria-pressed={active.includes(chip.id)} onclick={() => toggle(chip.id)}>
               {chip.label}<span class="chip-count">{chip.count}</span>
             </Chip>
           {/each}
           {#if active.length > 0}
-            <Chip size="xs" fill="bare" onclick={() => (active = [])}>Clear</Chip>
+            <Chip size="xs" fill="bare" onclick={() => (active = [])}>清除</Chip>
           {/if}
         </div>
       {/if}
@@ -591,11 +591,11 @@
           <div class="grid-empty">
             {#if agents.length === 0}
               <EmptyState
-                title={refreshing ? "Loading agents…" : "No agents are registered yet."}
+                title={refreshing ? "正在加载智能体…" : "尚未注册智能体。"}
                 icon={refreshing ? undefined : Bot}
-              >{#if registry && !refreshing}<Chip size="sm" fill="quiet" onclick={() => (adding = [])}>Add agents</Chip>{/if}</EmptyState>
+              >{#if registry && !refreshing}<Chip size="sm" fill="quiet" onclick={() => (adding = [])}>添加智能体</Chip>{/if}</EmptyState>
             {:else}
-              <EmptyState title="No agents match" icon={SearchX}>Try another word, or fewer filters.</EmptyState>
+              <EmptyState title="没有匹配的智能体" icon={SearchX}>请更换关键词，或减少筛选条件。</EmptyState>
             {/if}
           </div>
         {/if}
@@ -605,7 +605,7 @@
           class="agent-grid"
           id={listId}
           role="listbox"
-          aria-label="Agents"
+          aria-label="智能体"
           tabindex="-1"
           hidden={filtered.length === 0}
           bind:this={listElement}
@@ -679,8 +679,8 @@
               {#await skillsRequest then skills}
                 {#each skills as skill}
                   <section class="skill-results" aria-label={skill.name}>
-                    <h4>Skill · {skill.name}</h4>
-                    <p>{skill.managed ? "托管 Skill" : "Prompt"} · {skill.prompt}<br />Dataset · {skill.dataset}</p>
+                    <h4>技能 · {skill.name}</h4>
+                    <p>{skill.managed ? "托管技能" : "提示词"} · {skill.prompt}<br />数据集 · {skill.dataset}</p>
                     {#if skill.rows.length}
                       <table>
                         <thead><tr><th>实验</th><th>版本</th><th>命中率</th><th>会话</th></tr></thead>
@@ -688,7 +688,7 @@
                           {#each skill.rows as row}
                             <tr>
                               <td title={row.run}>{row.run.slice(0, 8)}{#if $evaluationSupport && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.run)}
-                                <a href={'/evaluation-observability/' + encodeURIComponent(row.run)} target="_blank" rel="noopener noreferrer">查看评分与 Trace</a>
+                                <a href={'/evaluation-observability/' + encodeURIComponent(row.run)} target="_blank" rel="noopener noreferrer">查看评分与调用链</a>
                               {/if}</td><td>v{row.version}</td>
                               <td>{row.hits}/{row.total} · {(100 * row.hits / row.total).toFixed(1)}%</td>
                               <td><a href={'/?s=' + encodeURIComponent(row.session)}>打开</a></td>
@@ -709,14 +709,14 @@
               {/key}
               {#if clamped || expanded}
                 <button type="button" class="disclosure more" aria-expanded={expanded} aria-controls={`${uid}-about`} onclick={() => (expandedKey = expanded ? null : agent.key)}>
-                  {expanded ? "Less" : "More"}
+                  {expanded ? "收起" : "展开"}
                   <ChevronRight class="disclosure-chevron" size={12} aria-hidden="true" />
                 </button>
               {/if}
             {/if}
             {#if agent.handlers?.length}
               <section class="detail-section" aria-labelledby={`${uid}-accepts`}>
-                <h4 class="kicker" id={`${uid}-accepts`}>Accepts</h4>
+                <h4 class="kicker" id={`${uid}-accepts`}>支持的操作</h4>
                 <ul class="handlers">
                   {#each agent.handlers as handler, i (i)}
                     <li>
@@ -729,7 +729,7 @@
             {/if}
             {#if agent.states?.length}
               <section class="detail-section" aria-labelledby={`${uid}-states`}>
-                <h4 class="kicker" id={`${uid}-states`}>Publishes state</h4>
+                <h4 class="kicker" id={`${uid}-states`}>发布的状态</h4>
                 <p class="state-names">{#each agent.states as state, i (i)}<code dir="auto">{state}</code>{/each}</p>
               </section>
             {/if}
@@ -738,9 +738,9 @@
               <!-- A warning, not a block: a serverless worker that scales to zero is started by the
                    session's first task, so no poller now does not mean none later. -->
               {#if agent.worker?.status === "no_worker"}
-                <p class="callout-warning worker-hint">No worker is polling <Copyable value={agent.task_queue} label="Copy task queue name"><code>{agent.task_queue}</code></Copyable>. Unless this agent runs on serverless workers that start on demand, start one before you use the session.</p>
+                <p class="callout-warning worker-hint">当前没有工作进程轮询 <Copyable value={agent.task_queue} label="复制任务队列名称"><code>{agent.task_queue}</code></Copyable>。如果该智能体未使用按需启动的无服务器工作进程，请在使用会话前启动工作进程。</p>
               {:else if agent.worker?.status !== "ready"}
-                <p class="worker-hint">Worker availability could not be checked. You can still try starting this agent.</p>
+                <p class="worker-hint">无法检查工作进程的可用性，仍可尝试启动此智能体。</p>
               {/if}
             </div>
             {#if registry}
@@ -757,29 +757,29 @@
             {/if}
             {#if form && !agent.retired}
               <section class="setup-fields" aria-labelledby={`${uid}-setup`}>
-                <h4 id={`${uid}-setup`}>{form.title} <span>{form.required ? "Required" : "Optional"}</span></h4>
+                <h4 id={`${uid}-setup`}>{form.title} <span>{form.required ? "必填" : "选填"}</span></h4>
                 {#if form.description}<div class="setup-description"><MarkdownMessage text={form.description} compact /></div>{/if}
                 <SchemaForm fields={form.fields} bind:values={form.values} disabled={busy} idPrefix={`init-${agent.key}`} errors={problems} />
               </section>
             {/if}
           {:else}
-            <p class="detail-none" id={`${uid}-detail-name`}>No agent selected.</p>
+            <p class="detail-none" id={`${uid}-detail-name`}>尚未选择智能体。</p>
           {/if}
         </div>
         <footer class="detail-actions">
           {#if alert}<p class="form-error" role="alert">{alert}</p>{/if}
           <div class="actions">
-            <Chip fill="quiet" disabled={busy} onclick={close}>Cancel</Chip>
+            <Chip fill="quiet" disabled={busy} onclick={close}>取消</Chip>
             {#if form && !form.required && !agent?.retired}
-              <Chip fill="quiet" disabled={busy || !agent} onclick={() => void start(false)}>Start without data</Chip>
+              <Chip fill="quiet" disabled={busy || !agent} onclick={() => void start(false)}>直接启动，不传入数据</Chip>
             {/if}
             <Chip
               type="submit"
               fill="solid"
               tone="accent"
-              aria-label={selected ? `Start session with ${selected.name}` : undefined}
+              aria-label={selected ? `与${selected.name}启动会话` : undefined}
               disabled={busy || !agent || agent.retired === true}
-            >{starting || submitting ? "Starting…" : "Start session"}</Chip>
+            >{starting || submitting ? "正在启动…" : "启动会话"}</Chip>
           </div>
         </footer>
       </section>

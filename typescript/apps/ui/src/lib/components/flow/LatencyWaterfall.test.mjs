@@ -85,12 +85,12 @@ describe("the latency waterfall", () => {
       "a second tool overlapping the first takes a SECOND tool row rather than painting over it"
     );
     assert.equal(
-      laneOf(turn, "approval · shell"),
+      laneOf(turn, "审批 · shell"),
       3,
       "approvals start below every tool row, however many the tools needed"
     );
     assert.equal(
-      laneOf(turn, "approval · network"),
+      laneOf(turn, "审批 · network"),
       4,
       "and overlapping approvals stay legible the same way tools do"
     );
@@ -130,7 +130,7 @@ describe("the latency waterfall", () => {
     ]);
     const wait = timeline.turns[0].spans[0];
     assert.equal(wait.kind, "approval");
-    assert.equal(wait.label, "callback · ask_user");
+    assert.equal(wait.label, "回调 · ask_user");
     assert.equal(wait.durationSeconds, 12);
   });
 
@@ -369,7 +369,7 @@ describe("the latency waterfall", () => {
       html,
       new RegExp(
         `class="cue approval [^"]+" style="--at: ${playheadFraction(turn, cue.index)}" ` +
-          `aria-label="Jump to Approval requested, turn ${turn.turnNumber}"`
+          `aria-label="跳至第 ${turn.turnNumber} 轮的Approval requested"`
       ),
       "the cue button keeps the lane's name and sits at its event's wall-clock fraction"
     );
@@ -646,7 +646,7 @@ describe("the latency waterfall", () => {
       render(LatencyWaterfall, { props: { timeline, viewIndex: 0, onScrub() {} } }).body;
     const empty = draw(buildStepTimeline([]));
     assert.doesNotMatch(empty, /class="waterfall-head/);
-    assert.match(empty, /Step through the stream to chart per-step latency\./);
+    assert.match(empty, /逐步回放事件流即可查看各步骤的耗时。/);
     assert.match(draw(buildStepTimeline(scaleScenario("frames100k").frames)), /class="waterfall-head/);
   });
 

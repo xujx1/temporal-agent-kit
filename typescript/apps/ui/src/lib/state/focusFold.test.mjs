@@ -441,7 +441,7 @@ describe("focus view drops a thought trace that has finished", () => {
       { focus: true }
     );
     const model = graph.nodes.find((node) => node.id === "model");
-    const summary = model.data.context.find((section) => section.label === "Thought summary");
+    const summary = model.data.context.find((section) => section.label === "思考摘要");
     assert.equal(summary?.text, NO_THOUGHT_SUMMARY);
   });
 });

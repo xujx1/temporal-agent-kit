@@ -75,8 +75,8 @@ describe("checkRows", () => {
 
     assert.ok("problems" in result);
     assert.deepEqual(result.problems[0], {});
-    assert.match(result.problems[1].key, /row 1/);
-    assert.match(result.problems[2].workflow_type, /row 1/);
+    assert.match(result.problems[1].key, /第 1 行/);
+    assert.match(result.problems[2].workflow_type, /第 1 行/);
   });
 
   it("refuses a schema that is not JSON, not an object, or for another workflow", () => {
@@ -87,9 +87,9 @@ describe("checkRows", () => {
     ]);
 
     assert.ok("problems" in result);
-    assert.match(result.problems[0].schema, /Not JSON/);
-    assert.match(result.problems[1].schema, /JSON object/);
-    assert.match(result.problems[2].schema, /"BriefedAgent", not "SomeoneElse"/);
+    assert.match(result.problems[0].schema, /JSON 格式有误/);
+    assert.match(result.problems[1].schema, /JSON 对象/);
+    assert.match(result.problems[2].schema, /"BriefedAgent"，此处需要 "SomeoneElse"/);
   });
 });
 
@@ -128,15 +128,15 @@ describe("rowsFromFiles", () => {
     ]);
 
     assert.ok("rows" in missing && "rows" in twice);
-    assert.match(missing.problems[0].schema, /not among the chosen files/);
-    assert.match(twice.problems[0].schema, /2 chosen files are named/);
+    assert.match(missing.problems[0].schema, /所选文件中缺少/);
+    assert.match(twice.problems[0].schema, /2 个所选文件名为/);
   });
 
   it("refuses what is not one agents.toml with agents in it", () => {
-    assert.match(rowsFromFiles([]).error, /Choose an agents.toml/);
-    assert.match(rowsFromFiles([{ path: "a.toml", text: REGISTRY }, { path: "b.toml", text: REGISTRY }]).error, /not 2/);
-    assert.match(rowsFromFiles([{ path: "agents.toml", text: "agents = [" }]).error, /not TOML/);
-    assert.match(rowsFromFiles([{ path: "agents.toml", text: "title = 'x'" }]).error, /no \[\[agents\]\]/);
+    assert.match(rowsFromFiles([]).error, /请选择 agents.toml/);
+    assert.match(rowsFromFiles([{ path: "a.toml", text: REGISTRY }, { path: "b.toml", text: REGISTRY }]).error, /已选 2 个/);
+    assert.match(rowsFromFiles([{ path: "agents.toml", text: "agents = [" }]).error, /TOML 格式有误/);
+    assert.match(rowsFromFiles([{ path: "agents.toml", text: "title = 'x'" }]).error, /没有 \[\[agents\]\]/);
   });
 });
 

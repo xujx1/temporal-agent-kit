@@ -95,11 +95,11 @@
     onResizeEnd?.();
   }
 
-  const resizeLabel = $derived(`Resize the ${edge} drawer`);
+  const resizeLabel = $derived(`调整${edge === "bottom" ? "底部" : "左侧"}面板大小`);
   const resizeTitle = $derived(
     edge === "bottom"
-      ? "Drag or use ↑↓ to set the drawer height — double-click or Home to fit it to the trace"
-      : "Drag or use ←→ to set the drawer width — double-click or Home to reset it"
+      ? "拖动或使用 ↑↓ 调整面板高度，双击或按 Home 使高度适应调用链"
+      : "拖动或使用 ←→ 调整面板宽度，双击或按 Home 重置"
   );
 </script>
 

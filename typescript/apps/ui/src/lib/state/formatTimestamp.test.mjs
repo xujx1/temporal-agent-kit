@@ -11,7 +11,7 @@ describe("formatTimestamp", () => {
   it("reads as toLocaleTimeString did, from one formatter", () => {
     const built = vi.spyOn(Intl, "DateTimeFormat");
     const seconds = 1_700_000_000.25;
-    const expected = new Date(seconds * 1000).toLocaleTimeString([], {
+    const expected = new Date(seconds * 1000).toLocaleTimeString("zh-CN", {
       hour: "2-digit",
       minute: "2-digit",
       second: "2-digit"

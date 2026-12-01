@@ -107,7 +107,7 @@ describe("swim lanes for message handlers in one turn", () => {
     const steerLane = byId(onClaim, "lane:msg-steer");
     assert.ok(steer.position.y > steerLane.position.y && bottom(steer) <= bottom(steerLane));
     assert.equal(steer.data.state, "claimed");
-    assert.equal(steer.data.subtitle, "sent with search_flights");
+    assert.equal(steer.data.subtitle, "已随 search_flights 发送");
     assert.equal(steer.data.active, true, "lit on the frame that claims it");
     const claim = edgeBetween(onClaim, "steer:s1", "tool:t-search");
     assert.ok(claim, "a claim edge runs from the steer to the call that carried it");

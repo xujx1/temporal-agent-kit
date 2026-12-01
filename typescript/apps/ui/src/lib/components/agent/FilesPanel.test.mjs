@@ -68,7 +68,7 @@ const viewer = (body) => body.match(/<dialog[\s\S]*<\/dialog>/)?.[0] ?? "";
 describe("FilesPanel", () => {
   it("says how to track a mount when none is tracked", () => {
     const body = html({ mounts: [] });
-    assert.match(body, /No agent in this run tracks a filesystem mount/);
+    assert.match(body, /本次运行中没有智能体跟踪文件系统挂载点/);
     assert.match(body, /memory = agent.vfs_mount\("\/memory", LocalDisk/);
   });
 
@@ -84,9 +84,9 @@ describe("FilesPanel", () => {
         entries: { "a.md": { is_dir: false, size: 1, mtime: null, writes: 1 } }
       });
     const body = html({ mounts: buildMountViews(["a", "b", "c"].map(indexed)) });
-    assert.equal(body.match(/>[^<]*touched this session/gi)?.length, 1, "said once, as text");
-    assert.match(body, /class="kicker reading-label[^"]*"[^>]*>Touched this session · at cursor</);
-    assert.match(body, /data-tip="An indexed mount lists only the paths this session/);
+    assert.equal(body.match(/>[^<]*本会话访问的文件/gi)?.length, 1, "said once, as text");
+    assert.match(body, /class="kicker reading-label[^"]*"[^>]*>本会话访问的文件 · 回放位置</);
+    assert.match(body, /data-tip="索引挂载点仅列出本会话脚本/);
     assert.doesNotMatch(body, /mount-scope|Showing only what this session/);
   });
 
@@ -96,19 +96,19 @@ describe("FilesPanel", () => {
       doc(id, { kind: "file_index", mount: `/${id}`, description: "", read_only: false, source: null, entries: {} });
     const body = html({ mounts: buildMountViews([empty("a"), empty("b")]) });
     assert.equal(body.match(/class="empty-state/g)?.length, 1);
-    assert.match(body, /This session hasn(&#39;|')t touched a file in any mount yet/);
+    assert.match(body, /本会话尚未访问任何挂载点中的文件/);
     assert.doesNotMatch(body, /touched anything in this mount/);
-    assert.match(body, /aria-label="\/a, indexed, 0 files"/);
+    assert.match(body, /aria-label="\/a, 索引, 0 个文件"/);
   });
 
   /* A model-facing description rendered in full above each tree: 1,000 characters took 251px. */
   it("keeps a mount's kind, access and description in its row's tip, not in the tree", () => {
     const body = stripComments(html({}));
     const memory = body.slice(body.indexOf('data-mount="/memory"'), body.indexOf('data-mount="/skills"'));
-    assert.match(memory, /aria-label="\/memory, indexed, 1 file"/);
+    assert.match(memory, /aria-label="\/memory, 索引, 1 个文件"/);
     assert.match(memory, /class="tip-card[^"]*"[\s\S]*Long-term memory\.[\s\S]*<\/span><\/button>/);
     assert.equal(body.match(/Long-term memory\./g)?.length, 1, "the description is only in the tip");
-    assert.match(body, /aria-label="\/skills, in memory, read-only, 4 files"/);
+    assert.match(body, /aria-label="\/skills, 内存, 只读, 4 个文件"/);
     assert.match(body, /lucide-lock/, "read-only is a lock glyph");
     assert.doesNotMatch(body, /chip-label/, "no kind or access chips");
     assert.match(body, /data-path="memory\/SKILL.md"/);
@@ -127,9 +127,9 @@ describe("FilesPanel", () => {
     const rows = body.match(/<button[^>]*class="row\b[^>]*>/g) ?? [];
 
     assert.ok(rows.length > 0 && rows.length <= 60, `${rows.length} rows drawn for 3,000 files`);
-    assert.match(rows[0], /aria-expanded="true"[^>]*data-index="0"[^>]*aria-label="\/big, in memory, 3,000 files"/);
+    assert.match(rows[0], /aria-expanded="true"[^>]*data-index="0"[^>]*aria-label="\/big, 内存, 3,000 个文件"/);
     assert.match(rows[1], /aria-expanded="true"[^>]*data-index="1"[^>]*data-path="dir_0"/);
-    assert.match(body, /class="mounts[^"]*" role="tree" aria-label="Mounts" tabindex=/, "the tree takes focus back");
+    assert.match(body, /class="mounts[^"]*" role="tree" aria-label="挂载点" tabindex=/, "the tree takes focus back");
 
     const all = treeRows([big], new Set());
     assert.equal(all.length, 1 + 12 + 3_000);
@@ -168,15 +168,15 @@ describe("FilesPanel", () => {
     assert.match(row("new.md"), /class="row node added[\s\S]*lucide-file-plus[\s\S]*, added</);
     assert.match(row("notes/edit.md"), /class="row node modified[\s\S]*lucide-file-pen[\s\S]*, modified</);
     assert.match(row("gone.md"), /class="row node removed[\s\S]*lucide-file-x[\s\S]*, removed</);
-    assert.match(row("gone.md"), /data-tip="Removed by this mount's latest commit at the cursor"/);
+    assert.match(row("gone.md"), /data-tip="当前回放位置的最近一次挂载提交：移除"/);
     assert.doesNotMatch(row("notes"), /, (added|modified|removed)<|data-tip=/, "a folder isn't marked for what's under it");
-    assert.match(body, /Added<\/dt>[\s\S]*Changed<\/dt>[\s\S]*Removed<\/dt>/);
+    assert.match(body, /新增<\/dt>[\s\S]*更改<\/dt>[\s\S]*移除<\/dt>/);
   });
 
   /* Every row was a Tab stop: Tab reached 38 of 1,800 rows and left the pane, and arrows did nothing. */
   it("is one Tab stop of a tree that says where each row sits, and moves with the arrows", () => {
     const body = stripComments(html({}));
-    assert.match(body, /role="tree" aria-label="Mounts"/);
+    assert.match(body, /role="tree" aria-label="挂载点"/);
     const items = body.match(/<button role="treeitem"[^>]*>/g) ?? [];
     assert.equal(items.length, treeRows(mounts, new Set()).length, "every row is a treeitem");
     assert.equal(items.filter((item) => /tabindex="0"/.test(item)).length, 1, "one row is the Tab stop");
@@ -206,7 +206,7 @@ describe("FilesPanel", () => {
 
   it("shows an in-memory file from state, as of the cursor", () => {
     const dialog = viewer(html({ selected: { mountKey: "wf-1:skills", path: "memory/SKILL.md" } }));
-    assert.match(dialog, /the file as it was at the point in the session you're/);
+    assert.match(dialog, /显示当前回放位置时的内容/);
     assert.match(dialog, /Memory skill/);
     assert.doesNotMatch(dialog, /Live/);
   });
@@ -232,7 +232,7 @@ describe("FilesPanel", () => {
 
   it("says an indexed file is the file as it is now", () => {
     const dialog = viewer(html({ selected: { mountKey: "wf-1:memory", path: "MEMORY.md" } }));
-    assert.match(dialog, /the file as it is <strong>now<\/strong>, not as of this point/);
+    assert.match(dialog, /文件在存储中的<strong>当前内容<\/strong>/);
     assert.doesNotMatch(dialog, /earlier point in the session/);
   });
 
@@ -244,13 +244,13 @@ describe("FilesPanel", () => {
         selected: { mountKey: "wf-1:memory", path: "MEMORY.md" }
       })
     );
-    assert.match(dialog, /You're looking at an earlier point in the session/);
-    assert.match(dialog, /Jump to latest step/);
+    assert.match(dialog, /你正在回放较早的会话记录/);
+    assert.match(dialog, /跳至最新步骤/);
   });
 
   it("says when the open file is not in the mount at the cursor", () => {
     const dialog = viewer(html({ selected: { mountKey: "wf-1:skills", path: "memory/gone.md" } }));
-    assert.match(dialog, /isn't in the mount at this point in the session/);
+    assert.match(dialog, /当前回放位置的挂载点中没有此文件/);
   });
 });
 
@@ -321,35 +321,35 @@ describe("OKF graph", () => {
     assert.equal(okfMounts[0].okfVersion, "0.2");
     assert.equal(mounts.find((m) => m.mount === "/memory").okfVersion, null);
     /* The house quiet icon action, not the one filled accent chip in any pane body. */
-    const graph = /<button[^>]*class="head-button[^"]*"[^>]*aria-label="Open \/memory graph"/;
+    const graph = /<button[^>]*class="head-button[^"]*"[^>]*aria-label="打开 \/memory 图谱"/;
     assert.match(html({ mounts: okfMounts, onOkfGraph: async () => okfGraph }), graph);
     assert.match(html({ mounts: okfMounts, onOkfGraph: async () => okfGraph, graphMountKey: "wf-1:memory" }), /class="head-button on"/);
-    assert.doesNotMatch(html({ mounts: okfMounts }), /Open \/memory graph/);
-    assert.doesNotMatch(html({ onOkfGraph: async () => okfGraph }), /Open \/memory graph/);
+    assert.doesNotMatch(html({ mounts: okfMounts }), /打开 \/memory 图谱/);
+    assert.doesNotMatch(html({ onOkfGraph: async () => okfGraph }), /打开 \/memory 图谱/);
   });
 
   it("says the graph is the whole bundle, now", () => {
     const body = dialog({});
-    assert.match(body, /\/memory knowledge graph/);
+    assert.match(body, /\/memory 知识图谱/);
     /* One link read "1 links", and the e2e run's one-concept bundle "1 concepts". */
-    assert.match(body, /2 concepts · 1 link\b/);
+    assert.match(body, /2 个概念 · 1 条链接/);
     const one = { ...okfGraph, concepts: okfGraph.concepts.slice(0, 1), links: [] };
-    assert.match(dialog({ cached: { graph: one, stateVersion: okfMounts[0].stateVersion } }), /1 concept · 0 links/);
-    assert.match(body, /The whole bundle as it is in its store <strong>now<\/strong>/);
-    assert.match(body, /not only the ones this session touched/);
+    assert.match(dialog({ cached: { graph: one, stateVersion: okfMounts[0].stateVersion } }), /1 个概念 · 0 条链接/);
+    assert.match(body, /存储中知识包的 <strong>当前内容<\/strong>/);
+    assert.match(body, /包含所有概念/);
     assert.doesNotMatch(body, /earlier point in the session/);
-    assert.match(dialog({ live: false, onJumpToLive: () => {} }), /You're looking at an earlier point/);
+    assert.match(dialog({ live: false, onJumpToLive: () => {} }), /你正在回放较早的会话记录/);
   });
 
   it("walks again only when asked", () => {
-    assert.match(dialog({}), /aria-label="Reload graph"/);
+    assert.match(dialog({}), /aria-label="重新加载图谱"/);
   });
 
   /* The stage was an empty box while the bundle was read; an "off" type filter was 45% opacity. */
   it("says it is reading in the stage, and filters by type with the shared chip", () => {
     /* A server render runs no effects, so no walk starts: read the branch from the source. */
     const source = readFileSync(new URL("./OKFGraphDialog.svelte", import.meta.url), "utf8");
-    assert.match(source, /\{:else if loading && !graph\}\s*<p class="hint">Reading the bundle…<\/p>/);
+    assert.match(source, /\{:else if loading && !graph\}\s*<p class="hint">正在读取知识包…<\/p>/);
     const body = stripComments(dialog({}));
     assert.match(body, /<label class="field[^"]*"><svg[^>]*lucide-search/);
     assert.match(body, /<button[^>]*aria-pressed="true"[^>]*class="chip xs quiet[^"]*active/);
@@ -360,7 +360,7 @@ describe("OKF graph", () => {
     const body = dialog({});
     assert.match(body, /data-concept="people\/ana"/);
     assert.match(body, /data-concept="plans\/trip"/);
-    assert.match(body, /aria-label="trip \(not written yet\)"/);
+    assert.match(body, /aria-label="trip（尚未编写）"/);
   });
 
   it("shows a selected concept's facts and problem, escaped", () => {
@@ -370,12 +370,12 @@ describe("OKF graph", () => {
     assert.match(body, /&lt;script>|&lt;script&gt;/);
     assert.match(body, /no frontmatter: the file doesn't start with a `---` line|no frontmatter: the file doesn&#39;t start/);
     const ana = dialog({ selectedId: "people/ana" });
-    assert.match(ana, /Confirmed by a person/);
+    assert.match(ana, /人工已确认/);
     assert.match(ana, /The user's sister\.|The user&#39;s sister\./);
-    assert.match(ana, /Links to/);
+    assert.match(ana, /链接到/);
   });
 
   it("says when a selected concept hasn't been written yet", () => {
-    assert.match(dialog({ selectedId: "plans/trip" }), /Not written yet/);
+    assert.match(dialog({ selectedId: "plans/trip" }), /其他概念链接到了这里/);
   });
 });

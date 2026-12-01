@@ -7,7 +7,7 @@
   import type { Attachment } from "svelte/attachments";
   import Chip, { type ChipTone } from "$lib/components/primitives/Chip.svelte";
   import IconButton from "$lib/components/primitives/IconButton.svelte";
-  import type { StatusKind } from "$lib/components/primitives/StatusChip.svelte";
+  import { statusLabel, type StatusKind } from "$lib/components/primitives/StatusChip.svelte";
   import TraceImages from "$lib/components/primitives/TraceImages.svelte";
   import TraceRow from "$lib/components/primitives/TraceRow.svelte";
   import Copyable from "$lib/components/primitives/Copyable.svelte";
@@ -44,7 +44,7 @@
 
   const SHORT_TIME: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
   const FULL_TIME: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "medium" };
-  const compactTokens = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+  const compactTokens = new Intl.NumberFormat("zh-CN", { notation: "compact", maximumFractionDigits: 1 });
 
   interface Props {
     groups: TurnLogGroup[];
@@ -94,15 +94,15 @@
   }
 
   const SIGNALS: Array<{ key: TranscriptFacet; label: string; tone: ChipTone }> = [
-    { key: "error", label: "Failed", tone: "error" },
-    { key: "wait", label: "Waiting", tone: "live" }
+    { key: "error", label: "失败", tone: "error" },
+    { key: "wait", label: "等待中", tone: "live" }
   ];
   const KINDS: Array<{ key: TranscriptFacet; label: string; tone: ChipTone }> = [
-    { key: "model", label: "Model", tone: "accent" },
-    { key: "tool", label: "Tool", tone: "accent" },
-    { key: "client", label: "Client", tone: "accent" },
-    { key: "state", label: "State", tone: "accent" },
-    { key: "message", label: "Messages", tone: "accent" }
+    { key: "model", label: "模型", tone: "accent" },
+    { key: "tool", label: "工具", tone: "accent" },
+    { key: "client", label: "客户端", tone: "accent" },
+    { key: "state", label: "状态", tone: "accent" },
+    { key: "message", label: "消息", tone: "accent" }
   ];
   const isSignal = (key: TranscriptFacet) => key === "error" || key === "wait";
 
@@ -155,7 +155,7 @@
 
   function primaryPayload(row: ReplayLogRow): PrimaryPayload | null {
     const output = formatLogValue(row.output);
-    if (output) return { label: "output", text: output };
+    if (output) return { label: "输出", text: output };
 
     return null;
   }
@@ -298,11 +298,11 @@
       so they are what fades when the pane is narrower still. */
   function turnFigures(summary: TurnLogSummary): TurnFigure[] {
     const figures: Array<TurnFigure | null> = [
-      summary.modelCalls ? { key: "model", value: String(summary.modelCalls), words: plural(summary.modelCalls, "model call") } : null,
-      summary.toolCalls ? { key: "tool", value: String(summary.toolCalls), words: plural(summary.toolCalls, "tool call") } : null,
-      summary.approvals ? { key: "approval", value: String(summary.approvals), words: plural(summary.approvals, "approval") } : null,
-      summary.errors ? { key: "error", value: String(summary.errors), words: plural(summary.errors, "error") } : null,
-      summary.tokens ? { key: "tokens", value: `${compactTokens.format(summary.tokens)} tok`, words: plural(summary.tokens, "token") } : null
+      summary.modelCalls ? { key: "model", value: String(summary.modelCalls), words: plural(summary.modelCalls, "次模型调用") } : null,
+      summary.toolCalls ? { key: "tool", value: String(summary.toolCalls), words: plural(summary.toolCalls, "次工具调用") } : null,
+      summary.approvals ? { key: "approval", value: String(summary.approvals), words: plural(summary.approvals, "项审批") } : null,
+      summary.errors ? { key: "error", value: String(summary.errors), words: plural(summary.errors, "个错误") } : null,
+      summary.tokens ? { key: "tokens", value: `${compactTokens.format(summary.tokens)} 个词元`, words: plural(summary.tokens, "个词元") } : null
     ];
     return figures.filter((figure) => figure != null);
   }
@@ -331,7 +331,7 @@
     const tokens = step.kind === "model" && step.note ? step.note : "";
     const note = tokens ? "" : step.note;
     const figure = tokens || (note ? "" : duration);
-    const tip = [formatTimestamp(step.startedAt), duration && duration !== figure ? `took ${duration}` : ""];
+    const tip = [formatTimestamp(step.startedAt), duration && duration !== figure ? `耗时 ${duration}` : ""];
     return { figure: figure || undefined, note: note || undefined, tip: tip.filter(Boolean).join(" · ") };
   }
 
@@ -517,7 +517,7 @@
     return runs;
   }
 
-  const eventWords = (row: ReplayLogRow) => row.event.replaceAll("_", " ");
+
 
   /** Who an event is from, as a hue (its bar and trail icon) and the chip tone of the same hue. */
   const ACTOR_HUE: Record<ReplayActor, string> = {
@@ -632,14 +632,14 @@
     return row.label.toLowerCase().includes(name.toLowerCase()) ? undefined : name;
   }
 
-  const rowFigure = (row: ReplayLogRow) => (row.usage?.total ? `${formatTokens(row.usage.total)} tok` : undefined);
+  const rowFigure = (row: ReplayLogRow) => (row.usage?.total ? `${formatTokens(row.usage.total)} 个词元` : undefined);
 
   /** The row's muted context: a status neither the chip nor its tokens already say ("approved",
       "Waiting on client", but not a green chip's "complete"), its source. */
   function rowNote(row: ReplayLogRow, glyph: StatusKind | null, status: string | null): string | undefined {
     const parts = [
-      row.usage?.total || glyph === "complete" ? null : status,
-      row.parentTurnNumber != null ? `subagent turn ${row.sourceTurnNumber}` : null
+      row.usage?.total || glyph === "complete" ? null : status && statusLabel(status),
+      row.parentTurnNumber != null ? `子智能体第 ${row.sourceTurnNumber} 轮` : null
     ].filter(Boolean);
     return parts.length ? parts.join(" · ") : undefined;
   }
@@ -648,18 +648,18 @@
 
 {#snippet eventChip(row: ReplayLogRow)}
   {@const Icon = rowIconFor(row)}
-  <Chip size="xs" tone={rowTone(row)} fill="quiet" toned dense class="event-type" label={eventWords(row)}>
+  <Chip size="xs" tone={rowTone(row)} fill="quiet" toned dense class="event-type" label={row.label}>
     {#snippet lead()}<Icon size={13} />{/snippet}
   </Chip>
 {/snippet}
 
-<section class="transcript" aria-label="Replay logs">
+<section class="transcript" aria-label="回放日志">
   <!-- Nothing to filter or search in a run with no events, so its empty state stands alone. -->
   {#if runHasEvents}
     <div class="transcript-controls">
       <div class="filter-row">
         <!-- One line at any width: what doesn't fit scrolls sideways under a faded edge. -->
-        <div class="filter-chips fade-end" role="group" aria-label="Filter logs">
+        <div class="filter-chips fade-end" role="group" aria-label="筛选日志">
           {#snippet facet(item: { key: TranscriptFacet; label: string; tone: ChipTone })}
             {@const pressed = filter.includes(item.key)}
             {@const count = tallies.get(item.key) ?? 0}
@@ -681,25 +681,25 @@
           {#each KINDS as item (item.key)}{@render facet(item)}{/each}
         </div>
         <span class="event-count" dir="auto">
-          {filtering ? `${shownRows}/${plural(totalRows, "event")}` : plural(totalRows, "event")}
+          {filtering ? `${shownRows}/${plural(totalRows, "个事件")}` : plural(totalRows, "个事件")}
         </span>
         {#if filter.length}
-          <button type="button" class="clear-facets" onclick={() => onFilterChange?.([])}>Clear</button>
+          <button type="button" class="clear-facets" onclick={() => onFilterChange?.([])}>清除</button>
         {/if}
       </div>
       <div class="field">
         <Search size={14} aria-hidden="true" />
         <input
           type="search"
-          placeholder="Search events"
+          placeholder="搜索事件"
           bind:this={searchInput}
           bind:value={query}
-          aria-label="Search log events"
+          aria-label="搜索日志事件"
           use:inputClearDissolve
           onkeydown={handleSearchKeydown}
         />
         {#if query}
-          <IconButton class="clear-search" label="Clear search" onclick={clearSearch}>
+          <IconButton class="clear-search" label="清除搜索" onclick={clearSearch}>
             <X size={13} aria-hidden="true" />
           </IconButton>
         {/if}
@@ -709,9 +709,9 @@
 
   <div class="items" tabindex="-1" bind:this={itemsElement} onscroll={follower.handleScroll} {@attach turnFocus}>
     {#if groups.length === 0}
-      <EmptyState title="Step through the stream to build the logs." icon={ScrollText} />
+      <EmptyState title="逐步回放事件流即可查看日志。" icon={ScrollText} />
     {:else if visibleGroups.length === 0}
-      <EmptyState title="No events match this filter." icon={ListFilter} />
+      <EmptyState title="没有符合筛选条件的事件。" icon={ListFilter} />
     {:else}
       <!-- Keyed, because a scrub inserts into the MIDDLE of this list rather than only
            appending to it. Rows arrive in frame order but render grouped by turn, and
@@ -719,18 +719,18 @@
            started, so its row sits here while the turn before it is still filling in
            above. On the mock run 23 of 162 ticks move a row that is already on screen,
            63 of them at once. Unkeyed, Svelte rewrites all 63 in place. -->
-      <div class="turns" role="feed" aria-label="Turns" style:height={`${$turns.getTotalSize()}px`}>
+      <div class="turns" role="feed" aria-label="轮次" style:height={`${$turns.getTotalSize()}px`}>
       {#each $turns.getVirtualItems() as item (item.key)}
         {@const group = visibleGroups[item.index]}
         {#if group}
         {@const summary = group.summary}
         {@const preview = markdownToText(summary.preview)}
         {@const figures = turnFigures(summary)}
-        {@const events = plural(summary.eventCount, "event")}
+        {@const events = plural(summary.eventCount, "个事件")}
         <section
           class={`turn-group ${activeTurnNumber === group.turnNumber ? "active-turn" : ""}`}
           role="article"
-          aria-label={`Turn ${group.turnNumber}`}
+          aria-label={`第 ${group.turnNumber} 轮`}
           aria-posinset={item.index + 1}
           aria-setsize={visibleGroups.length}
           tabindex="-1"
@@ -740,9 +740,9 @@
         >
           <header class="turn-head">
             <div class="turn-line">
-              <span class="turn-title">Turn {group.turnNumber}</span>
+              <span class="turn-title">轮次 {group.turnNumber}</span>
               {#if Math.round(summary.durationSeconds) > 0}
-                <span class="turn-duration" data-tip={`Took ${formatDuration(summary.durationSeconds)} · ${events}`}>
+                <span class="turn-duration" data-tip={`耗时 ${formatDuration(summary.durationSeconds)} · ${events}`}>
                   {formatDuration(summary.durationSeconds)}
                 </span>
               {/if}
@@ -761,7 +761,7 @@
               <span class="fade-end" dir="auto">{preview}</span>
             </div>
             {#if figures.length}
-              <div class="turn-stats" role="group" aria-label={`Turn ${group.turnNumber} summary, ${events}`}>
+              <div class="turn-stats" role="group" aria-label={`第 ${group.turnNumber} 轮摘要，${events}`}>
                 {#each figures as figure (figure.key)}
                   {@const Icon = figureIcon(figure.key)}
                   <span class={["turn-figure", figure.key]} role="img" aria-label={figure.words} data-tip={figure.words}>
@@ -819,7 +819,7 @@
                     <div class="trail-line" style:--depth={line.depth > 0 ? line.depth : undefined}>
                       <span class="trail-offset" aria-hidden="true"></span>
                       <span class="trail-glyph" aria-hidden="true"></span>
-                      <div class="trail" role="group" aria-label={`${step.name} events`}>
+                      <div class="trail" role="group" aria-label={`${step.name} 的事件`}>
                         {#each runs as run, index (run.row.id)}
                           {@const Icon = rowIconFor(run.row)}
                           {#if index > 0}<span class="trail-link" aria-hidden="true"></span>{/if}
@@ -827,8 +827,8 @@
                             type="button"
                             class="trail-event"
                             style:color={trailHue(run.row)}
-                            aria-label={run.count > 1 ? `${run.row.label}, ${run.count} in a row` : run.row.label}
-                            data-tip={eventWords(run.row)}
+                            aria-label={run.count > 1 ? `${run.row.label}，连续 ${run.count} 次` : run.row.label}
+                            data-tip={run.row.event}
                             onclick={() => revealRow(group, step, run.row.id)}
                           >
                             <Icon size={12} aria-hidden="true" />
@@ -898,14 +898,14 @@
                            claim is filed under the call that carried it but is a moment, not part
                            of the call's work, so it shows no duration. -->
                       {#if call?.durationMs && !row.event.startsWith("steering_")}
-                        <span class="call-took"><span class="full-details-head">took</span>{formatElapsedDuration(call.durationMs)}</span>
+                        <span class="call-took"><span class="full-details-head">耗时</span>{formatElapsedDuration(call.durationMs)}</span>
                       {/if}
                       <TraceImages {images} />
                       {#if primary}
-                        <section class="primary-payload" aria-label={`${primary.label} preview`}>
+                        <section class="primary-payload" aria-label={`${primary.label}预览`}>
                           <span class="payload-label">{primary.label}</span>
-                          <LongContent id={`log-${row.id}-${primary.label}`} text={primary.text} label={`${primary.label} preview`} onResize={() => remeasureLogRow(group.turnNumber)}>
-                            <Copyable block value={primary.text} label={`Copy ${primary.label}`}>
+                          <LongContent id={`log-${row.id}-${primary.label}`} text={primary.text} label={`${primary.label}预览`} onResize={() => remeasureLogRow(group.turnNumber)}>
+                            <Copyable block value={primary.text} label={`复制${primary.label}`}>
                               <pre class="primary-pre">{primary.text}</pre>
                             </Copyable>
                           </LongContent>
@@ -924,7 +924,7 @@
                             <div>
                               <dt>{id.label}</dt>
                               <dd>
-                                <Copyable value={id.value} label={`Copy ${id.label} ID`}>
+                                <Copyable value={id.value} label={`复制${id.label} ID`}>
                                   <code class="fade-end" title={id.value}>{id.value}</code>
                                 </Copyable>
                               </dd>
@@ -932,10 +932,10 @@
                           {/each}
                         </dl>
                       {/if}
-                      <section class="full-details" aria-label="Event">
-                        <span class="full-details-head">event</span>
-                        <LongContent id={`log-${row.id}-details`} text={event} label="Event" onResize={() => remeasureLogRow(group.turnNumber)}>
-                          <Copyable block value={event} label="Copy event">
+                      <section class="full-details" aria-label="事件">
+                        <span class="full-details-head">事件</span>
+                        <LongContent id={`log-${row.id}-details`} text={event} label="事件" onResize={() => remeasureLogRow(group.turnNumber)}>
+                          <Copyable block value={event} label="复制事件">
                             <pre>{event}</pre>
                           </Copyable>
                         </LongContent>

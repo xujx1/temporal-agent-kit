@@ -294,31 +294,31 @@
   }
 
   /* One word each: the header figures carry an icon, so the label only has to name it. */
-  const kindWord: Record<SpanKind, string> = { model: "model", tool: "tool", approval: "approval", evaluation: "check" };
+  const kindWord: Record<SpanKind, string> = { model: "模型", tool: "工具", approval: "审批", evaluation: "检查" };
 
   const kindLabel: Record<SpanKind, string> = {
-    model: "model",
-    tool: "tool",
-    approval: "approval",
+    model: "模型",
+    tool: "工具",
+    approval: "审批",
     /* The automatic check nested inside an approval gate. Labelled apart from "approval"
        because the two answer different questions: how long the gate was open, versus how
        much of that was the approver rather than the person. */
-    evaluation: "approval check"
+    evaluation: "审批检查"
   };
 
   const kindIcon: Record<SpanKind, Metric["icon"]> = { model: Cpu, tool: Wrench, approval: ShieldCheck, evaluation: ShieldCheck };
   const kindHue: Partial<Record<SpanKind, string>> = { model: "--model", tool: "--tool", approval: "--live" };
 
   const headLabel = $derived(
-    `per step · ${timeline.turns.length.toLocaleString("en-US")} ${timeline.turns.length === 1 ? "turn" : "turns"}` +
-      (subagentTurnCount > 0 ? ` · ${subagentTurnCount.toLocaleString("en-US")} nested` : "")
+    `按步骤 · 共 ${timeline.turns.length.toLocaleString("zh-CN")} 轮` +
+      (subagentTurnCount > 0 ? ` · ${subagentTurnCount.toLocaleString("zh-CN")} 个嵌套轮次` : "")
   );
 
   /* Led by the total, like Tokens, then one plain figure per kind. Count and share are
      in each figure's tip: on the strip they tripled every label, and the durations
      beside the total already say the share. A kind that rounds to 0% is drawn quiet. */
   const rollup: Metric[] = $derived([
-    { label: "total", value: formatDuration(totalSpanSeconds), tone: "strong" },
+    { label: "总计", value: formatDuration(totalSpanSeconds), tone: "strong" },
     ...aggregates.map((agg): Metric => {
       const share = totalSpanSeconds > 0 ? Math.round((agg.totalSeconds / totalSpanSeconds) * 100) : 0;
       return {
@@ -327,7 +327,7 @@
         tone: share === 0 ? "quiet" : "neutral",
         icon: kindIcon[agg.kind],
         hue: kindHue[agg.kind],
-        note: `${kindLabel[agg.kind]} · ${agg.count.toLocaleString("en-US")}× · ${share}% of total`
+        note: `${kindLabel[agg.kind]} · ${agg.count.toLocaleString("zh-CN")} 次 · 占总耗时 ${share}%`
       };
     })
   ]);
@@ -356,7 +356,7 @@
       width: Math.min(100, (agg.totalSeconds / scale) * 100),
       title:
         `${kindLabel[agg.kind]} · ${formatDuration(agg.totalSeconds)} · ${agg.count}× · ` +
-        `${Math.round((agg.totalSeconds / scale) * 100)}% of turn ${turn.turnNumber}`
+        `占第 ${turn.turnNumber} 轮耗时的 ${Math.round((agg.totalSeconds / scale) * 100)}%`
     }));
   }
 
@@ -548,7 +548,7 @@
      the row can fold and a `<div>` when it cannot. -->
 {#snippet turnHeading(turn: TurnTimeline, canFold: boolean, expanded: boolean)}
   <span class="turn-no">
-    Turn {turn.turnNumber}
+    轮次 {turn.turnNumber}
     {#if canFold}
       <span class="turn-chevron" aria-hidden="true">
         {#if expanded}
@@ -601,7 +601,7 @@
         <span
           class={`lane-mark ${entry.kind}`}
           style={`top: ${laneTop(entry.lane)}px`}
-          title={`${kindLabel[entry.kind]} lane · ${entry.count} ${entry.count === 1 ? "span" : "spans"}`}
+          title={`${kindLabel[entry.kind]}泳道 · ${entry.count} 个区段`}
         >
           {#if entry.kind === "model"}
             <Cpu size={11} />
@@ -641,9 +641,9 @@
         <button
           class={`strip ${strip.kind}`}
           style={`top: ${laneTop(strip.lane)}px; --future: ${futureFrom(track, strip) * 100}%`}
-          aria-label={`${kindLabel[strip.kind]} lane · ${strip.spans.length.toLocaleString()} spans` +
-            `${strip.errors ? ` · ${strip.errors.toLocaleString()} failed` : ""}` +
-            " · too dense to draw one by one; press to step to the next"}
+          aria-label={`${kindLabel[strip.kind]}泳道 · ${strip.spans.length.toLocaleString()} 个区段` +
+            `${strip.errors ? ` · ${strip.errors.toLocaleString()} 项失败` : ""}` +
+            " · 事件密集，点击跳至下一项"}
           onpointerdown={(event) => event.stopPropagation()}
           onpointermove={(event) => {
             const span = spanUnder(event, track, strip);
@@ -676,14 +676,14 @@
            above the track says which this is. -->
       {#if track.spans.length === 0 && !track.gap}
         <span class="track-empty">
-          no measured {track.subagent ? "subagent" : "parent"} steps
+          暂无{track.subagent ? "子" : "父"}智能体的步骤耗时
         </span>
       {/if}
     </div>
   </div>
 {/snippet}
 
-<section class="waterfall" aria-label="Latency waterfall">
+<section class="waterfall" aria-label="延迟瀑布图">
   <!-- A run with no turns gets its empty state and nothing else: "0 turns, 0s total" over
        it reads as a measurement of nothing rather than as nothing yet. -->
   {#if timeline.turns.length > 0}
@@ -694,7 +694,7 @@
 
   <div class="turns" data-drawer-fit bind:this={turnsElement} onscroll={follower.handleScroll}>
     {#if timeline.turns.length === 0}
-      <EmptyState title="Step through the stream to chart per-step latency." icon={Timer} />
+      <EmptyState title="逐步回放事件流即可查看各步骤的耗时。" icon={Timer} />
     {:else}
       <!-- No shared ruler heads these rows, because each is scaled to its own turn
            and no single ruler would be true of all of them. Nor does a sentence
@@ -709,7 +709,7 @@
       <div
         class="turn-list"
         role="feed"
-        aria-label="Turns"
+        aria-label="轮次"
         style:height={`${$rows.getTotalSize()}px`}
         onfocusin={trackFocus}
         onfocusout={releaseFocus}
@@ -735,7 +735,7 @@
           id={`waterfall-turn-${turn.turnNumber}`}
           class="turn-row"
           class:collapsed={!expanded}
-          aria-label={`Turn ${turn.turnNumber}`}
+          aria-label={`第 ${turn.turnNumber} 轮`}
           aria-posinset={item.index + 1}
           aria-setsize={timeline.turns.length}
           data-index={item.index}
@@ -802,7 +802,7 @@
                         type="button"
                         class={`cue ${marker.tone}`}
                         style={`--at: ${at}`}
-                        aria-label={`Jump to ${marker.label}, turn ${marker.turnNumber}`}
+                        aria-label={`跳至第 ${marker.turnNumber} 轮的${marker.label}`}
                         onpointerdown={(event) => event.stopPropagation()}
                         onclick={() => onScrub(marker.index)}
                       ></button>
@@ -832,17 +832,17 @@
               })}
 
               {#if turn.subagentTurns.length > 0}
-                <div class="subagent-stack" aria-label={`Subagent latency for turn ${turn.turnNumber}`}>
+                <div class="subagent-stack" aria-label={`第 ${turn.turnNumber} 轮的子智能体延迟`}>
                   {#each turn.subagentTurns as subagent (`${subagent.workflowId}:${subagent.turnNumber}`)}
                     <!-- Captioned above its track rather than beside it, at every width:
                          a label column here would start this track right of the parent's,
                          and the two share one time scale. -->
                     <div class="subagent-row">
                       <div class="subagent-label">
-                        <span>Subagent</span>
+                        <span>子智能体</span>
                         <strong class="fade-end" dir="auto" title={subagent.label}>{subagent.label}</strong>
                         <small>
-                          turn {subagent.turnNumber} · {formatDuration(subagent.durationSeconds)}
+                          第 {subagent.turnNumber} 轮 · {formatDuration(subagent.durationSeconds)}
                         </small>
                       </div>
                       {@render laneTrack({

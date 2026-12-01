@@ -133,7 +133,7 @@ describe("unknown tool input", () => {
   it("is what the flow node actually renders", () => {
     const unknownHtml = nodeHtml("call_UNKNOWN");
     assert.ok(
-      unknownHtml.includes("stream ended before they could be parsed"),
+      unknownHtml.includes("事件流在参数解析完成前结束"),
       "the flow node should explain that the arguments are unknown"
     );
     assert.ok(unknownHtml.includes("—"), "the flow node should carry the unknown marker");
@@ -146,7 +146,7 @@ describe("unknown tool input", () => {
     const bareHtml = nodeHtml("call_BARE");
     assert.ok(bareHtml.includes("{}"), "an argument-less call should still render as {}");
     assert.ok(
-      !bareHtml.includes("stream ended before they could be parsed"),
+      !bareHtml.includes("事件流在参数解析完成前结束"),
       "an argument-less call must not be described as unknown"
     );
   });

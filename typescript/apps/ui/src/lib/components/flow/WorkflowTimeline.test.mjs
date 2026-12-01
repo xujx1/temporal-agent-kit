@@ -198,9 +198,9 @@ describe("the run-wide timeline pane", () => {
     const lead = html.match(/<span class="cap start lead[^"]*" data-tip="">[\s\S]*?<\/span> <\/span>/)?.[0];
     assert.ok(lead, "the start cap carries the row's tip");
     assert.equal(lead.match(/tip-card-heading[^>]*>([^<]*)</)?.[1], label, "headed with the full name");
-    assert.match(lead, /tip-card-key[^>]*>Status<\/span> <span[^>]*>Done</);
-    assert.match(lead, /tip-card-key[^>]*>Start<\/span> <span[^>]*>\+0s</);
-    assert.match(lead, /tip-card-key[^>]*>Duration<\/span> <span[^>]*>500ms</);
+    assert.match(lead, /tip-card-key[^>]*>状态<\/span> <span[^>]*>已完成</);
+    assert.match(lead, /tip-card-key[^>]*>开始<\/span> <span[^>]*>\+0s</);
+    assert.match(lead, /tip-card-key[^>]*>耗时<\/span> <span[^>]*>500ms</);
   });
 
   /* A few rows in a tall narrow pane showed a pane-high rule beside the caret gutter, down
@@ -271,7 +271,7 @@ describe("the run-wide timeline pane", () => {
     for (const label of ["Zoom out", "Zoom in", "Fit"]) {
       assert.doesNotMatch(html, new RegExp(`aria-label="${label}"`));
     }
-    assert.match(html, /class="axis-label[^"]*" data-tip="Zoom: ⌘\/Ctrl \+ scroll, \+ or −\nFit: 0"/);
+    assert.match(html, /class="axis-label[^"]*" data-tip="缩放：⌘\/Ctrl \+ 滚轮，或按 \+ \/ −\n适应视图：0"/);
     assert.match(html, /aria-keyshortcuts="\+ - 0"/);
     assert.match(source, /event\.ctrlKey.*event\.metaKey/s);
     assert.match(source, /event\.key === "\+"/);
@@ -338,9 +338,9 @@ describe("the run-wide timeline pane", () => {
     }).body);
     assert.deepEqual([...html.matchAll(/data-workflow-row="([^"]+)"/g)].map(([, key]) => key), ["parent:1:span:0", "parent:1:span:3", "parent:1:span:5"]);
     assert.match(html, /aria-expanded="false"/);
-    assert.match(html, /class="row-count[^"]*">\+2<\/span>\s*<span class="row-summary fade-end[^"]*">1 tool · 1 model</);
-    assert.match(html, /class="row-count[^"]*">\+1<\/span>\s*<span class="row-summary fade-end[^"]*">model</, "one kind is its noun, not the count twice");
-    assert.match(html, /aria-label="span 0 · 500ms · 2 folded: 1 tool · 1 model"/, "the accessible name says what the fold hides");
+    assert.match(html, /class="row-count[^"]*">\+2<\/span>\s*<span class="row-summary fade-end[^"]*">1 次工具调用 · 1 次模型调用</);
+    assert.match(html, /class="row-count[^"]*">\+1<\/span>\s*<span class="row-summary fade-end[^"]*">次模型调用</, "one kind is its noun, not the count twice");
+    assert.match(html, /aria-label="span 0 · 500ms · 已折叠 2 项： 1 次工具调用 · 1 次模型调用"/, "the accessible name says what the fold hides");
     assert.match(html, /class="row-name fade-end summarized[^"]*"/, "the name keeps its width ahead of the summary");
     assert.match(source, /\.row-summary \{\s*flex: 1 1 0;\s*min-width: 0;/, "the summary takes only the room left over");
     assert.match(html, /class="timeline-row disclosure routine/);
@@ -350,7 +350,7 @@ describe("the run-wide timeline pane", () => {
   it("toggles a fold through the same caret both ways, in a wide pane and a narrow one", () => {
     const toggles = [...source.matchAll(/onclick=\{\(\) => toggleRow\(row\.key\)\}/g)];
     assert.equal(toggles.length, 1, "one control folds and unfolds");
-    assert.match(source, /<button\s+type="button"\s+class="row-toggle"[^>]*aria-label=\{`\$\{collapsed \? "Expand" : "Collapse"\} \$\{row\.label\}`\}\s+onclick=\{\(\) => toggleRow\(row\.key\)\}/);
+    assert.match(source, /<button\s+type="button"\s+class="row-toggle"[^>]*aria-label=\{`\$\{collapsed \? "展开" : "折叠"\}\$\{row\.label\}`\}\s+onclick=\{\(\) => toggleRow\(row\.key\)\}/);
     assert.match(source, /folds\.set\(key, !tree\.collapsed\.has\(key\)\)/, "it flips what is shown, default or not");
     const compact = source.match(/@container timeline \(max-width: 559px\) \{[\s\S]*?\n {2}\}\n/)[0];
     assert.match(compact, /\.row-label > :not\(\.row-toggle\) \{\s*display: none;/, "a narrow pane hides the label's text and keeps its caret");
@@ -421,8 +421,8 @@ describe("the run-wide timeline pane", () => {
     assert.equal(rows.length, 2, "the subagent folds, with nothing under it worth the eye");
     assert.match(rows[0], /^ disclosure[^"]*"/);
     assert.match(rows[0], /aria-expanded="false"/);
-    assert.match(rows[0], /aria-label="researcher \(sub-1\) · 10s · 2 folded: 2 tools"/, "its name says what the fold hides");
-    assert.match(rows[0], /<button[^>]*class="row-toggle[^"]*"[^>]*aria-label="Expand researcher \(sub-1\)"[^>]*>\s*<svg[^>]*disclosure-chevron/);
+    assert.match(rows[0], /aria-label="researcher \(sub-1\) · 10s · 已折叠 2 项： 2 次工具调用"/, "its name says what the fold hides");
+    assert.match(rows[0], /<button[^>]*class="row-toggle[^"]*"[^>]*aria-label="展开researcher \(sub-1\)"[^>]*>\s*<svg[^>]*disclosure-chevron/);
     assert.match(rows[0], /class="row-count[^"]*">\+2</);
     assert.doesNotMatch(rows[0], /parent-band/);
     assert.doesNotMatch(rows[1], /aria-expanded/, "a leaf has no expanded state");
@@ -443,7 +443,7 @@ describe("the run-wide timeline pane", () => {
     timeline.workflow.gaps = [{ key: "idle:0.5:1", startTs: 0.5, endTs: 1 }];
     const html = render(WorkflowTimeline, { props: { timeline, viewIndex: 0, onScrub() {} } }).body;
     /* A sub-second gap was announced as "Expand 0s idle gap". */
-    assert.match(html, /class="gap-toggle[^"]*"[^>]*aria-label="Expand 500ms idle gap" aria-expanded="false"/);
+    assert.match(html, /class="gap-toggle[^"]*"[^>]*aria-label="展开 500ms 的空闲时段" aria-expanded="false"/);
     assert.match(source, /expandedGapKeys = expandedGapKeys\.includes\(gap\.key\)\s*\? expandedGapKeys\.filter/);
     assert.match(source, /style:left=\{`\$\{expanded \? projectTime\(scale, gap\.startTs\) : gapCenter\(gap\)\}px`\}/);
     assert.match(source, /style:width=\{expanded \? `\$\{projectTime\(scale, gap\.endTs\) - projectTime\(scale, gap\.startTs\)\}px`/);
@@ -547,7 +547,7 @@ describe("the run-wide timeline pane", () => {
     const x = projectTime(buildWorkflowScale(timeline.workflow.bounds, [], 600), 1);
     assert.match(html, new RegExp(`class="playhead [^"]*"[^>]*style="left: ${x}px;"`));
     assert.match(html, new RegExp(`class="cue error [^"]*"[^>]*style="left: ${x}px;"`));
-    assert.match(html, /aria-label="Jump to Failure, turn 1"/);
+    assert.match(html, /aria-label="跳至第 1 轮的Failure"/);
   });
 
   it("draws a duration as two caps and a point as one", () => {

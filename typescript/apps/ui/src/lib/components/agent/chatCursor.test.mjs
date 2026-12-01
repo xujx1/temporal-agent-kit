@@ -33,7 +33,7 @@ const common = {
     }
   ]
 };
-const composerOf = (body) => body.match(/<textarea[^>]*aria-label="Message[^"]*"[^>]*>/)?.[0];
+const composerOf = (body) => body.match(/<textarea[^>]*aria-label="发消息给 [^"]*"[^>]*>/)?.[0];
 const html = (props) => stripComments(render(AgentChatPanel, { props: { ...common, ...props } }).body);
 
 describe("the chat pane and the replay cursor", () => {
@@ -82,12 +82,12 @@ describe("the chat pane and the replay cursor", () => {
     const strip = body.match(/<div class="replay-strip[\s\S]*?<\/div>/)?.[0] ?? "";
     assert.match(
       strip,
-      new RegExp(`Replay\\s·\\sevent ${firstReply.startIndex} / ${run.total}`),
+      new RegExp(`回放\\s·\\s事件 ${firstReply.startIndex} / ${run.total}`),
       "the strip reads the cursor the way the transport counts it"
     );
-    assert.match(strip, /aria-label="Jump to latest step"[^>]*>\s*Latest/);
+    assert.match(strip, /aria-label="跳至最新步骤"[^>]*>\s*最新/);
     /* Parked on the first reply chunk, mid-turn: the turn's header says so, timed to the cursor. */
-    assert.match(body, /turn-summary[^"]*"[^>]*>[\s\S]*?Replying[\s\S]*?class="elapsed[^"]*">\d+(\.\d)?s</);
+    assert.match(body, /turn-summary[^"]*"[^>]*>[\s\S]*?回复中[\s\S]*?class="elapsed[^"]*">\d+(\.\d)? 秒</);
     const composer = composerOf(body);
     assert.ok(composer, "the composer is still there");
     assert.doesNotMatch(composer, /disabled/, "scrubbing back does not disable the composer");
@@ -155,7 +155,7 @@ describe("chat activity at a past cursor", () => {
 
   it("reads the thought's duration and state as of the cursor", () => {
     const midThought = foldTurnThought(rowsAt(3));
-    assert.equal(midThought.seconds, 1, "model call opened at 100, last thought so far at 101");
+    assert.equal(midThought.seconds, 1, "模型调用 opened at 100, last thought so far at 101");
     assert.equal(midThought.thinking, true, "the call is still open at this cursor");
 
     const settled = foldTurnThought(rowsAt(FRAMES.length));
@@ -174,12 +174,12 @@ describe("chat activity at a past cursor", () => {
       live: false,
       onApproveTool: async () => {}
     });
-    assert.match(body, /1 needs you/);
+    assert.match(body, /1 项待处理/);
     assert.match(body, /refund/);
-    assert.match(body, /Requested ahead of the replay cursor/);
+    assert.match(body, /请求位于回放位置之后/);
 
     const atHead = html({ items: [], logs: liveLogs, onApproveTool: async () => {} });
-    assert.match(atHead, /1 needs you/);
+    assert.match(atHead, /1 项待处理/);
     assert.doesNotMatch(atHead, /ahead of the replay cursor/, "at the head nothing is ahead");
   });
 });
@@ -215,8 +215,8 @@ describe("the chat footer", () => {
     const body = html({ items: [], agentInterface: twoHandlers });
     const composer = body.match(/<form class="composer[\s\S]*?<\/form>/)?.[0] ?? "";
     assert.match(composer, /<textarea[\s\S]*?<div class="composer-controls[^"]*"/);
-    assert.match(composer, /class="icon-button default choice-button handler-button[^"]*"[^>]*aria-label="Handler: ask"/);
-    assert.match(composer, /data-tip="Handler: ask\. Sent while busy: waits[^"]*Type \/ to choose\."/);
+    assert.match(composer, /class="icon-button default choice-button handler-button[^"]*"[^>]*aria-label="处理函数：ask"/);
+    assert.match(composer, /data-tip="处理函数：ask\. 智能体忙碌时，消息会排在当前任务之后。[^"]*输入 \/ 选择。"/);
     assert.doesNotMatch(composer, />\s*queues\s*</, "no bare disposition badge beside the chip");
     assert.doesNotMatch(body, /lucide-search/);
   });
@@ -224,8 +224,8 @@ describe("the chat footer", () => {
   /* The disposition only matters mid-reply; at rest it was a caps word nobody could read. */
   it("says what sending will do only while a reply is under way", () => {
     const idle = html({ items: [], sending: false, agentInterface: twoHandlers });
-    assert.match(idle, /aria-label="Handler: ask"/, "the handler button is still there");
-    assert.doesNotMatch(idle, /Sent while busy|Sends after this reply/);
+    assert.match(idle, /aria-label="处理函数：ask"/, "the handler button is still there");
+    assert.doesNotMatch(idle, /Sent while busy|本次回复后发送/);
   });
 
   describe("its styles", () => {
@@ -251,9 +251,9 @@ describe("the chat footer", () => {
   it("holds no status and no control that ends the session while a turn runs", () => {
     const body = html({ items: [], agentInterface: twoHandlers });
     const composer = body.match(/<div class="composer-wrap[\s\S]*$/)?.[0] ?? "";
-    assert.match(composer, /aria-label="Handler: ask"/, "the handler button is still there");
-    assert.doesNotMatch(composer, /role="status"|Replying|Thinking|reply-status/);
-    assert.match(body, /class="activity-feed reply-pending[^"]*"[\s\S]*?Thinking/, "it is in the turn's header");
+    assert.match(composer, /aria-label="处理函数：ask"/, "the handler button is still there");
+    assert.doesNotMatch(composer, /role="status"|回复中|思考中|reply-status/);
+    assert.match(body, /class="activity-feed reply-pending[^"]*"[\s\S]*?思考中/, "it is in the turn's header");
     assert.doesNotMatch(body, /stop-chip|>\s*Stop\s*<|aria-label="(Stop|End)[^"]*"/i);
     const source = readFileSync(new URL("./AgentChatPanel.svelte", import.meta.url), "utf8");
     assert.doesNotMatch(source, /onStopAgent|closeSession|endSession/);
@@ -261,8 +261,8 @@ describe("the chat footer", () => {
 
   it("reads Session ended once closed, and offers a new session with the same agent", () => {
     const body = html({ items: [], sending: false, closed: true, onStartNewSession: () => {} });
-    assert.match(composerOf(body), /placeholder="Session ended"/);
-    assert.match(body, /class="closed-banner[^"]*"[\s\S]*?Session ended[\s\S]*?Start a new session/);
+    assert.match(composerOf(body), /placeholder="会话已结束"/);
+    assert.match(body, /class="closed-banner[^"]*"[\s\S]*?会话已结束[\s\S]*?开始新会话/);
     assert.doesNotMatch(body, /reply-pending/);
   });
 });
@@ -296,8 +296,8 @@ describe("the composer's handler surface", () => {
     assert.equal(controller.chatView.live, false);
     const composer = composerOf(paneOf(controller));
     assert.doesNotMatch(composer, /disabled/);
-    assert.match(composer, /placeholder="Message"/, "the live composer, ready to type");
-    assert.match(composer, /aria-label="Message /, "still named for the live agent");
+    assert.match(composer, /placeholder="消息"/, "the live composer, ready to type");
+    assert.match(composer, /aria-label="发消息给 /, "still named for the live agent");
   });
 
   it("says a failed lookup failed, offers Retry, and recovers when it succeeds", async () => {
@@ -310,9 +310,9 @@ describe("the composer's handler surface", () => {
     await controller.retryAgentInterface(id);
     assert.equal(controller.messageTargets[0].interfaceStatus, "failed");
     const failed = paneOf(controller);
-    assert.match(composerOf(failed), /placeholder="Couldn't load the messages [^"]+ accepts"/);
+    assert.match(composerOf(failed), /placeholder="无法加载 [^"]+ 支持的消息类型"/);
     assert.doesNotMatch(failed, /declares no messages/, "a failure is not an agent with none");
-    assert.match(failed, /<button[^>]*title="Ask the agent for the messages it accepts again"/);
+    assert.match(failed, /<button[^>]*title="重新获取智能体支持的消息类型"/);
 
     workerUp = true;
     await controller.retryAgentInterface(id);
@@ -325,10 +325,10 @@ describe("the composer's handler surface", () => {
   it("says it is loading until the lookup answers, and 'none' only once it has", async () => {
     const pending = controllerWith(() => new Promise(() => {}));
     void pending.retryAgentInterface(pending.session.workflow_id);
-    assert.match(composerOf(paneOf(pending)), /placeholder="Loading the messages [^"]+ accepts…"/);
+    assert.match(composerOf(paneOf(pending)), /placeholder="正在加载 [^"]+ 支持的消息类型…"/);
 
     const none = controllerWith(async () => []);
     await none.retryAgentInterface(none.session.workflow_id);
-    assert.match(composerOf(paneOf(none)), /placeholder="This agent declares no messages"/);
+    assert.match(composerOf(paneOf(none)), /placeholder="此智能体未声明可接收的消息类型"/);
   });
 });

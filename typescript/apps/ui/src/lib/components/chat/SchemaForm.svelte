@@ -108,8 +108,34 @@
     return `${idPrefix}-${field.name}`;
   }
 
+  // Localize the shared SDK's validation messages at the console boundary.
+  const validationLabels: Record<string, string> = {
+    "Required.": "必填。",
+    "Choose one of the listed options.": "请选择列表中的一项。",
+    "Must be a number.": "请输入数字。",
+    "Must be a whole number.": "请输入整数。",
+    "Must be valid JSON.": "请输入有效的 JSON。"
+  };
+  const constraintLabels: [RegExp, string][] = [
+    [/^Must be at least (\d+) characters?\.$/, "至少需要 $1 个字符。"],
+    [/^Must be at most (\d+) characters?\.$/, "最多可输入 $1 个字符。"],
+    [/^Must be at least (.+)\.$/, "数值须大于或等于 $1。"],
+    [/^Must be at most (.+)\.$/, "数值须小于或等于 $1。"],
+    [/^Must be more than (.+)\.$/, "数值须大于 $1。"],
+    [/^Must be less than (.+)\.$/, "数值须小于 $1。"],
+    [/^Must match the pattern (.*)\.$/s, "须符合以下格式：$1。"],
+    [/^Add at least (\d+) entr(?:y|ies)\.$/, "请至少添加 $1 项。"],
+    [/^Keep at most (\d+) entr(?:y|ies)\.$/, "最多可保留 $1 项。"]
+  ];
+
   function fieldError(field: SchemaField): string | undefined {
-    return errors[fieldPath(path, field.name)];
+    const message = errors[fieldPath(path, field.name)];
+    if (!message) return undefined;
+    if (Object.hasOwn(validationLabels, message)) return validationLabels[message];
+    for (const [pattern, label] of constraintLabels) {
+      if (pattern.test(message)) return message.replace(pattern, label);
+    }
+    return message;
   }
 
   function describedBy(field: SchemaField): string | undefined {
@@ -139,7 +165,7 @@
 </script>
 
 {#snippet required(field: SchemaField)}
-  {#if field.required}<span class="req" aria-hidden="true">*</span><span class="visually-hidden">required</span>{/if}
+  {#if field.required}<span class="req" aria-hidden="true">*</span><span class="visually-hidden">必填</span>{/if}
 {/snippet}
 
 {#each fields as field (field.name)}
@@ -201,14 +227,14 @@
               checked={other[field.name] != null}
               onchange={(event) => chooseOther(field, event.currentTarget.checked)}
             />
-            <span class="option">Something else…</span>
+            <span class="option">其他…</span>
           </label>
           {#if other[field.name] != null}
             <input
               type="text"
               class="form-control"
-              aria-label={`${field.title}: something else, sent to the agent as a note`}
-              placeholder="Say it in your own words"
+              aria-label={`${field.title}：其他内容，将作为备注发送给智能体`}
+              placeholder="用自己的话描述"
               bind:value={other[field.name]}
             />
           {/if}
@@ -254,8 +280,8 @@
         aria-invalid={fieldError(field) ? "true" : undefined}
         aria-describedby={describedBy(field)}
         aria-required={field.required || undefined}
-        options={field.required ? (field.choices ?? []) : [{ value: "", label: "(unset)" }, ...(field.choices ?? [])]}
-        placeholder={field.required ? "Choose…" : undefined}
+        options={field.required ? (field.choices ?? []) : [{ value: "", label: "（未设置）" }, ...(field.choices ?? [])]}
+        placeholder={field.required ? "请选择…" : undefined}
         value={String(values[field.name] ?? "")}
         onchange={(event) => (values[field.name] = event.currentTarget.value)}
       />
@@ -268,7 +294,7 @@
         aria-describedby={describedBy(field)}
         aria-required={field.required || undefined}
         rows={field.kind === "json" ? 4 : 3}
-        placeholder={field.kind === "json" ? "JSON value" : ""}
+        placeholder={field.kind === "json" ? "JSON 值" : ""}
         value={String(values[field.name] ?? "")}
         oninput={(event) => (values[field.name] = event.currentTarget.value)}
       ></textarea>
@@ -307,7 +333,7 @@
                 {disabled}
                 aria-label={`${field.title} ${index + 1}`}
                 options={field.item.choices ?? []}
-                placeholder="Choose…"
+                placeholder="请选择…"
                 value={String(entry ?? "")}
                 onchange={(event) => setItem(field, index, event.currentTarget.value)}
               />
@@ -323,7 +349,7 @@
                 oninput={(event) => setItem(field, index, event.currentTarget.value)}
               />
             {/if}
-            <Chip fill="quiet" dense {disabled} onclick={() => removeItem(field, index)} aria-label="Remove {field.title} entry">
+            <Chip fill="quiet" dense {disabled} onclick={() => removeItem(field, index)} aria-label="移除“{field.title}”条目">
               {#snippet lead()}<Minus size={12} />{/snippet}
             </Chip>
           </div>
@@ -340,7 +366,7 @@
           onclick={() => addItem(field)}
         >
           {#snippet lead()}<Plus size={12} />{/snippet}
-          Add {field.title}
+          添加“{field.title}”
         </Chip>
       </div>
     {:else if field.kind === "object" && field.fields}
@@ -384,12 +410,12 @@
       toned
       dense
       disabled={disabled || send.disabled}
-      aria-label={`Send ${send.handler}`}
-      data-tip={`Send ${send.handler}`}
+      aria-label={`发送 ${send.handler}`}
+      data-tip={`发送 ${send.handler}`}
       data-tip-align="end"
     >
       {#snippet lead()}<Check size={12} />{/snippet}
-      Send
+发送
     </Chip>
   </div>
 {/if}

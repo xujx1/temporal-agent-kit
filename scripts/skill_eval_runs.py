@@ -120,7 +120,7 @@ def fingerprints(registration, skill):
             isinstance(spec.get(k), str) and len(spec[k]) == 64 for k in ("skill_sha256", "tool_sha256")
         ):
             return {k: spec[k] for k in ("skill_sha256", "tool_sha256")}
-    raise ValueError("该 Agent 尚未声明可执行的版本锁定适配器，请查看接入文档。")
+    raise ValueError("该智能体尚未声明可执行的版本锁定适配器，请查看接入文档。")
 
 
 def pin_instructions(client, binding, version):
@@ -137,7 +137,7 @@ def pin_instructions(client, binding, version):
         }
     p = fetch(client, "v2/prompts/" + quote(name, safe=""), version=version)
     if p["type"] != "text" or p["version"] != version:
-        raise ValueError("本版本支持文本 Prompt，请检查版本号")
+        raise ValueError("本版本支持文本提示词，请检查版本号")
     return {"version": version, "text": p["prompt"], "sha256": digest(p["prompt"])}
 
 
@@ -258,14 +258,14 @@ def one_message(folder, manifest, arm, item):
                 continue
             events.append(event)
             if event["type"] == "message_handler_error":
-                raise ValueError("业务消息执行失败，请查看执行 Session。原请求已保留。")
+                raise ValueError("业务消息执行失败，请查看执行会话。原请求已保留。")
             if event["type"] == "message_handler_end":
                 pin = read(folder / f"pin-{arm_name}.json")
                 prompt_hash = manifest["prompts"]["AB".index(arm_name)]["sha256"]
                 if pin.get("prompt_sha256") != prompt_hash or any(
                     pin.get(k) != manifest[k] for k in ("model", "skill_sha256", "tool_sha256")
                 ):
-                    raise ValueError("业务 Worker 未确认对应的锁定版本")
+                    raise ValueError("业务工作进程未确认对应的锁定版本")
                 output = event["output"]["text"]
                 result = {
                     "id": item["id"],
@@ -593,7 +593,7 @@ def check_selected_binding(request, binding):
         request.instruction_source is not None
         and request.instruction_source != binding.get("instruction_source", "prompt")
     ):
-        raise HTTPException(409, "此 Agent 的指令绑定已更新，请刷新后重新选择版本")
+        raise HTTPException(409, "此智能体的指令绑定已更新，请刷新后重新选择版本")
 
 
 @router.get("/runs")

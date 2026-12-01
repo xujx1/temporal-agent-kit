@@ -12,8 +12,8 @@
      undifferentiated rows is a list nobody reads to the end of. Derived from the
      bindings rather than listed here, so a new scope cannot go unrendered. */
   const SCOPE_TITLE: Record<ReplayScope, string> = {
-    replay: "Moving through the run",
-    rail: "Moving around the desk"
+    replay: "回放导航",
+    rail: "工作区导航"
   };
   const sections = Object.entries(SCOPE_TITLE).map(([scope, title]) => ({
     title,
@@ -54,7 +54,7 @@
     if (event.target === sheetElement) sheetElement?.close();
   }}
 >
-  <h2 id="hotkey-help-title">Keyboard shortcuts</h2>
+  <h2 id="hotkey-help-title">键盘快捷键</h2>
   {#each sections as section (section.title)}
     <h3>{section.title}</h3>
     <dl>
@@ -67,8 +67,7 @@
     </dl>
   {/each}
   <p class="note">
-    Every key here stays quiet while you are typing in a message or on a form field, so Option and
-    the arrows keep meaning what they mean in a text field.
+    编辑消息或表单时，这些快捷键会暂停，Option 和方向键仍可用于编辑文本。
   </p>
 </dialog>
 

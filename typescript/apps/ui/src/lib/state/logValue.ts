@@ -28,7 +28,7 @@
  * error one type over — a lost payload shown as a firm claim that the model passed nothing.
  */
 export const UNKNOWN_TOOL_INPUT =
-  "— The model streamed arguments, but the stream ended before they could be parsed.";
+  "— 模型已开始发送参数，但事件流在参数解析完成前结束。";
 
 export function formatLogValue(value: unknown): string {
   if (value === undefined) return "";

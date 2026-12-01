@@ -9,8 +9,8 @@
     label: string;
   }
 
-  export const LIVE: MockListing = { name: "", label: "Live API", group: "Live" };
-  export const RECENT = "Recent";
+  export const LIVE: MockListing = { name: "", label: "实时 API", group: "实时" };
+  export const RECENT = "最近使用";
 
   /**
    * What the list shows. Narrowed by the search (a fixture's label, group, name or a variant's
@@ -74,7 +74,7 @@
   const sections = $derived(scenarioSections(catalog, { current, recent, query, group }));
   const rows = $derived(sections.flatMap((section) => section.rows));
 
-  const idOf = (row: ScenarioRow) => `dev-tools-row-${row.group}-${row.entry.name || "live"}${row.data === undefined ? "" : `-${row.data || "first"}`}`.replace(/\W+/g, "-");
+  const idOf = (row: ScenarioRow) => `dev-tools-row-${row.group}-${row.entry.name || "live"}${row.data === undefined ? "" : `-${row.data || "first"}`}`.replace(/[^\p{L}\p{N}_-]+/gu, "-");
   const isLoaded = (row: ScenarioRow) => row.entry.name === current && (row.data === undefined ? !row.entry.variants : row.data === variant);
   const choose = (row: ScenarioRow) => onchoose(row.entry.name, row.data ?? "");
 
@@ -101,8 +101,8 @@
     <label class="field">
       <Search size={14} aria-hidden="true" />
       <input
-        placeholder={`Search ${catalog.length} scenarios`}
-        aria-label="Search scenarios"
+        placeholder={`搜索 ${catalog.length} 个场景`}
+        aria-label="搜索场景"
         role="combobox"
         aria-expanded="true"
         aria-controls="dev-tools-scenarios"
@@ -114,13 +114,13 @@
     </label>
     <Select
       class="scenario-group"
-      aria-label="Group"
+      aria-label="分组"
       bind:value={group}
-      options={[{ value: "", label: "All groups" }, ...groups.map((name) => ({ value: name, label: name }))]}
+      options={[{ value: "", label: "所有分组" }, ...groups.map((name) => ({ value: name, label: name }))]}
       onchange={() => (active = 0)}
     />
   </div>
-  <div class="scenario-list" id="dev-tools-scenarios" role="listbox" aria-label="Scenarios">
+  <div class="scenario-list" id="dev-tools-scenarios" role="listbox" aria-label="场景">
     {#each sections as section (section.group)}
       {#if !group || section.group === RECENT}<div class="kicker scenario-heading" role="presentation">{section.group}</div>{/if}
       {#each section.rows as row (idOf(row))}
@@ -141,7 +141,7 @@
         </div>
       {/each}
     {:else}
-      <p class="scenario-none">No scenario matches{query.trim() ? ` “${query.trim()}”` : ""}{group ? ` in ${group}` : ""}.</p>
+      <p class="scenario-none">{group ? `「${group}」中` : ""}没有{query.trim() ? `与「${query.trim()}」匹配的` : "匹配的"}场景。</p>
     {/each}
   </div>
 </div>

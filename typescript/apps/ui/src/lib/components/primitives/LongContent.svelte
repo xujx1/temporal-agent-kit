@@ -30,7 +30,7 @@
     id,
     text = "",
     streaming = false,
-    label = "Long content",
+    label = "长内容",
     lines = null,
     onResize,
     children
@@ -112,10 +112,10 @@
     <button type="button" class="long-content-toggle" aria-expanded={expanded} aria-controls={regionId} onclick={toggle}>
       {#if expanded}
         <ChevronUp size={13} aria-hidden="true" />
-        Show less
+        收起
       {:else}
         <ChevronDown size={13} aria-hidden="true" />
-        {lineCount && lineCount > 1 ? `Show all · ${lineCount.toLocaleString()} lines` : "Show all"}
+        {lineCount && lineCount > 1 ? `显示全部 ${lineCount.toLocaleString("zh-CN")} 行` : "显示全部"}
       {/if}
     </button>
   {/if}

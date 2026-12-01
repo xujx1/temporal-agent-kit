@@ -47,7 +47,7 @@ function surfaces(output, agentInterface) {
   const frames = [accepted(), frame("turn_started", {}), frame("message_handler_end", { output }), frame("turn_end", {})];
   return {
     reply: buildTranscript(frames, agentInterface).find((item) => item.kind === "agent"),
-    logged: buildReplayLog(frames, agentInterface ? { "": agentInterface } : {}).rows.find((row) => row.label === "Handler reply"),
+    logged: buildReplayLog(frames, agentInterface ? { "": agentInterface } : {}).rows.find((row) => row.label === "处理程序回复"),
     output: buildAgentGraph(frames, { agentInterface }).nodes.find((node) => node.id === "output")
   };
 }

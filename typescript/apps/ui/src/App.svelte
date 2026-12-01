@@ -401,21 +401,28 @@
     return "--text-3";
   }
 
+  const graphStatusLabels: Record<typeof run.graph.status, string> = {
+    idle: "空闲",
+    running: "运行中",
+    replied: "已回复",
+    error: "出错"
+  };
+
   function describePane(pane: Pane): PaneDescription {
     switch (pane.kind) {
       case "chat":
         return {
           title: chatPaneTitle(run.messageTargets, chatTargetId),
           statusTone: headline.kind === "approval" ? "--live" : null,
-          statusLabel: headline.kind === "approval" ? "needs you" : null
+          statusLabel: headline.kind === "approval" ? "待审批" : null
         };
       case "graph": {
         /* An ended session reads idle to the graph, which only sees its last turn. */
         const closed = Boolean(run.session?.closed) && run.graph.status !== "error";
         return {
-          title: "Session flow",
+          title: "会话流程",
           statusTone: closed ? "--text-3" : statusTone(run.graph.status),
-          statusLabel: closed ? "closed" : run.graph.status
+          statusLabel: closed ? "已关闭" : graphStatusLabels[run.graph.status]
         };
       }
       case "decisions": {
@@ -424,15 +431,15 @@
           title: PANE_META.decisions.kindLabel,
           statusLabel:
             run.approvalDecisions.length > 0
-              ? `${run.approvalDecisions.length} complete`
+              ? `已完成 ${run.approvalDecisions.length} 项`
               : null,
           statusTone: latest ? `--${verdictTone(latest.verdict)}` : null
         };
       }
       case "logs":
-        return { title: "Replay log" };
+        return { title: "回放日志" };
       case "latency":
-        return { title: "Latency waterfall" };
+        return { title: "延迟瀑布图" };
       case "timeline":
         return { title: PANE_META.timeline.kindLabel };
       case "usage":
@@ -443,7 +450,7 @@
         return {
           title: PANE_META.state.kindLabel,
           statusLabel:
-            run.declaredStates.length > 0 ? `${run.declaredStates.length} declared` : null,
+            run.declaredStates.length > 0 ? `已声明 ${run.declaredStates.length} 项` : null,
           statusTone: null
         };
       case "files":
@@ -451,7 +458,7 @@
           title: PANE_META.files.kindLabel,
           statusLabel:
             run.fileMounts.length > 0
-              ? `${run.fileMounts.length} ${run.fileMounts.length === 1 ? "mount" : "mounts"}`
+              ? `${run.fileMounts.length} 个挂载点`
               : null,
           statusTone: null
         };
@@ -459,7 +466,7 @@
         const idle = agentsWithoutWorker(run.agents);
         return {
           title: PANE_META.bay.kindLabel,
-          statusLabel: idle > 0 ? `${idle} without a worker` : null,
+          statusLabel: idle > 0 ? `${idle} 个智能体没有工作进程` : null,
           statusTone: idle > 0 ? "--live" : null,
           controls: bayControls
         };
@@ -825,7 +832,7 @@
     await run.startNewSession(workflowType, data);
     // The controller reports failures as state. Keep the setup dialog open for retry.
     if (run.runInfo.sessionId === previousId) {
-      throw new Error(run.createError || run.connectionError || "Could not start this session. Try again.");
+      throw new Error(run.createError || run.connectionError || "无法启动会话，请重试。");
     }
   }
 
@@ -893,8 +900,8 @@
         <button
           type="button"
           class={["head-button session-drawer-trigger", sessionDrawerOpen && "on"]}
-          aria-label="Sessions"
-          data-tip="Sessions&#10;S"
+          aria-label="会话"
+          data-tip="会话&#10;S"
           aria-pressed={sessionDrawerOpen}
           aria-expanded={sessionDrawerOpen}
           aria-controls="session-manager-drawer"
@@ -943,8 +950,8 @@
           <button
             type="button"
             class={["head-button", hotkeyHelpOpen && "on"]}
-            aria-label="Replay keyboard shortcuts"
-            data-tip="Replay keyboard shortcuts&#10;?"
+            aria-label="回放快捷键"
+            data-tip="回放快捷键&#10;?"
             aria-expanded={hotkeyHelpOpen}
             data-tip-below
             data-tip-align="end"
@@ -969,7 +976,7 @@
     <aside class="session-drawer" id="session-manager-drawer">
       <DockedDrawer
         edge="left"
-        label="Session Manager"
+        label="会话管理器"
         size={sessionDrawerWidth}
         minSize={SESSION_DRAWER_MIN_W}
         maxSize={windowWidth * DRAWER_MAX_FRACTION}
@@ -992,7 +999,7 @@
             closedWorkflowIds={run.closedWorkflowIds}
             error={run.connectionError}
             sessionsError={run.sessionsError}
-            notice={run.missingLinkedSession ? `The linked session ${run.missingLinkedSession} isn't in the session manager: it may have been deleted, or the link is wrong.` : null}
+            notice={run.missingLinkedSession ? `会话管理器中找不到链接指向的会话 ${run.missingLinkedSession}。该会话可能已删除，也可能是链接有误。` : null}
             onDismissNotice={() => (run.missingLinkedSession = null)}
             sessionsLoaded={run.sessionsLoaded}
             {pendingLabel}
@@ -1042,7 +1049,7 @@
           )}
         />
       {:else if pane.kind === "chat" && run.sessionGone && run.frames.length === 0}
-        <EmptyState title="This session's workflow no longer exists and nothing was cached" />
+        <EmptyState title="此会话的工作流已不存在，也没有缓存记录" />
       {:else if pane.kind === "chat"}
         <!-- No session props: the picker above owns starting, choosing and
              listing sessions, so the panel is handed the one it is showing and
@@ -1184,10 +1191,10 @@
        Only rendered when it holds something, so the transport falls back against the
        rail the moment the last drawer pane is closed. -->
   {#if deskDrawer.groups.length > 0}
-    <section class="drawer" bind:this={drawerElement} aria-label="Bottom drawer">
+    <section class="drawer" bind:this={drawerElement} aria-label="底部抽屉">
       <DockedDrawer
         edge="bottom"
-        label="Bottom drawer"
+        label="底部抽屉"
         size={drawerHeight}
         minSize={DRAWER_MIN_H}
         maxSize={windowHeight * DRAWER_MAX_FRACTION}
@@ -1214,13 +1221,13 @@
   {@const current = BAY_DENSITIES[bayDensityAt()]}
   <Chip class="bay-add" size="xs" fill="solid" tone="accent" onclick={() => (addingAgents = true)}>
     {#snippet lead()}<Plus size={12} aria-hidden="true" />{/snippet}
-    Add agents
+    添加智能体
   </Chip>
   <button
     type="button"
     class="head-button"
-    aria-label="Search agents"
-    data-tip="Search agents&#10;⌘K"
+    aria-label="搜索智能体"
+    data-tip="搜索智能体&#10;⌘K"
     data-tip-below
     data-tip-align="end"
     onclick={() => openPalette("agents")}
@@ -1230,8 +1237,8 @@
   <button
     type="button"
     class="head-button"
-    aria-label={`${current.label}. Switch to ${next.label.toLowerCase()}`}
-    data-tip={`${current.label}\nClick for ${next.label.toLowerCase()}`}
+    aria-label={`${current.label}。切换到${next.label}`}
+    data-tip={`${current.label}\n点击切换到${next.label}`}
     data-tip-below
     data-tip-align="end"
     onclick={cycleBayDensity}
@@ -1435,7 +1442,7 @@
      Reached by what the two buttons already carry — pin is the only pressed control
      in the header and collapse names itself — so PaneShell stays untouched. */
   .drawer :global(.head-button[aria-pressed]),
-  .drawer :global(.head-button[aria-label^="Collapse"]) {
+  .drawer :global(.collapse-pane) {
     display: none;
   }
 

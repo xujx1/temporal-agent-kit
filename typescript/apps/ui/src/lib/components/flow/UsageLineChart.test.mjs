@@ -193,9 +193,9 @@ describe("token categories", () => {
     const ys = TOKEN_CATEGORIES.slice(0, 5).map((category) => attr(html.match(new RegExp(`<rect data-ts-key="part-${category}:[^"]*:${category}-1"[^>]*>`))[0], "y"));
     for (let k = 1; k < ys.length; k += 1) assert.ok(ys[k] < ys[k - 1], `${TOKEN_CATEGORIES[k]} is drawn above ${TOKEN_CATEGORIES[k - 1]}`);
     assert.match(html, /<rect data-ts-key="part-decisions:[^"]*:decisions-3" fill="var\(--text-3\)"/);
-    assert.match(html, /Each bar stacks input \(uncached\), cached, output, thought, tool-use, decisions, bottom to top/, "the parts are in the chart's description");
+    assert.match(html, /柱体从下到上依次为输入（未缓存）、缓存、输出、思考、工具使用、审批/, "the parts are in the chart's description");
     assert.ok(html.match(/<rect data-ts-key="calls:[^>]*>/g).every((bar) => /fill="transparent"/.test(bar)), "the focus target is clear under its parts");
-    assert.match(html, /call 3/, "the cursor line numbers the call");
+    assert.match(html, /第 3 次调用/, "the cursor line numbers the call");
   });
 });
 
@@ -326,11 +326,11 @@ describe("the call at the cursor", () => {
     ];
     const html = render(UsageLineChart, { props: { points: buildUsageTimeline(frames), viewIndex: 2 } }).body;
     assert.match(html, /data-tip="provider\/model-with-a-very-long-identifier"/);
-    assert.match(html, /2\.4K in/);
-    assert.match(html, /90 out/);
-    assert.match(html, /25 cache/);
+    assert.match(html, /2400 输入/);
+    assert.match(html, /90 输出/);
+    assert.match(html, /25 缓存/);
     assert.match(html, /2s/);
-    assert.match(html, /1\.2K tok\/s/);
+    assert.match(html, /1245 词元\/秒/);
     assert.match(html, /class="cursor-call[^"]*" dir="ltr"/, "numeric fields keep their order in RTL");
     const source = readFileSync(new URL("./UsageLineChart.svelte", import.meta.url), "utf8");
     assert.match(source, /\.cursor-call \{[^}]*flex-wrap: wrap;/, "the readout wraps rather than clipping");
@@ -338,7 +338,7 @@ describe("the call at the cursor", () => {
 
   it("says when the call reported no usage", () => {
     const html = render(UsageLineChart, { props: { points: buildUsageTimeline([ended(100, null)]), viewIndex: 1 } }).body;
-    assert.match(html, /Usage not reported/);
+    assert.match(html, /用量未报告/);
   });
 
   it("leads each figure with the tooltip's icon for it, and gives a call that took no time no rate", () => {
@@ -348,7 +348,7 @@ describe("the call at the cursor", () => {
     for (const icon of ["cpu", "clock", "hash", "arrow-down-to-line", "arrow-up-from-line", "database-zap", "timer"]) {
       assert.match(readout, new RegExp(`class="reading[^"]*"[^>]*>\\s*<svg[^>]*lucide-${icon}\\b`), icon);
     }
-    assert.doesNotMatch(readout, /tok\/s|lucide-gauge/, "no rate over zero seconds");
+    assert.doesNotMatch(readout, /词元\/秒|lucide-gauge/, "no rate over zero seconds");
     assert.match(readout, /class="fade-end"[^>]*>gpt-5\.4-mini</, "the model fades rather than ending in an ellipsis");
   });
 });
@@ -356,7 +356,7 @@ describe("the call at the cursor", () => {
 /* The Session Manager's tip pattern: an icon in place of each key, kept from assistive tech, and a
    value worded to name its own metric, so the row reads whole with no key and no bare icon. */
 describe("the token chart's tooltip rows", () => {
-  const names = { Model: /gpt-5\.4-mini/, Models: /gpt-5\.4-mini.*other/, Call: /^call \d/, Calls: /^\d+ calls · \d+–\d+$/, Running: /so far$/, At: /^\+\d/ };
+  const names = { 调用: /^第 \d+ 次调用$/, 调用次数: /^\d+ 次调用 · \d+–\d+$/, 运行中: /（累计）$/, 时间: /^\+\d/ };
   const every = { input_tokens: 900, output_tokens: 300, thought_tokens: 40, cached_tokens: 200, tool_use_tokens: 20, total_tokens: 1260 };
 
   for (const [label, frames] of [
@@ -371,11 +371,12 @@ describe("the token chart's tooltip rows", () => {
       const shown = fields.filter((field) => field.value);
       assert.equal(rows.length, shown.length, "one icon per row that has a value");
       assert.doesNotMatch(card, /tip-card-key/, "no text key beside the icon");
+      const expectedNames = { ...names, 模型: label === "merged calls" ? /gpt-5\.4-mini.*other/ : /^gpt-5\.4-mini$/ };
       rows.forEach(([, svg, value], i) => {
         const { key } = shown[i];
         assert.match(svg, /class="lucide-icon lucide/, `${key} draws a Lucide icon`);
         const category = TOKEN_CATEGORIES.find((c) => TOKEN_CATEGORY_STYLES[c].label === key);
-        const name = category ? new RegExp(`${TOKEN_CATEGORY_STYLES[category].label.replace(/[()]/g, "\\$&")}$`) : names[key];
+        const name = category ? new RegExp(`${TOKEN_CATEGORY_STYLES[category].label.replace(/[()]/g, "\\$&")}$`) : expectedNames[key];
         assert.match(value.replace(/[\u2068\u2069]/g, ""), name, `${key}'s value says what it is: "${value}"`);
       });
     });
@@ -427,7 +428,7 @@ describe("one line per model", () => {
   it("draws each model's running total, largest first, and sums those past the styled ones", () => {
     const { lines } = slotsOf(frames);
     assert.equal(MODEL_LINE_STYLES.length, 4);
-    assert.deepEqual(lines.map((line) => line.label), ["big", "mid", "small", "tiny", "2 other models"]);
+    assert.deepEqual(lines.map((line) => line.label), ["big", "mid", "small", "tiny", "其他 2 个模型"]);
     assert.deepEqual(lines.map((line) => line.line), [0, 1, 2, 3, null]);
     assert.equal(lines[0].running.at(-1), 2_000_000);
     assert.equal(lines[4].running.at(-1), 2 * (100 + 10), "the rest are one summed line");
@@ -494,8 +495,8 @@ describe("workflow activity on the token chart", () => {
     assert.ok(html.indexOf('data-ts-key="wait:') < html.indexOf('data-ts-key="calls:'), "wait bars are behind calls");
     assert.ok(html.indexOf('data-ts-key="tool:') < html.indexOf('data-ts-key="calls:'), "tool ticks are behind calls");
     const source = readFileSync(new URL("./UsageLineChart.svelte", import.meta.url), "utf8");
-    assert.match(source, /"Tools"/);
-    assert.match(source, /Approval \/ callback waits\$\{/);
+    assert.match(source, /"工具"/);
+    assert.match(source, /审批及回调等待\$\{/);
   });
 
   /* run100k drew ~33,000 tool rects, one per call, two pixels wide each, on a plot of a few
@@ -584,7 +585,7 @@ describe("the total line and the legend switches", () => {
   it("renders every legend entry as a pressed switch and no scale heading", () => {
     const html = render(UsageLineChart, { props: { points, viewIndex: frames.length } }).body;
     const names = [...html.matchAll(/<button type="button" class="entry[^"]*" aria-pressed="true"[^>]*>.*?<span class="line-name[^>]*>([^<]*)<\/span><\/button>/g)].map((match) => match[1]);
-    assert.deepEqual(names, ["Each call", "Total", "big", "mid", "small"]);
+    assert.deepEqual(names, ["单次调用", "总计", "big", "mid", "small"]);
     assert.doesNotMatch(html, /class="legend"[^>]*aria-hidden/, "the switches are not hidden from assistive tech");
     /* The scale is the time axis and the decade grid. A heading for it was a row of dead space. */
     assert.doesNotMatch(html, /Over time/);

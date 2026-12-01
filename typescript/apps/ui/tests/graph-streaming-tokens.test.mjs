@@ -29,15 +29,15 @@ const ended = frame("model_interaction_ended", { model: "claude", usage });
 describe("Model interaction token counts", () => {
   it("show a muted streaming placeholder instead of 0 while the first reply streams", () => {
     assert.deepEqual(metrics(streaming), {
-      input: "streaming… (pending)",
-      output: "streaming… (pending)"
+            输入: "正在生成… (pending)",
+      输出: "正在生成… (pending)"
     });
   });
 
   it("settle to the final totals when the interaction ends", () => {
     assert.deepEqual(metrics([...streaming, ended]), {
-      input: "1,200 (neutral)",
-      output: "340 (neutral)"
+            输入: "1,200 (neutral)",
+      输出: "340 (neutral)"
     });
   });
 
@@ -47,8 +47,8 @@ describe("Model interaction token counts", () => {
       frame("model_interaction_started", { model: "claude" })
     ];
     assert.deepEqual(metrics([...streaming, ended, ...next]), {
-      input: "1,200 + streaming… (pending)",
-      output: "340 + streaming… (pending)"
+            输入: "1,200 + 正在生成… (pending)",
+      输出: "340 + 正在生成… (pending)"
     });
   });
 

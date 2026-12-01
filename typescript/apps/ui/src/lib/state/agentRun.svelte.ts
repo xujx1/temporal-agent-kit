@@ -83,7 +83,7 @@ const snapshotItems = 30;
 const snapshotSessions = 50;
 
 /* Nothing is retried against a purged workflow: no request here carries an idempotency key. */
-const GONE_MESSAGE = "This session's workflow no longer exists in Temporal.";
+const GONE_MESSAGE = "Temporal 中已找不到此会话的工作流。";
 
 /**
  * A session row built from a stored run, enough to address its frames.
@@ -496,7 +496,7 @@ export class AgentRunController {
     void this.attach(this.lastResumeOffset).catch((error: unknown) => {
       if (!isAbortError(error) && this.session?.workflow_id === session.workflow_id) {
         this.connectionError =
-          error instanceof Error ? error.message : "Failed to reconnect.";
+          error instanceof Error ? error.message : "重新连接失败。";
       }
     });
   };
@@ -1039,7 +1039,7 @@ export class AgentRunController {
            workflow's, so a list that is slow to answer holds none of it up. The lists load
            even if opening it fails. */
         try {
-          streaming = await this.#openSession(painted, connectionVersion, "Failed to initialize agent session.");
+          streaming = await this.#openSession(painted, connectionVersion, "初始化智能体会话失败。");
         } finally {
           void this.#confirmBootSession(painted, linkedSessionId, connectionVersion);
         }
@@ -1056,11 +1056,11 @@ export class AgentRunController {
         return;
       }
       this.session = session;
-      streaming = await this.#openSession(session, connectionVersion, "Failed to initialize agent session.");
+      streaming = await this.#openSession(session, connectionVersion, "初始化智能体会话失败。");
     } catch (error) {
       if (this.#isCurrentConnection(connectionVersion) && !isAbortError(error)) {
         this.connectionError =
-          error instanceof Error ? error.message : "Failed to initialize agent session.";
+          error instanceof Error ? error.message : "初始化智能体会话失败。";
       }
     } finally {
       if (!streaming && this.#isCurrentConnection(connectionVersion)) this.connecting = false;
@@ -1097,7 +1097,7 @@ export class AgentRunController {
       await this.#switchSession(session);
     } catch (error) {
       if (this.#isCurrentConnection(connectionVersion) && !isAbortError(error)) {
-        this.sessionsError = error instanceof Error ? error.message : "Failed to load sessions.";
+        this.sessionsError = error instanceof Error ? error.message : "加载会话失败。";
       }
     }
   }
@@ -1202,7 +1202,7 @@ export class AgentRunController {
       this.#applySessionExecutionStates(page.sessions);
       this.sessionsNextPageToken = page.next_page_token;
     } catch (error) {
-      this.sessionsError = error instanceof Error ? error.message : "Failed to load older sessions.";
+      this.sessionsError = error instanceof Error ? error.message : "加载更早的会话失败。";
     } finally {
       this.loadingOlderSessions = false;
     }
@@ -1216,7 +1216,7 @@ export class AgentRunController {
       await this.#loadSessions();
     } catch (error) {
       this.sessionsError =
-        error instanceof Error ? error.message : "Failed to refresh sessions.";
+        error instanceof Error ? error.message : "刷新会话失败。";
     } finally {
       this.refreshingSessions = false;
     }
@@ -1232,7 +1232,7 @@ export class AgentRunController {
       // as "no sessions", so the failure is the thing to show.
       if (!this.#sessionsLoaded) {
         this.sessionsError =
-          error instanceof Error ? error.message : "Failed to load sessions.";
+          error instanceof Error ? error.message : "加载会话失败。";
       }
     }
   }
@@ -1306,7 +1306,7 @@ export class AgentRunController {
         agents.find((item) => item.key === "qa") ??
         agents[0];
 
-      if (!agent) throw new Error("No agent is registered.");
+      if (!agent) throw new Error("尚未注册智能体。");
 
       const session = await this.#api.createSession(
         data === undefined
@@ -1337,11 +1337,11 @@ export class AgentRunController {
       this.#streamInBackground(
         this.attach(0),
         connectionVersion,
-        "Failed to create agent session."
+        "创建智能体会话失败。"
       );
     } catch (error) {
       if (this.#isCurrentConnection(connectionVersion) && !isAbortError(error)) {
-        const message = error instanceof Error ? error.message : "Failed to create agent session.";
+        const message = error instanceof Error ? error.message : "创建智能体会话失败。";
         if (switched) this.connectionError = message;
         else this.createError = message;
       }
@@ -1363,7 +1363,7 @@ export class AgentRunController {
       session = await this.#resolveSessionById(sessionId);
     }
     if (!session) {
-      this.sessionsError = `No session ${sessionId} in the session manager.`;
+      this.sessionsError = `会话管理器中找不到会话 ${sessionId}。`;
       return;
     }
     await this.#switchSession(session);
@@ -1397,11 +1397,11 @@ export class AgentRunController {
 
     let streaming = false;
     try {
-      streaming = await this.#openSession(session, connectionVersion, "Failed to load selected session.");
+      streaming = await this.#openSession(session, connectionVersion, "加载所选会话失败。");
     } catch (error) {
       if (this.#isCurrentConnection(connectionVersion) && !isAbortError(error)) {
         this.connectionError =
-          error instanceof Error ? error.message : "Failed to load selected session.";
+          error instanceof Error ? error.message : "加载所选会话失败。";
       }
     } finally {
       if (!streaming && this.#isCurrentConnection(connectionVersion)) this.connecting = false;
@@ -1733,7 +1733,7 @@ export class AgentRunController {
     void this.attach(this.lastResumeOffset).catch((error: unknown) => {
       if (!isAbortError(error) && this.session?.workflow_id === session.workflow_id) {
         this.connectionError =
-          error instanceof Error ? error.message : "Failed to stream messages.";
+          error instanceof Error ? error.message : "读取消息流失败。";
         this.#settleOutstandingMessages();
       }
     });
@@ -1833,7 +1833,7 @@ export class AgentRunController {
       await this.#refreshWorkflowExecutionState(targetWorkflowId);
     } catch (error) {
       this.connectionError =
-        error instanceof Error ? error.message : "Failed to check workflow status.";
+        error instanceof Error ? error.message : "查询工作流状态失败。";
       return false;
     }
     if (this.#isWorkflowClosed(targetWorkflowId)) {
@@ -1902,7 +1902,7 @@ export class AgentRunController {
         return true;
       }
       this.connectionError =
-        error instanceof Error ? error.message : "Failed to send message.";
+        error instanceof Error ? error.message : "发送消息失败。";
       // The send failed, so no message_id was ever handed back and nothing is outstanding
       // for it. Anything else still in flight keeps its own entry.
       this.sending = this.#awaitingMessages.size > 0;
@@ -1928,7 +1928,7 @@ export class AgentRunController {
       reply = await this.#api.submitMessage({ session_id: workflowId, message });
     } catch (error) {
       this.connectionError =
-        error instanceof Error ? error.message : "Failed to send message to subagent.";
+        error instanceof Error ? error.message : "向子智能体发送消息失败。";
       return false;
     }
     if (reply.disposition === "joined" && this.#mergedTurns.get(workflowId) === reply.turn_number) {
@@ -1942,7 +1942,7 @@ export class AgentRunController {
         this.connectionError =
           error instanceof Error
             ? error.message
-            : "Failed to stream subagent events.";
+            : "读取子智能体事件流失败。";
       }
     });
     return true;
@@ -1989,17 +1989,17 @@ export class AgentRunController {
     reason?: string
   ): Promise<void> {
     const session = this.session;
-    if (!session) throw new Error("No active session.");
+    if (!session) throw new Error("当前没有活动会话。");
     if (this.sessionGone) throw new Error(GONE_MESSAGE);
     if (!this.#isKnownWorkflowId(workflowId)) {
-      throw new Error("Cannot resolve approval for an unknown agent workflow.");
+      throw new Error("找不到对应的智能体工作流，无法处理审批。");
     }
 
     await this.#api.approve({
       session_id: workflowId,
       tool_id: toolId,
       approved,
-      reason: approved ? null : reason?.trim() || "Rejected in chat.",
+      reason: approved ? null : reason?.trim() || "已在对话中拒绝。",
       remember: approved && remember
     });
   }
@@ -2011,10 +2011,10 @@ export class AgentRunController {
     toolId: string,
     outcome: { result: unknown } | { error: string }
   ): Promise<void> {
-    if (!this.session) throw new Error("No active session.");
+    if (!this.session) throw new Error("当前没有活动会话。");
     if (this.sessionGone) throw new Error(GONE_MESSAGE);
     if (!this.#isKnownWorkflowId(workflowId)) {
-      throw new Error("Cannot answer a callback for an unknown agent workflow.");
+      throw new Error("找不到对应的智能体工作流，无法响应回调。");
     }
     await this.#api.provideCallbackResult({ session_id: workflowId, tool_id: toolId, ...outcome });
   }
@@ -2083,7 +2083,7 @@ export class AgentRunController {
       await this.#loadAgentsFresh();
     } catch (error) {
       this.agentsError =
-        error instanceof Error ? error.message : "Failed to refresh agents.";
+        error instanceof Error ? error.message : "刷新智能体列表失败。";
     } finally {
       this.refreshingAgents = false;
     }

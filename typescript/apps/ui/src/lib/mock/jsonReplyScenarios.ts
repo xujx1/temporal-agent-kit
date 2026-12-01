@@ -80,24 +80,24 @@ function scenario(name: string, label: string, frames: AgentSseFrame[]): MockSce
 }
 
 /** The group every reply fixture files under in the dev tools; each is named by its session's label. */
-export const JSON_REPLY_GROUP = "Chat";
+export const JSON_REPLY_GROUP = "对话";
 
 /* Built on call: frame() advances a shared offset counter, so module-level fixtures would
    be a side effect production builds could not drop. */
 export function jsonReplyScenarios(): Record<string, MockScenario> {
   const ana = { name: "Ana Souza", email: "ana@example.com", company: "Northwind", status: "active" };
 
-  const demo = scenario("demo", "Demo JSON", turn(1, "Clean up these CRM rows.", [
+  const demo = scenario("demo", "JSON 示例", turn(1, "Clean up these CRM rows.", [
     { stream: pretty({ records: [ana], skipped: [] }), output: { records: [ana], skipped: [] } }
   ]));
 
-  const empty = scenario("empty", "Empty JSON", turn(1, "Clean up these CRM rows.", [
+  const empty = scenario("empty", "空 JSON", turn(1, "Clean up these CRM rows.", [
     { stream: "{}", output: {} },
     { stream: pretty({ records: [], skipped: [] }), output: { records: [], skipped: [] } }
   ]));
   const attachments = {
     ...empty,
-    sessions: empty.sessions.map((session) => ({ ...session, workflow_id: `${session.workflow_id}-attachments`, label: "Attachments" })),
+    sessions: empty.sessions.map((session) => ({ ...session, workflow_id: `${session.workflow_id}-attachments`, label: "附件" })),
     agentInterface: [
       {
         name: "ask_with_files",
@@ -129,7 +129,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
   } satisfies MockScenario;
   const script = {
     ...empty,
-    sessions: empty.sessions.map((session) => ({ ...session, workflow_id: `${session.workflow_id}-script`, label: "Script composer" })),
+    sessions: empty.sessions.map((session) => ({ ...session, workflow_id: `${session.workflow_id}-script`, label: "脚本编辑器" })),
     agentInterface: [
       {
         name: "run_script",
@@ -145,7 +145,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
       }
     ]
   } satisfies MockScenario;
-  const queue = scenario("queue", "Queued messages", [
+  const queue = scenario("queue", "已排队的消息", [
     frame("message_accepted", {
       type: "message_accepted",
       ...meta(1, 0),
@@ -170,7 +170,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
     })
   ]);
 
-  const one = scenario("one", "One JSON", turn(1, "Clean up this CRM row.", [
+  const one = scenario("one", "单条 JSON", turn(1, "Clean up this CRM row.", [
     { output: { records: [{ name: "Jo", email: "a@b.co", company: "X", status: "prospect" }], skipped: ["1 row"] } }
   ]));
 
@@ -192,7 +192,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
     })),
     skipped: Array.from({ length: 40 }, (_, i) => `row ${i + 1001}: email missing`)
   };
-  const huge = scenario("huge", "Huge JSON (1,000 records)", turn(1, "Clean up all 1,040 CRM rows.", [
+  const huge = scenario("huge", "大型 JSON（1,000 条记录）", turn(1, "Clean up all 1,040 CRM rows.", [
     { stream: JSON.stringify(hugeOutput), output: hugeOutput, chunk: 8192 }
   ]));
 
@@ -297,7 +297,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
     ];
   }
 
-  const worst = scenario("worst", "Worst-case JSON", [
+  const worst = scenario("worst", "JSON 边界情况", [
     ...turn(1, "Score and clean these rows (output has a text field).", [{ stream: pretty(textAmongFields), output: textAmongFields }]),
     ...turn(2, "Explain the plan (output has a message field).", [
       { output: { message: "Merged 2 duplicates.", next_steps: ["Review row 9", "Re-import"], confidence: 0.4 } }
@@ -376,7 +376,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
      thought summary, a question being approved, an evaluator's reason and a mount description. */
   const at = () => ({ ...meta(4, (clock += 0.5)), message_id: "msg-4-0" });
   const plan = "Plan the **Lisbon** offsite and `book` it — see [the brief](https://example.com/brief)";
-  const markdown = scenario("markdown", "Markdown replies", [
+  const markdown = scenario("markdown", "Markdown 回复", [
     ...turn(1, "Show me every awkward markdown shape.", [{ stream: hostile, output: { text: hostile }, chunk: 7, annotations: citations }], "ask"),
     ...turn(2, "Forty code blocks, please.", [{ stream: codeHeavy, output: { text: codeHeavy }, chunk: 400 }], "ask"),
     ...turn(3, "Lay out the rollout as lists.", [{ stream: lists, output: { text: lists }, chunk: 2 }], "ask"),
@@ -421,7 +421,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
     rows: Array.from({ length: 500 }, (_, i) => ({ id: i, path: `/workspace/${"segment/".repeat(8)}record-${i}.json`, value: "x".repeat(80) }))
   };
   const longAt = (turnNumber: number, delta = 0.2) => ({ ...meta(turnNumber, (clock += delta)), message_id: `long-${turnNumber}` });
-  const longcontent = scenario("longcontent", "Long content", [
+  const longcontent = scenario("longcontent", "长内容", [
     frame("message_accepted", { type: "message_accepted", ...longAt(1), handler: "ask", payload: { text: pastedScript }, disposition: "opened" }),
     frame("turn_started", { type: "turn_started", ...longAt(1) }),
     frame("message_handler_start", { type: "message_handler_start", ...longAt(1) }),
@@ -480,7 +480,7 @@ export function jsonReplyScenarios(): Record<string, MockScenario> {
     "A remote image that must not load: ![Remote tracking pixel](https://tracker.example/pixel.png?session=7f3c1a)\n\n" +
     "An SVG that must not render: ![Inline SVG with a script](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIG9ubG9hZD0iYWxlcnQoMSkiLz4=)\n\n" +
     `And a render the API no longer has: ![Expired render](${goneBlob})`;
-  const images = scenario("images", "Images", [
+  const images = scenario("images", "图片", [
     ...toolTurn(1),
     ...turn(2, "Show the chart with an Arabic caption, then the full-size render.", [{ stream: rtl, output: { text: rtl }, chunk: 600 }, { output: { text: tooLarge } }], "ask"),
     ...turn(3, "Show me the weekly signups chart.", [{ stream: reply, output: { text: reply }, chunk: 160 }], "ask")
@@ -527,5 +527,5 @@ export function codeModeScenario(): MockScenario {
     frame("tool_start", { type: "tool_start", ...cm(), tool_id: "cm-host", tool_name: "run_temporal_code", tool_input: { script: hostScript } }),
     ...children
   ];
-  return { ...scenario("codemode", "Code Mode host", codemodeFrames), instantFrames: codemodeFrames.length - 6 };
+  return { ...scenario("codemode", "代码模式宿主", codemodeFrames), instantFrames: codemodeFrames.length - 6 };
 }

@@ -21,6 +21,67 @@
     | "complete"
     | "error";
 
+  const statusLabels: Record<string, string> = {
+    idle: "空闲",
+    available: "可用",
+    starting: "启动中",
+    connecting: "连接中",
+    thinking: "思考中",
+    planning: "规划中",
+    reasoning: "推理中",
+    model: "模型",
+    tool: "工具",
+    approval: "等待审批",
+    retrying: "重试中",
+    stuck: "停滞",
+    delegating: "委派中",
+    queued: "已排队",
+    blocked: "受阻",
+    closed: "已关闭",
+    complete: "已完成",
+    error: "错误",
+    annotated: "已标注",
+    approved: "已批准",
+    awaiting: "等待中",
+    cancelled: "已取消",
+    captured: "已记录",
+    claimed: "已接收",
+    delivered: "已送达",
+    denied: "已拒绝",
+    done: "已完成",
+    dropped: "已丢弃",
+    evaluating: "评估中",
+    failed: "失败",
+    finished: "已结束",
+    flowing: "传输中",
+    joined: "已加入",
+    replied: "已回复",
+    requested: "已请求",
+    running: "运行中",
+    started: "已开始",
+    stopped: "已停止",
+    streaming: "生成中",
+    unavailable: "不可用",
+    unknown: "未知",
+    unreached: "未到达",
+    waiting: "等待中",
+    approve: "批准",
+    deny: "拒绝",
+    escalate: "转人工",
+    ok: "成功",
+    dispatched: "已分发",
+    pending: "待处理",
+    rejected: "已拒绝",
+    superseded: "已取代",
+    degraded: "详情缺失"
+  };
+
+  export function statusLabel(value: string): string {
+    const [state, count] = value.split(" ×");
+    const label = state && Object.hasOwn(statusLabels, state) ? statusLabels[state] : null;
+    return label ? (count ? `${label} ×${count}` : label) : value;
+  }
+
   /**
    * One status, one hue, wherever it is drawn. Exported because a status is not
    * always a chip: the session anchor spends it on a single pip, and a second
@@ -144,7 +205,7 @@
 
 {#if plain}
   <Chip tone={STATUS_TONES[kind]} {size} fill="quiet" toned dense>
-    <span class="status-text word">{label}</span>
+    <span class="status-text word">{statusLabel(label)}</span>
   </Chip>
 {:else}
   <Chip tone={STATUS_TONES[kind]} {size} {fill} toned={fill !== "filled"} {active} ring={active} dense={compact}>
@@ -153,7 +214,7 @@
         <Icon size={iconSize} />
       </span>
     {/snippet}
-    <span class="status-text">{label}</span>
+    <span class="status-text">{statusLabel(label)}</span>
     {#if detail && !compact}
       <span class="status-detail">{detail}</span>
     {/if}

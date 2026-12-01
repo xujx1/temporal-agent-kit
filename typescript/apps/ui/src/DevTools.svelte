@@ -119,7 +119,7 @@
     };
   });
   const status = $derived(
-    [offline && "dev server disconnected", devErrors.length && `${devErrors.length} ${devErrors.length === 1 ? "error" : "errors"}`].filter(Boolean).join(", ")
+    [offline && "已断开与开发服务器的连接", devErrors.length && `${devErrors.length} 个错误`].filter(Boolean).join("，")
   );
 
   $effect(() => sessionStorage.setItem(OPEN_KEY, open ? "1" : "0"));
@@ -207,13 +207,13 @@
   style:top={carried ? `${carried.top}px` : undefined}
 >
   {#if open}
-    <section class="dev-tools-panel" id="dev-tools-panel" aria-label="Dev tools" bind:this={panel}>
+    <section class="dev-tools-panel" id="dev-tools-panel" aria-label="开发者工具" bind:this={panel}>
       <header class="surface-head">
-        <h2 class="head-name"><span class="kicker head-kind">Dev tools</span><span class="dev-tools-note">Development only · not in production builds</span></h2>
-        <IconButton label="Reset saved state" tip="Reset saved state&#10;Layout, preferences and recent runs, as on a first visit" onclick={() => (clearSavedState([localStorage, sessionStorage]), location.reload())}>
+        <h2 class="head-name"><span class="kicker head-kind">开发者工具</span><span class="dev-tools-note">仅在开发环境中可用</span></h2>
+        <IconButton label="重置已保存的状态" tip="重置已保存的状态&#10;清除布局、偏好设置与最近运行记录，恢复首次访问时的状态" onclick={() => (clearSavedState([localStorage, sessionStorage]), location.reload())}>
           <RotateCcw size={13} aria-hidden="true" />
         </IconButton>
-        <IconButton label="Hide dev tools" tip="Hide dev tools for this tab&#10;⌥D brings them back" onclick={() => ((open = false), (hidden = true))}>
+        <IconButton label="隐藏开发者工具" tip="在此标签页隐藏开发者工具&#10;按 ⌥D 可重新打开" onclick={() => ((open = false), (hidden = true))}>
           <EyeOff size={13} aria-hidden="true" />
         </IconButton>
       </header>
@@ -221,20 +221,20 @@
         <ScenarioPicker {catalog} {current} {variant} {recent} onchoose={choose} />
       </div>
       {#if offline}
-        <p class="dev-tools-alert" role="status">Dev server disconnected. Changes won't load until it's back.</p>
+        <p class="dev-tools-alert" role="status">开发服务器连接已断开，恢复连接后将继续加载更改。</p>
       {/if}
       {#if devErrors.length}
         <section class="dev-tools-errors" aria-labelledby="dev-tools-errors-head">
           <header class="dev-tools-errors-head">
-            <h3 class="kicker" id="dev-tools-errors-head">Errors <span class="dev-tools-errors-count">{devErrors.length}</span></h3>
-            <Chip size="xs" fill="quiet" onclick={clearDevErrors}>Clear</Chip>
+            <h3 class="kicker" id="dev-tools-errors-head">错误 <span class="dev-tools-errors-count">{devErrors.length}</span></h3>
+            <Chip size="xs" fill="quiet" onclick={clearDevErrors}>清空</Chip>
           </header>
           <ol class="dev-tools-error-list">
             {#each devErrors as error (error.message)}
               <li><span class="dev-tools-error-message">{error.message}</span>{#if error.count > 1}<span class="dev-tools-error-times">×{error.count}</span>{/if}</li>
             {/each}
           </ol>
-          <p class="dev-tools-note">Stack traces are in the browser console.</p>
+          <p class="dev-tools-note">可在浏览器控制台查看调用栈。</p>
         </section>
       {/if}
     </section>
@@ -245,14 +245,14 @@
       bind:this={button}
       type="button"
       class="dev-tools-button"
-      aria-label={["Dev tools", badge, status].filter(Boolean).join(", ")}
+      aria-label={["开发者工具", badge, status].filter(Boolean).join("，")}
       aria-expanded={open}
       data-updating={updating || undefined}
       data-turning={turning || undefined}
       data-offline={offline || undefined}
       onanimationiteration={() => !updating && (turning = false)}
       aria-controls="dev-tools-panel"
-      data-tip="Dev tools&#10;⌥D"
+      data-tip="开发者工具&#10;⌥D"
       data-tip-align="end"
       onpointerdown={press}
       onpointermove={move}

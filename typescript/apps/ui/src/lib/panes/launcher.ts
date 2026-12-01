@@ -23,7 +23,7 @@ export interface LauncherItem {
   dividerBefore: boolean;
 }
 
-export const PINNED_REASON = "Pinned — unpin it to close";
+export const PINNED_REASON = "已固定，取消固定后即可关闭";
 
 /** Every kind, in registry order, so a row never moves under the pointer. */
 export function launcherItems(stacks: readonly PaneStack[]): LauncherItem[] {

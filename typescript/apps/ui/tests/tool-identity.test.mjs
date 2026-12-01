@@ -51,7 +51,7 @@ function lineAt(text, index) {
    .allow-tools-icon is a control, not a span, and amber would be a legitimate choice there. */
 const claimsTool = (text, index) =>
   /\btool\b/.test(enclosingSelector(text, index)) ||
-  /\btool\b/.test(lineAt(text, index).replaceAll(/--(tool|warning)/g, ""));
+  /\b(?:tool|toolUse)\b/.test(lineAt(text, index).replaceAll(/--(tool|warning)/g, ""));
 
 const files = sourceFiles(root);
 const sources = files.map((path) => ({

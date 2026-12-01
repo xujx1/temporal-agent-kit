@@ -46,7 +46,7 @@ describe("buildReplayMarkers", () => {
         index: 2,
         turnNumber: 1,
         tone: "approval",
-        label: "approval requested"
+        label: "已请求审批"
       }
     ]);
   });

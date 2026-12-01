@@ -35,13 +35,13 @@ describe("the State Flow minimap toggle", () => {
     const body = flow({});
     assert.doesNotMatch(body, /svelte-flow__minimap/);
     assert.doesNotMatch(body, /minimap-toggle-panel[^"]*open/);
-    assert.match(body, /aria-label="Show minimap"/);
+    assert.match(body, /aria-label="显示缩略图"/);
   });
 
   it("shows the minimap once chosen, with its hide button pinned on it", () => {
     const body = flow({ flowMinimap: true });
     assert.match(body, /svelte-flow__minimap/);
-    assert.match(body, /minimap-toggle-panel[^"]*open[\s\S]*?aria-label="Hide minimap"/);
+    assert.match(body, /minimap-toggle-panel[^"]*open[\s\S]*?aria-label="隐藏缩略图"/);
   });
 
   it("keeps the toggle out of the zoom controls, away from the minimap", () => {

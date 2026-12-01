@@ -236,7 +236,7 @@ export class ClientToolCoordinator {
       } else {
         this.#statuses[pending.request.toolId] = {
           state: "failed",
-          error: error instanceof Error ? error.message : "Could not send the response."
+          error: error instanceof Error ? error.message : "发送响应失败。"
         };
       }
     }

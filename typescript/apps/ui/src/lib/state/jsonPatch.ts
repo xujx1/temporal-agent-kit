@@ -108,7 +108,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
 
   for (const op of ops) {
     if (op == null || typeof op.path !== "string") {
-      return { doc: next, applied, error: "a patch op arrived with no path" };
+      return { doc: next, applied, error: "变更操作缺少路径" };
     }
     if (op.op !== "add" && op.op !== "replace" && op.op !== "remove") {
       /* Not a gap to fill: the harness promises three kinds, so a fourth means
@@ -117,7 +117,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
       return {
         doc: next,
         applied,
-        error: `unsupported op ${JSON.stringify(op.op)} at ${op.path || "/"}`
+        error: `路径 ${op.path || "/"} 不支持操作 ${JSON.stringify(op.op)}`
       };
     }
 
@@ -125,7 +125,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
     if (tokens.some((token) => FORBIDDEN_TOKENS.has(token))) {
       /* State keys can be model-invented, and writing through one of these
          reaches the prototype chain rather than the document. */
-      return { doc: next, applied, error: `unsafe pointer ${op.path}` };
+      return { doc: next, applied, error: `不安全的指针 ${op.path}` };
     }
 
     /* The whole document, which is what `ref.set()` emits. */
@@ -145,7 +145,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
       return {
         doc: next,
         applied,
-        error: `no container at ${buildPointer(tokens) || "/"} for ${op.op} ${op.path}`
+        error: `在 ${buildPointer(tokens) || "/"} 处找不到执行 ${op.op} ${op.path} 所需的容器`
       };
     }
 
@@ -160,7 +160,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
         return {
           doc: next,
           applied,
-          error: `${op.op} ${op.path} is outside an array of ${parent.length}`
+          error: `${op.op} ${op.path} 超出数组范围（长度 ${parent.length}）`
         };
       }
       landed = index;
@@ -177,7 +177,7 @@ export function applyOps(doc: JsonValue, ops: readonly JsonPatchOp[]): PatchResu
       before = parent[last];
       if (op.op === "remove") {
         if (!(last in parent)) {
-          return { doc: next, applied, error: `remove ${op.path} — no such key` };
+          return { doc: next, applied, error: `无法移除 ${op.path}，键不存在` };
         }
         delete parent[last];
       } else {

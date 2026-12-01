@@ -46,14 +46,14 @@ describe("the State Flow before its first turn", () => {
   });
 
   it("names the agent and the handlers it declares", () => {
-    assert.match(body, /Each turn Parent agent takes/);
-    assert.match(body, /It accepts\s*<code>ask<\/code>, <code>cancel<\/code>\./);
+    assert.match(body, /这里会展示 Parent agent 每轮的模型调用和工具执行流程/);
+    assert.match(body, /可接收\s*<code>ask<\/code>、<code>cancel<\/code>。/);
   });
 
   it("replaces the root box until the run has a turn", () => {
-    assert.match(flow(false), /No turns yet/);
+    assert.match(flow(false), /暂无轮次/);
     assert.doesNotMatch(flow(false), /flow-wrap/);
-    assert.doesNotMatch(flow(true), /No turns yet/);
+    assert.doesNotMatch(flow(true), /暂无轮次/);
     assert.match(flow(true), /flow-wrap/);
   });
 });

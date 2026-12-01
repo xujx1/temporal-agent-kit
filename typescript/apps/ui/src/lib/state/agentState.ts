@@ -62,9 +62,9 @@ export interface AgentStateDoc {
  * them into an empty object would invent one.
  */
 export const UNSYNCED_NOTE =
-  "No snapshot on this stream. A state's snapshot is published once, when the agent " +
-  "registers it, so a stream attached past that offset carries only the patches. " +
-  "Reload the session from the start of its history to pick it up.";
+  "此事件流中没有状态快照。智能体注册状态时会发布一次快照。" +
+  "从该位置之后接入的事件流只包含变更。" +
+  "请从历史记录开头重新加载会话以获取快照。";
 
 /**
  * The three fields this projection reads off a timeline entry.
@@ -180,7 +180,7 @@ export function buildAgentStateDocs(
       /* The document is now whatever the ops before the bad one left, which is a
          state the agent really passed through — so it is kept and labelled,
          rather than blanked. */
-      existing.problem = `This patch could not be applied: ${result.error}.`;
+      existing.problem = `无法应用这项变更：${result.error}。`;
     }
   }
 

@@ -35,9 +35,9 @@ describe("the parent runtime subtitle", () => {
     const boundary = (id) => graph.nodes.find((node) => node.id === `${id}::agent-runtime`).data;
 
     const parent = boundary("wf-parent");
-    assert.equal(parent.title, "Parent agent runtime");
+    assert.equal(parent.title, "父智能体运行时");
     assert.doesNotMatch(parent.subtitle, /Billing Concierge/);
-    assert.equal(parent.subtitle, "model calls, tool execution, and internal state");
+    assert.equal(parent.subtitle, "模型调用、工具执行和内部状态");
     assert.match(boundary("wf-a").subtitle, /Refund checker/);
   });
 });

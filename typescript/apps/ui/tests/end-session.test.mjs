@@ -30,7 +30,7 @@ const markup = (display, props) =>
 describe("ending a session", () => {
   it("is not offered in the header", () => {
     const body = markup("launcher", { sessions: [session("wf-a")], sessionId: "wf-a" });
-    assert.doesNotMatch(body, /End session|session-actions-trigger|role="menu"/);
+    assert.doesNotMatch(body, /结束会话|session-actions-trigger|role="menu"/);
     assert.doesNotMatch(controls, /session-menu|Ellipsis/);
   });
 
@@ -40,9 +40,9 @@ describe("ending a session", () => {
       sessionId: "wf-c",
       closedWorkflowIds: []
     });
-    const label = "End session — Open AI Hello — Session wf-a";
+    const label = "结束会话 — Open AI Hello — Session wf-a";
     assert.match(body, new RegExp(`<button[^>]*aria-label="${label}"[^>]*data-tip="${label}"[^>]*>\\s*<svg[^>]*lucide-octagon-x`));
-    assert.doesNotMatch(body, /aria-label="End session[^"]*wf-b"/, "an ended session has nothing to end");
+    assert.doesNotMatch(body, /aria-label="结束会话[^"]*wf-b"/, "an ended session has nothing to end");
   });
 
   it("is revealed on row hover and focus, and always shown where there is no hover", () => {
@@ -56,9 +56,9 @@ describe("ending a session", () => {
         props: { target: { workflowId: "wf-a", name: "Hello", trigger: null }, onConfirm: async () => {}, onClose: () => {} }
       }).body
     );
-    assert.match(body, /End this session\?/);
-    assert.match(body, /The agent stops and you can't send to it again\. Its history stays viewable\./);
-    assert.match(body, /end-cancel[^"]*"[^>]*>\s*(<[^>]*>\s*)*Cancel[\s\S]*class="chip sm solid error[^"]*end-confirm[\s\S]*End session/);
+    assert.match(body, /结束此会话？/);
+    assert.match(body, /智能体将停止运行。你仍可查看会话历史，但无法继续发送消息。/);
+    assert.match(body, /end-cancel[^"]*"[^>]*>\s*(<[^>]*>\s*)*取消[\s\S]*class="chip sm solid error[^"]*end-confirm[\s\S]*结束会话/);
   });
 
   it("is wired to the controller from the manager only, and ends a session that is not on screen", async () => {

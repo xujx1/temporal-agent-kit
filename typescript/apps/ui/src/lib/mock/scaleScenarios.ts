@@ -1781,22 +1781,22 @@ const dataParam = (fallback: string) => new URLSearchParams(globalThis.location?
    transcript is too costly to build for every other fixture. Each entry says how it is listed
    beside how it is built, so a new fixture shows in the dev tools without a second list. */
 const SCALE_SCENARIOS: Record<string, ScenarioListing & { build: (name: string) => MockScenario }> = {
-  sessions200: { label: "200 sessions", group: "Sessions", build: () => ({ agents, sessions: sessionList(200), frames: [] }) },
-  sessions10k: { label: "10,000 sessions", group: "Sessions", build: () => ({ agents, sessions: sessionList(10_000), frames: [] }) },
-  sessionsworst: { label: "Worst sessions", group: "Sessions", build: () => sessionsWorst() },
+  sessions200: { label: "200 个会话", group: "会话", build: () => ({ agents, sessions: sessionList(200), frames: [] }) },
+  sessions10k: { label: "10,000 个会话", group: "会话", build: () => ({ agents, sessions: sessionList(10_000), frames: [] }) },
+  sessionsworst: { label: "会话列表边界情况", group: "会话", build: () => sessionsWorst() },
   sessionsbreak: {
-    label: "Pinned and archived",
-    group: "Sessions",
-    variants: { demo: "Demo", worst: "Worst case", empty: "Empty", allarchived: "All archived", single: "Single", one: "One each", many: "200", huge: "10,000" },
+    label: "已置顶与已归档",
+    group: "会话",
+    variants: { demo: "示例", worst: "边界情况", empty: "空列表", allarchived: "全部归档", single: "单条", one: "各一条", many: "200", huge: "10,000" },
     build: () => sessionsBreak(dataParam("demo"))
   },
   /* Nothing to reopen, so the console loads on its welcome. `data=worst` and `worst2` lead with
      the hostile names, all startable, `data=setup` keeps only agents that need init data, and
      `data=fail` fails every start. */
   nosession: {
-    label: "No session",
-    group: "Sessions",
-    variants: { demo: "Every agent", worst: "Worst names", worst2: "Worst names, later", setup: "Needs init data", fail: "Every start fails" },
+    label: "无会话",
+    group: "会话",
+    variants: { demo: "所有智能体", worst: "极端名称", worst2: "极端名称（后半组）", setup: "需要初始化数据", fail: "启动全部失败" },
     build: () => {
       const data = dataParam("demo");
       const worst = data === "worst" || data === "worst2";
@@ -1808,58 +1808,58 @@ const SCALE_SCENARIOS: Record<string, ScenarioListing & { build: (name: string) 
       return { agents: listed, sessions: [], frames: [], createError: data === "fail" ? "Session Manager is unreachable: connection refused." : undefined };
     }
   },
-  transcript5k: { label: "5,000 messages", group: "Chat", build: () => streamingTranscript(2500, "5,000 messages") },
-  frames100k: { label: "100,000 frames", group: "Replay and traces", build: () => streamingTranscript(12_500, "100,000 frames") },
-  run100k: { label: "100,000-frame run", group: "Replay and traces", build: () => run100k(false) },
-  run100ksettled: { label: "100,000-frame run, settled", group: "Replay and traces", build: () => run100k(true) },
-  dense5k: { label: "5,000 spans", group: "Replay and traces", build: (name) => dense(name, 1_250) },
-  dense50k: { label: "50,000 spans", group: "Replay and traces", build: (name) => dense(name, 12_500) },
-  timelineworst: { label: "Worst timeline", group: "Replay and traces", build: () => timelineWorst() },
-  timelinecaps: { label: "Timeline caps", group: "Replay and traces", build: () => timelineCaps() },
-  timelinegap: { label: "Timeline gap", group: "Replay and traces", build: () => timelineGap() },
-  logsworst: { label: "Worst logs", group: "Replay and traces", build: () => logsWorst() },
-  logsempty: { label: "No logs", group: "Replay and traces", build: (name) => logs(name, false) },
-  logsone: { label: "One log row", group: "Replay and traces", build: (name) => logs(name, true) },
+  transcript5k: { label: "5,000 条消息", group: "对话", build: () => streamingTranscript(2500, "5,000 messages") },
+  frames100k: { label: "100,000 帧", group: "回放与调用链", build: () => streamingTranscript(12_500, "100,000 frames") },
+  run100k: { label: "10 万帧的运行记录", group: "回放与调用链", build: () => run100k(false) },
+  run100ksettled: { label: "已结束的 10 万帧运行记录", group: "回放与调用链", build: () => run100k(true) },
+  dense5k: { label: "5,000 个追踪区段", group: "回放与调用链", build: (name) => dense(name, 1_250) },
+  dense50k: { label: "50,000 个追踪区段", group: "回放与调用链", build: (name) => dense(name, 12_500) },
+  timelineworst: { label: "时间线边界情况", group: "回放与调用链", build: () => timelineWorst() },
+  timelinecaps: { label: "时间线上限", group: "回放与调用链", build: () => timelineCaps() },
+  timelinegap: { label: "时间线缺口", group: "回放与调用链", build: () => timelineGap() },
+  logsworst: { label: "日志边界情况", group: "回放与调用链", build: () => logsWorst() },
+  logsempty: { label: "无日志", group: "回放与调用链", build: (name) => logs(name, false) },
+  logsone: { label: "单行日志", group: "回放与调用链", build: (name) => logs(name, true) },
   /* Three settled sessions sharing one history, for switching between them in a soak run. */
   soak: {
-    label: "Soak",
-    group: "Replay and traces",
+    label: "长时间运行",
+    group: "回放与调用链",
     build: () => {
       const frames = longTranscript(300, 0);
       const sessions = sessionList(3).map((s) => ({ ...s, agent_workflow_type: "QaAgent", execution_status: "RUNNING", closed: false }));
       return { agents, sessions, frames, instantFrames: frames.length };
     }
   },
-  approvals1: { label: "1 approval", group: "Approvals and input", build: () => approvalsScenario(1) },
-  approvals3: { label: "3 approvals", group: "Approvals and input", build: () => approvalsScenario(3) },
-  approvals50: { label: "50 approvals", group: "Approvals and input", build: () => approvalsScenario(50) },
-  approvals250: { label: "250 approvals", group: "Approvals and input", build: () => approvalsScenario(250) },
-  burst10: { label: "Burst of 10 approvals", group: "Approvals and input", build: () => approvalBurstScenario(10) },
-  questions: { label: "Questions", group: "Approvals and input", build: () => questionsScenario() },
-  steering: { label: "Steering", group: "Approvals and input", build: () => steeringScenario() },
-  actions: { label: "Actions", group: "Approvals and input", build: () => actionsScenario(false) },
-  actionsworst: { label: "Worst actions", group: "Approvals and input", build: () => actionsScenario(true) },
-  actionsbusy: { label: "Busy actions", group: "Approvals and input", build: () => actionsBusyScenario() },
-  handlers: { label: "Handlers", group: "Approvals and input", build: () => handlersScenario() },
-  selects: { label: "Selects", group: "Approvals and input", build: () => selectsScenario() },
-  choices: { label: "Choices", group: "Approvals and input", build: () => choicesScenario(false) },
-  choicesworst: { label: "Worst choices", group: "Approvals and input", build: () => choicesScenario(true) },
-  panes: { label: "Panes", group: "Panes", build: () => panesScenario(false) },
-  panesworst: { label: "Worst panes", group: "Panes", build: () => panesScenario(true) },
-  panes3k: { label: "3,000 panes", group: "Panes", build: () => panesScenario(true, 3_000) },
-  tokens: { label: "Token usage", group: "Usage", build: () => tokenScenario(false) },
-  tokensunknown: { label: "Unreported token usage", group: "Usage", build: () => tokenScenario(true) },
-  okf2k: { label: "2,000 concepts", group: "Memory", build: () => okfScenario(2_000) },
-  okf10k: { label: "10,000 concepts", group: "Memory", build: () => okfScenario(10_000) },
-  agents: { label: "11 agents", group: "Agents", build: () => agentsScenario(false) },
-  agents300: { label: "300 agents", group: "Agents", build: () => agentsScenario(true) },
+  approvals1: { label: "1 项审批", group: "审批与输入", build: () => approvalsScenario(1) },
+  approvals3: { label: "3 项审批", group: "审批与输入", build: () => approvalsScenario(3) },
+  approvals50: { label: "50 项审批", group: "审批与输入", build: () => approvalsScenario(50) },
+  approvals250: { label: "250 项审批", group: "审批与输入", build: () => approvalsScenario(250) },
+  burst10: { label: "同时发起 10 项审批", group: "审批与输入", build: () => approvalBurstScenario(10) },
+  questions: { label: "提问", group: "审批与输入", build: () => questionsScenario() },
+  steering: { label: "运行中追加指令", group: "审批与输入", build: () => steeringScenario() },
+  actions: { label: "操作", group: "审批与输入", build: () => actionsScenario(false) },
+  actionsworst: { label: "操作边界情况", group: "审批与输入", build: () => actionsScenario(true) },
+  actionsbusy: { label: "进行中的操作", group: "审批与输入", build: () => actionsBusyScenario() },
+  handlers: { label: "处理程序", group: "审批与输入", build: () => handlersScenario() },
+  selects: { label: "下拉选择", group: "审批与输入", build: () => selectsScenario() },
+  choices: { label: "选项", group: "审批与输入", build: () => choicesScenario(false) },
+  choicesworst: { label: "选项边界情况", group: "审批与输入", build: () => choicesScenario(true) },
+  panes: { label: "面板", group: "面板", build: () => panesScenario(false) },
+  panesworst: { label: "面板边界情况", group: "面板", build: () => panesScenario(true) },
+  panes3k: { label: "3,000 个面板", group: "面板", build: () => panesScenario(true, 3_000) },
+  tokens: { label: "词元用量", group: "用量", build: () => tokenScenario(false) },
+  tokensunknown: { label: "未上报词元用量", group: "用量", build: () => tokenScenario(true) },
+  okf2k: { label: "2,000 个概念", group: "记忆", build: () => okfScenario(2_000) },
+  okf10k: { label: "10,000 个概念", group: "记忆", build: () => okfScenario(10_000) },
+  agents: { label: "11 个智能体", group: "智能体", build: () => agentsScenario(false) },
+  agents300: { label: "300 个智能体", group: "智能体", build: () => agentsScenario(true) },
   subagents: {
-    label: "Subagents",
-    group: "Agents",
-    variants: { demo: "Demo", worst: "Worst case", empty: "Empty", one: "One", many: "Many (60)" },
+    label: "子智能体",
+    group: "智能体",
+    variants: { demo: "示例", worst: "边界情况", empty: "空列表", one: "一个", many: "多个（60 个）" },
     build: () => subagentScenario(dataParam("demo"))
   },
-  codemode: { label: "Code Mode", group: "Agents", build: () => codeModeScenario() }
+  codemode: { label: "代码模式", group: "智能体", build: () => codeModeScenario() }
 };
 
 function dense(name: string, turns: number): MockScenario {

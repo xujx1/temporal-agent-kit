@@ -9,7 +9,7 @@ import { beforeAll, describe, it } from "vitest";
 
 import { installBrowserSurface, stripComments } from "../tests/support/controllerHarness.mjs";
 import DevTools, { clearSavedState, fixtureUrl, liveUrl, snapCorner, withRecent } from "./DevTools.svelte";
-import { RECENT, scenarioSections } from "./ScenarioPicker.svelte";
+import ScenarioPicker, { RECENT, scenarioSections } from "./ScenarioPicker.svelte";
 import { clearDevErrors, collectDevErrors, devErrors, recordDevError } from "./devErrors.svelte.ts";
 
 const main = readFileSync(new URL("./main.ts", import.meta.url), "utf8");
@@ -31,13 +31,13 @@ describe("the dev tools button", () => {
     freshStorage();
     sessionStorage.setItem("temporal-agent-ui.dev-tools-open", "1");
     const body = stripComments(render(DevTools, { props: { ...props, badge: "11 agents" } }).body);
-    assert.match(body, /<header class="surface-head[^"]*">\s*<h2 class="head-name[^"]*"><span class="kicker head-kind[^"]*">Dev tools<\/span>/);
-    assert.match(body, /<button[^>]*class="[^"]*icon-button[^"]*"[^>]*aria-label="Hide dev tools"/, "Hide is the shared IconButton");
-    assert.match(body, /<input[^>]*placeholder="Search 3 scenarios"[^>]*aria-label="Search scenarios"[^>]*role="combobox"/, "a search field over the list");
-    assert.match(body, /<select aria-label="Group">\s*<option value="" selected="">All groups<\/option>/, "the group menu is the shared Select");
-    assert.match(body, /role="listbox" aria-label="Scenarios"/);
+    assert.match(body, /<header class="surface-head[^"]*">\s*<h2 class="head-name[^"]*"><span class="kicker head-kind[^"]*">开发者工具<\/span>/);
+    assert.match(body, /<button[^>]*class="[^"]*icon-button[^"]*"[^>]*aria-label="隐藏开发者工具"/, "Hide is the shared IconButton");
+    assert.match(body, /<input[^>]*placeholder="搜索 3 个场景"[^>]*aria-label="搜索场景"[^>]*role="combobox"/, "a search field over the list");
+    assert.match(body, /<select aria-label="分组">\s*<option value="" selected="">所有分组<\/option>/, "the group menu is the shared Select");
+    assert.match(body, /role="listbox" aria-label="场景"/);
     assert.match(body, /<span aria-hidden="true" class="chip [^"]*">\s*11 agents<\/span>/, "the badge is a Chip");
-    assert.match(body, /aria-label="Dev tools, 11 agents" aria-expanded="true"/);
+    assert.match(body, /aria-label="开发者工具，11 agents" aria-expanded="true"/);
   });
 
   it("colors and spaces itself with the console's tokens, not values of its own", () => {
@@ -57,7 +57,7 @@ describe("the dev tools button", () => {
     freshStorage();
     sessionStorage.setItem("temporal-agent-ui.dev-tools-open", "1");
     const body = stripComments(render(DevTools, { props }).body);
-    assert.match(body, /Development only · not in production builds/);
+    assert.match(body, /仅在开发环境中可用/);
   });
 
   it("snaps to the corner nearest where it was let go", () => {
@@ -106,7 +106,7 @@ describe("the dev tools button", () => {
 
   it("loads on every dev page, live or mock, so ⌥D always has something to bring back", () => {
     assert.match(main, /\nif \(import\.meta\.env\.DEV\) \{[\s\S]*\(await import\("\.\/devTools"\)\)\.mountDevTools\(\{ catalog: entries, current: mock \?\? "", variant, badge \}\);\n\}/);
-    assert.equal(scenarioSections(catalog, { current: "", recent: [], query: "", group: "" })[0].rows[0].label, "Live API", "the live API is the first choice");
+    assert.equal(scenarioSections(catalog, { current: "", recent: [], query: "", group: "" })[0].rows[0].label, "实时 API", "the live API is the first choice");
     assert.doesNotMatch(main, /createElement\("nav"\)/, "no fixture bar of its own on the page");
   });
 
@@ -114,12 +114,27 @@ describe("the dev tools button", () => {
     const sections = scenarioSections(catalog, { current: "sessionsbreak", recent: ["sessionsbreak", "demo"], query: "", group: "" });
     assert.deepEqual(listed(sections), [
       `${RECENT}: Pinned and archived, ↳Demo, ↳Worst case, ↳10,000, Demo JSON`,
-      "Live: Live API",
+      "实时: 实时 API",
       "Chat: Demo JSON",
       "Sessions: Pinned and archived",
       "Agents: 11 agents"
     ]);
-    assert.equal(listed(scenarioSections(catalog, { current: "", recent: [], query: "", group: "" }))[0], "Live: Live API", "no Recent until something is loaded");
+    assert.equal(listed(scenarioSections(catalog, { current: "", recent: [], query: "", group: "" }))[0], "实时: 实时 API", "no Recent until something is loaded");
+  });
+
+  it("gives recent and grouped rows distinct IDs for a fixture with a Chinese group name", () => {
+    const { body } = render(ScenarioPicker, {
+      props: {
+        catalog: [{ name: "demo", label: "JSON 示例", group: "对话" }],
+        current: "demo",
+        variant: "",
+        recent: ["demo"],
+        onchoose() {}
+      }
+    });
+    const ids = [...body.matchAll(/id="(dev-tools-row-[^"]+)"/g)].map((match) => match[1]);
+    assert.equal(ids.length, 3, "the recent fixture, live API and grouped fixture");
+    assert.equal(new Set(ids).size, ids.length);
   });
 
   it("narrows by search, a variant's name included, and by group", () => {
@@ -155,7 +170,7 @@ describe("the dev tools button", () => {
     collectDevErrors(target);
     target.dispatchEvent(Object.assign(new Event("error"), { message: "x is not a function" }));
     target.dispatchEvent(Object.assign(new Event("unhandledrejection"), { reason: new Error("fetch failed") }));
-    assert.deepEqual(devErrors.map((e) => e.message), ["Unhandled rejection: fetch failed", "x is not a function"]);
+    assert.deepEqual(devErrors.map((e) => e.message), ["未处理的 Promise 拒绝： fetch failed", "x is not a function"]);
     clearDevErrors();
   });
 
@@ -164,9 +179,9 @@ describe("the dev tools button", () => {
     clearDevErrors();
     recordDevError("x is not a function");
     recordDevError("x is not a function");
-    recordDevError("Unhandled rejection: fetch failed");
+    recordDevError("未处理的 Promise 拒绝： fetch failed");
     const closed = stripComments(render(DevTools, { props: { ...props, badge: "11 agents" } }).body);
-    assert.match(closed, /aria-label="Dev tools, 11 agents, 2 errors"/);
+    assert.match(closed, /aria-label="开发者工具，11 agents，2 个错误"/);
     assert.match(closed, /<span class="dev-tools-count[^"]*" aria-hidden="true">2<\/span>/);
     sessionStorage.setItem("temporal-agent-ui.dev-tools-open", "1");
     const opened = stripComments(render(DevTools, { props }).body);

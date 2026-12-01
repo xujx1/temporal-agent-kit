@@ -111,7 +111,7 @@
       kind,
       description.title.trim().toLowerCase() === kind.toLowerCase() ? null : description.title,
       description.statusLabel,
-      pane.collapsed ? "folded" : null
+      pane.collapsed ? "已折叠" : null
     ]
       .filter(Boolean)
       .join(" · ");
@@ -162,7 +162,7 @@
    racing its own toggle. */
 </script>
 
-<nav class="surface-head minimap" aria-label="Session and open panes">
+<nav class="surface-head minimap" aria-label="会话与已打开的面板">
   <div class="minimap-lead">
     {#if lead}
       {@render lead()}
@@ -175,9 +175,9 @@
       <button
         type="button"
         class="brand-home"
-        aria-label="Home"
+        aria-label="首页"
         aria-current={atHome ? "page" : undefined}
-        data-tip={atHome ? "Home" : "Home\nLeaves this session running"}
+        data-tip={atHome ? "首页" : "首页\n当前会话将继续运行"}
         data-tip-below
         onclick={onHome}
       >
@@ -265,8 +265,8 @@
         <button
           type="button"
           class={["head-button", launcherOpen && "on"]}
-          aria-label="Views"
-          data-tip="Views"
+          aria-label="视图"
+          data-tip="视图"
           aria-haspopup="menu"
           aria-expanded={launcherOpen}
           data-tip-below
@@ -282,7 +282,7 @@
           <div
             class="launch-menu"
             role="menu"
-            aria-label="Open a view"
+            aria-label="打开视图"
             tabindex="-1"
             onkeydown={onMenuKeydown}
             {@attach dismissable({ ondismiss: () => (launcherOpen = false), keep: ".launcher" })}
@@ -297,7 +297,7 @@
                 aria-checked={view.open}
                 aria-disabled={view.locked ? "true" : undefined}
                 aria-label={view.locked
-                  ? `${PANE_META[view.kind].kindLabel}, ${view.locked}`
+                  ? `${PANE_META[view.kind].kindLabel}，${view.locked}`
                   : undefined}
                 data-tip={view.locked ?? undefined}
                 data-tip-align={view.locked ? "end" : undefined}

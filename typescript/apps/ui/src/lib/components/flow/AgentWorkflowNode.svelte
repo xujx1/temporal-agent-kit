@@ -63,7 +63,7 @@
       {/if}
       {#if visibleInterfaces.length}
         <div class="interfaces">
-          <span class="kicker">accepts</span>
+          <span class="kicker">接收</span>
           {#each visibleInterfaces as item (item)}
             <code class="handler" data-tip={markdownToText(item.description) || undefined}>{item.name}</code>
           {/each}

@@ -30,16 +30,16 @@
   let { open = $bindable(), scope = $bindable(), sessions, agents, closedWorkflowIds = [], paneKinds, onSession, onAgent, onPane }: Props = $props();
 
   const SCOPES: { key: PaletteScope; label: string }[] = [
-    { key: "all", label: "All" },
-    { key: "sessions", label: "Sessions" },
-    { key: "agents", label: "Agents" },
-    { key: "panes", label: "Panes" }
+    { key: "all", label: "全部" },
+    { key: "sessions", label: "会话" },
+    { key: "agents", label: "智能体" },
+    { key: "panes", label: "面板" }
   ];
   const PLACEHOLDER: Record<PaletteScope, string> = {
-    all: "Search sessions, agents, and panes…",
-    sessions: "Search sessions by message, agent, or ID…",
-    agents: "Search agents by name, description, or task queue…",
-    panes: "Search panes…"
+    all: "搜索会话、智能体和面板…",
+    sessions: "按消息、智能体或 ID 搜索会话…",
+    agents: "按名称、描述或任务队列搜索智能体…",
+    panes: "搜索面板…"
   };
   /* Everything shows a few of each; one scope shows all of its own. */
   const PER_GROUP = { all: 5, one: 200 };
@@ -68,7 +68,7 @@
         .slice(0, limit)
         .map((session) => ({
           key: `s:${session.workflow_id}`,
-          group: "Sessions",
+          group: "会话",
           title: sessionTitle(session),
           detail: agentName(agents, session.agent_workflow_type),
           meta: sessionAge(session.created_at, now).short,
@@ -76,7 +76,7 @@
           status: { ...sessionRowStatus(session, workerless, closedIds, openSessionStatus.get(session.workflow_id)), unavailable: sessionGone(session) },
           pick: () => onSession(session.workflow_id)
         }));
-      if (hits.length) out.push({ label: "Sessions", hits });
+      if (hits.length) out.push({ label: "会话", hits });
     }
     if (scope === "all" || scope === "agents") {
       const hits = agents
@@ -84,14 +84,14 @@
         .slice(0, limit)
         .map((agent) => ({
           key: `a:${agent.key}`,
-          group: "Agents",
+          group: "智能体",
           title: agent.label || agent.workflow_type,
           detail: agent.task_queue,
-          meta: agent.worker?.status === "no_worker" ? "No worker" : "",
+          meta: agent.worker?.status === "no_worker" ? "无工作进程" : "",
           icon: Bot,
           pick: () => onAgent(agent.workflow_type)
         }));
-      if (hits.length) out.push({ label: "Agents", hits });
+      if (hits.length) out.push({ label: "智能体", hits });
     }
     if (scope === "all" || scope === "panes") {
       const hits = paneKinds
@@ -99,14 +99,14 @@
         .slice(0, limit)
         .map((kind) => ({
           key: `p:${kind}`,
-          group: "Panes",
+          group: "面板",
           title: PANE_META[kind].kindLabel,
-          detail: "Open or bring into view",
+          detail: "打开或定位到此面板",
           meta: "",
           icon: LayoutPanelLeft,
           pick: () => onPane(kind)
         }));
-      if (hits.length) out.push({ label: "Panes", hits });
+      if (hits.length) out.push({ label: "面板", hits });
     }
     return out;
   });
@@ -174,7 +174,7 @@
 <dialog
   bind:this={dialog}
   class="palette"
-  aria-label="Search"
+  aria-label="搜索"
   onclose={closed}
   onclick={(event) => event.target === dialog && (open = false)}
   onkeydown={(event) => event.stopPropagation()}
@@ -186,7 +186,7 @@
         bind:this={input}
         bind:value={query}
         placeholder={PLACEHOLDER[scope]}
-        aria-label="Search"
+        aria-label="搜索"
         role="combobox"
         aria-expanded="true"
         aria-controls={`${id}-list`}
@@ -198,20 +198,20 @@
     <button
       type="button"
       class="head-button"
-      aria-label="Close"
-      data-tip="Close&#10;Esc"
+      aria-label="关闭"
+      data-tip="关闭&#10;Esc"
       data-tip-below
       data-tip-align="end"
       onclick={() => (open = false)}
     ><X size={14} aria-hidden="true" /></button>
   </div>
-  <div class="palette-scopes" role="tablist" aria-label="Search in">
+  <div class="palette-scopes" role="tablist" aria-label="搜索范围">
     {#each SCOPES as item (item.key)}
       <Chip size="xs" fill="bare" role="tab" active={scope === item.key} aria-selected={scope === item.key} onclick={() => (setScope(item.key), input?.focus())}>{item.label}</Chip>
     {/each}
-    <span class="kicker scope-hint">Tab or <ArrowLeft size={11} aria-hidden="true" /><ArrowRight size={11} aria-hidden="true" /><span class="visually-hidden">the arrow keys</span> to switch</span>
+    <span class="kicker scope-hint">按 Tab 或 <ArrowLeft size={11} aria-hidden="true" /><ArrowRight size={11} aria-hidden="true" /><span class="visually-hidden">左右方向键</span> 切换</span>
   </div>
-  <div class="palette-results" id={`${id}-list`} role="listbox" aria-label="Results" bind:this={results}>
+  <div class="palette-results" id={`${id}-list`} role="listbox" aria-label="搜索结果" bind:this={results}>
     {#each groups as group (group.label)}
       <div role="group" aria-label={group.label}>
         <h3 class="kicker group-label">{group.label}</h3>
@@ -237,7 +237,7 @@
         {/each}
       </div>
     {:else}
-      <p class="no-hits" role="status">{query ? `Nothing matches “${query}”.` : "Nothing here yet."}</p>
+      <p class="no-hits" role="status">{query ? `没有与“${query}”匹配的结果。` : "暂无结果。"}</p>
     {/each}
   </div>
 </dialog>

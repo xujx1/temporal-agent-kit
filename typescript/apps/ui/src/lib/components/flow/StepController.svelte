@@ -107,7 +107,7 @@
 
   const tone = $derived(currentEvent?.tone ?? "neutral");
   const statusTone = $derived(readoutStatus(tone));
-  const eventTitle = $derived(currentEvent?.label ?? "Replay start");
+  const eventTitle = $derived(currentEvent?.label ?? "回放起点");
   const eventType = $derived(currentEvent?.event ?? null);
   const eventBody = $derived(currentEvent?.body ?? currentEvent?.status ?? "");
   const hasDetail = $derived(Boolean(eventBody || eventType));
@@ -119,14 +119,14 @@
     const start = eventRows[0]?.timestamp;
     const at = row.timestamp > 0 ? formatTimestamp(row.timestamp) : "";
     return [
-      { key: "Type", value: eventType, mono: true },
-      { key: "Turn", value: currentTurn == null ? null : String(currentTurn) },
-      { key: "At", value: at && start != null && start > 0 ? `+${formatDuration(row.timestamp - start)} · ${at}` : at },
-      { key: "Agent", value: row.parentTurnNumber == null ? null : row.sourceLabel },
-      { key: "Model", value: row.model, mono: true },
-      { key: "Tool", value: row.toolName, mono: true },
-      { key: "Tokens", value: row.usage ? formatTokens(row.usage.total) : null },
-      { key: "Cost", value: row.estimatedCostUsd == null ? null : formatCost(row.estimatedCostUsd) }
+      { key: "类型", value: eventType, mono: true },
+      { key: "轮次", value: currentTurn == null ? null : String(currentTurn) },
+      { key: "时间", value: at && start != null && start > 0 ? `+${formatDuration(row.timestamp - start)} · ${at}` : at },
+      { key: "智能体", value: row.parentTurnNumber == null ? null : row.sourceLabel },
+      { key: "模型", value: row.model, mono: true },
+      { key: "工具", value: row.toolName, mono: true },
+      { key: "词元", value: row.usage ? formatTokens(row.usage.total) : null },
+      { key: "费用", value: row.estimatedCostUsd == null ? null : formatCost(row.estimatedCostUsd) }
     ];
   });
 
@@ -185,10 +185,10 @@
      the same thing the total counts. */
   const positionText = $derived(
     [
-      currentTurn != null ? `Turn ${currentTurn}` : null,
+      currentTurn != null ? `第 ${currentTurn} 轮` : null,
       eventTitle,
-      `event ${viewIndex} of ${total}`,
-      following ? "live" : null
+      `第 ${viewIndex} 个事件，共 ${total} 个`,
+      following ? "实时" : null
     ]
       .filter(Boolean)
       .join(", ")
@@ -234,15 +234,15 @@
        control here that changes how playback behaves rather than where the
        cursor is. -->
   <div class="transport">
-    <IconButton label="Jump to first step" onclick={onReset} disabled={viewIndex === 0}>
+    <IconButton label="跳至第一步" onclick={onReset} disabled={viewIndex === 0}>
       <SkipBack size={14} />
     </IconButton>
     {#if playing}
-      <IconButton label="Pause replay" tone="primary" onclick={onPause}>
+      <IconButton label="暂停回放" tone="primary" onclick={onPause}>
         <Pause size={16} />
       </IconButton>
     {:else}
-      <IconButton label="Play replay" tone="primary" onclick={onPlay}>
+      <IconButton label="播放回放" tone="primary" onclick={onPlay}>
         <Play size={16} />
       </IconButton>
     {/if}
@@ -263,8 +263,8 @@
          live edge is goTo(total) from total, which moves no cursor and changes
          no flag (pinned in turnNavigation.test.mjs). -->
     <IconButton
-      label="Jump to latest step"
-      tip="Jump to latest step — new events keep the view here"
+      label="跳至最新步骤"
+      tip="跳至最新步骤并跟随新事件"
       tone="follow"
       aria-disabled={following}
       onclick={onJumpToLive}
@@ -277,8 +277,8 @@
       class="speed"
       tone={playbackSpeed === 1 ? "neutral" : "accent"}
       active={playbackSpeed !== 1}
-      aria-label={`Playback speed ${playbackSpeed}×, switch to ${nextSpeed}×`}
-      data-tip={`Playback speed ${playbackSpeed}× — click for ${nextSpeed}×`}
+      aria-label={`当前速度 ${playbackSpeed}×，切换到 ${nextSpeed}×`}
+      data-tip={`当前速度 ${playbackSpeed}×，点击切换到 ${nextSpeed}×`}
       onclick={() => onSpeedChange(nextSpeed)}
     >
       {playbackSpeed}×
@@ -305,10 +305,10 @@
         <span class={`dot ${labelTone}`}></span>
         <span class="tip-title">{labelTitle}</span>
         {#if labelTurn != null}
-          <span class="kicker tip-turn">turn {labelTurn}</span>
+          <span class="kicker tip-turn">第 {labelTurn} 轮</span>
         {/if}
         {#if aimedCue}
-          <span class="kicker tip-hint">jump</span>
+          <span class="kicker tip-hint">跳转</span>
         {/if}
       </div>
     {/if}
@@ -342,7 +342,7 @@
          from where it was released. -->
     <input
       class="scrub-input"
-      aria-label="Replay position"
+      aria-label="回放位置"
       aria-valuetext={positionText}
       type="range"
       min="0"
@@ -360,7 +360,7 @@
         type="button"
         class={["cue", marker.tone, aimedIndex === marker.index && "aimed"]}
         style={`--at: ${lanePct(marker.index, scale) / 100}`}
-        aria-label={`Jump to ${marker.label}, turn ${marker.turnNumber}`}
+        aria-label={`跳至第 ${marker.turnNumber} 轮的${marker.label}`}
         onpointerenter={() => (aimedIndex = marker.index)}
         onpointerleave={() => (aimedIndex = null)}
         onfocus={() => (aimedIndex = marker.index)}
@@ -384,10 +384,10 @@
       data-tip={detailOpen && hasDetail
         ? undefined
         : hasDetail
-          ? `${eventTitle} — click for details (stays open while scrubbing)`
+          ? `${eventTitle}。点击查看详情，拖动回放位置时保持打开`
           : eventTitle}
       data-tip-align="end"
-      aria-label={statusTone ? `${shownIndex}/${scale}, ${statusTone}` : undefined}
+      aria-label={statusTone ? `${shownIndex}/${scale}，${{ done: "已完成", error: "错误", approval: "等待审批", queue: "排队中" }[statusTone]}` : undefined}
       onclick={() => (detailOpen = !detailOpen)}
     >
       <!-- Against the held scale, and holding room for the widest reading it can
@@ -423,10 +423,10 @@
        the one target a pointer cannot overshoot. -->
   <div class="aside">
     <IconButton
-      label={drawerOpen ? "Close the bottom drawer" : "Open the bottom drawer"}
+      label={drawerOpen ? "关闭底部面板" : "打开底部面板"}
       tip={drawerOpen
-        ? "Close the bottom drawer\nD"
-        : "Open the bottom drawer — latency trace\nD"}
+        ? "关闭底部面板\nD"
+        : "打开底部延迟调用链面板\nD"}
       pressed={drawerOpen}
       onclick={onToggleDrawer}
     >

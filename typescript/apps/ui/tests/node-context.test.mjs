@@ -58,7 +58,7 @@ const fixtures = {
 
   /* The state the screenshot was taken in: a model interaction still RUNNING,
      mid-stream, with no `reply` frame yet. */
-  "model still running": buildAgentGraph([
+  "模型仍在运行": buildAgentGraph([
     frame("turn_started", { user_message: "plan something", turn_number: 1 }),
     frame("model_interaction_started", { model: "gpt-5.1" }),
     frame("reply_delta", { text: "Here\u2019s a simple, flexible 2-day Lisbon plan" })
@@ -82,7 +82,7 @@ const fixtures = {
     frame("tool_end", { tool_id: "host", tool_name: "code", tool_output: "hi" })
   ]),
 
-  "approval denied": buildAgentGraph([
+  "审批已拒绝": buildAgentGraph([
     frame("turn_started", { user_message: "delete everything", turn_number: 1 }),
     frame("tool_approval_requested", {
       tool_id: "t9",
@@ -179,13 +179,13 @@ describe("what the inspector has to show", () => {
 
   // --- the reported node, specifically -----------------------------------------
   it("is the streamed text, for the node that was reported", () => {
-    const model = fixtures["model still running"].nodes.find((n) => n.id === "model");
+    const model = fixtures["模型仍在运行"].nodes.find((n) => n.id === "model");
     const labels = model.data.context.map((section) => section.label);
     assert.ok(
-      labels.includes("Model output"),
+      labels.includes("模型输出"),
       `a running model interaction should show its output, got ${JSON.stringify(labels)}`
     );
-    const output = model.data.context.find((section) => section.label === "Model output");
+    const output = model.data.context.find((section) => section.label === "模型输出");
     assert.match(output.text, /2-day Lisbon plan/, "and it should be the text that streamed");
 
     /* Even before a single character has arrived, it is a payload rather than an
@@ -203,14 +203,14 @@ describe("what the inspector has to show", () => {
   it("draws a prose reply, thought and message as markdown, and a data reply as JSON", () => {
     const kinds = (graph, id) => Object.fromEntries(graph.nodes.find((n) => n.id === id).data.context.map((s) => [s.label, s.kind]));
     const turn = fixtures["full turn"];
-    assert.equal(kinds(turn, "output").Reply, "markdown");
-    assert.equal(kinds(turn, "reasoning")["Thought summary"], "markdown");
-    assert.equal(kinds(turn, "input")["User message"], "markdown");
+    assert.equal(kinds(turn, "output").回复, "markdown");
+    assert.equal(kinds(turn, "reasoning")["思考摘要"], "markdown");
+    assert.equal(kinds(turn, "input")["用户消息"], "markdown");
     const data = buildAgentGraph([
       frame("turn_started", { user_message: "clean", turn_number: 1 }),
       frame("message_handler_end", { output: { records: [{ name: "Ana" }], skipped: [] } })
     ]);
-    assert.equal(kinds(data, "output").Reply, "json");
+    assert.equal(kinds(data, "output").回复, "json");
   });
 
   // --- a tool keeps both halves of its call ------------------------------------
@@ -220,10 +220,10 @@ describe("what the inspector has to show", () => {
     const tool = fixtures["full turn"].nodes.find((n) => n.id === "tool:t1");
     const labels = tool.data.context.map((section) => section.label);
     assert.ok(
-      labels.includes("Tool input"),
+      labels.includes("工具输入"),
       `a finished tool should still show its input: ${labels}`
     );
-    assert.ok(labels.includes("Tool output"), `and its output: ${labels}`);
+    assert.ok(labels.includes("工具输出"), `and its output: ${labels}`);
   });
 
   // --- the message itself is unreachable ---------------------------------------

@@ -55,19 +55,19 @@ const cards = (body) =>
 describe("StartSessionDialog", () => {
   it("renders the data model's fields for the agent being started", () => {
     const body = html({ agents: [agent(true)] });
-    assert.match(body, /aria-label="Start session with Tic-Tac-Toe"/);
+    assert.match(body, /aria-label="与Tic-Tac-Toe启动会话"/);
     assert.match(body, /MatchSettings/);
     assert.match(body, /Player Name/);
   });
 
   it("offers to start without the data only when it is optional", () => {
-    assert.doesNotMatch(html({ agents: [agent(true)] }), /Start without/);
-    assert.match(html({ agents: [agent(false)] }), /Start without/);
+    assert.doesNotMatch(html({ agents: [agent(true)] }), /直接启动，不传入数据/);
+    assert.match(html({ agents: [agent(false)] }), /直接启动，不传入数据/);
   });
 
   it("disables starting and explains when the registry is empty", () => {
     const body = html({ agents: [] });
-    assert.match(body, /No agents are registered yet/);
+    assert.match(body, /尚未注册智能体/);
     assert.match(body, /<button[^>]*type="submit"[^>]*disabled/);
   });
 
@@ -83,10 +83,10 @@ describe("StartSessionDialog", () => {
         { name: "play", description: "Play a cell." }
       ]
     };
-    assert.deepEqual(agentEntries([rich])[0].tags, ["Setup required", "Live state", "2 handlers"]);
-    assert.deepEqual(agentEntries([{ ...bare, init_data: { required: false, schema }, handlers: [{ name: "ask", description: "" }] }])[0].tags, ["Optional setup"]);
+    assert.deepEqual(agentEntries([rich])[0].tags, ["需要配置", "实时状态", "2 个处理程序"]);
+    assert.deepEqual(agentEntries([{ ...bare, init_data: { required: false, schema }, handlers: [{ name: "ask", description: "" }] }])[0].tags, ["可选配置"]);
     const body = html({ agents: [rich, bare] });
-    assert.deepEqual([...cards(body)[0].matchAll(/<span class="tag[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]), ["Setup required", "Live state", "2 handlers"]);
+    assert.deepEqual([...cards(body)[0].matchAll(/<span class="tag[^"]*">([^<]*)<\/span>/g)].map((m) => m[1]), ["需要配置", "实时状态", "2 个处理程序"]);
     assert.doesNotMatch(cards(body)[1], /agent-tags/);
     assert.match(source, /\.agent-tags \{[^}]*text-transform: uppercase;/);
     assert.doesNotMatch(source.match(/\n {2}\.agent-tags \{[^}]*\}/)?.[0] ?? "", /border/, "tags are labels, not boxes");
@@ -109,9 +109,9 @@ describe("StartSessionDialog", () => {
     assert.deepEqual(names("flights", ["no-setup"]), [], "Agent 1 needs setup");
 
     const body = html({ agents });
-    const group = body.match(/<div class="filters[^"]*" role="group" aria-label="Filter agents">[\s\S]*?<\/div>/)?.[0] ?? "";
-    assert.match(group, /<button[^>]*aria-pressed="false"[^>]*class="chip xs quiet[^"]*"[^>]*>\s*Ready now<span class="chip-count[^"]*">4<\/span>/);
-    assert.doesNotMatch(html({ agents: fleet(3) }), /Filter agents/, "nothing to tell apart, nothing to filter");
+    const group = body.match(/<div class="filters[^"]*" role="group" aria-label="筛选智能体">[\s\S]*?<\/div>/)?.[0] ?? "";
+    assert.match(group, /<button[^>]*aria-pressed="false"[^>]*class="chip xs quiet[^"]*"[^>]*>\s*已就绪<span class="chip-count[^"]*">4<\/span>/);
+    assert.doesNotMatch(html({ agents: fleet(3) }), /筛选智能体/, "nothing to tell apart, nothing to filter");
   });
 
   it("filters by name, plain-text description and workflow type", () => {
@@ -121,21 +121,21 @@ describe("StartSessionDialog", () => {
     assert.deepEqual(names("**flights**"), []);
     assert.deepEqual(names("agent39workflow"), ["Agent 39"]);
     assert.equal(names("").length, 40);
-    assert.match(source, /filtered\.length < agents\.length \? `\$\{filtered\.length\} of \$\{agents\.length\}`/);
-    assert.match(source, /<EmptyState title="No agents match"[^>]*>/);
+    assert.match(source, /filtered\.length < agents\.length \? `已显示 \$\{filtered\.length\} 个，共 \$\{agents\.length\} 个`/);
+    assert.match(source, /<EmptyState title="没有匹配的智能体"[^>]*>/);
   });
 
   it("says a worker's state only when it is not ready, and never READY", () => {
     const status = ["ready", "no_worker", "unknown"];
     const agents = fleet(3, (i) => ({ worker: worker(status[i]) }));
     const shown = cards(html({ agents }));
-    assert.doesNotMatch(shown[0], /Ready|No worker|Unknown/i);
-    assert.match(shown[1], /No worker/);
-    assert.match(shown[2], /Unknown/);
-    assert.doesNotMatch(html({ agents: fleet(3) }), />\s*Ready\s*</i);
+    assert.doesNotMatch(shown[0], /就绪|无工作进程|未知/i);
+    assert.match(shown[1], /无工作进程/);
+    assert.match(shown[2], /未知/);
+    assert.doesNotMatch(html({ agents: fleet(3) }), />\s*就绪\s*</i);
     const checking = cards(html({ agents, refreshing: true }));
-    assert.doesNotMatch(checking[0], /Checking/);
-    assert.match(checking[1], /Checking…/);
+    assert.doesNotMatch(checking[0], /正在检查/);
+    assert.match(checking[1], /正在检查…/);
   });
 
   it("selects with the shared tint and keeps the card's own hairline, with no radio or check", () => {
@@ -152,13 +152,13 @@ describe("StartSessionDialog", () => {
     );
     const body = html({ agents, preferredAgentType: "Agent1Workflow" });
     const detail = body.slice(body.indexOf('<section class="detail'));
-    assert.match(detail, /Accepts/);
+    assert.match(detail, /支持的操作/);
     assert.match(detail, /<code class="handler-name[^"]*"[^>]*>play<\/code>\s*<span class="handler-description[^"]*"[^>]*>Play your mark on an empty cell\.<\/span>/);
     assert.match(detail, /<code class="handler-name[^"]*"[^>]*>new_game<\/code>/);
-    assert.match(detail, /Publishes state[\s\S]*<code[^>]*>board<\/code>/);
+    assert.match(detail, /发布的状态[\s\S]*<code[^>]*>board<\/code>/);
     assert.match(detail, /class="detail-description[^"]*"[^>]*><div class="markdown-message compact[\s\S]*<strong>flights<\/strong>/);
     const without = html({ agents, preferredAgentType: "Agent0Workflow" });
-    assert.doesNotMatch(without, /Accepts|Publishes state/, "nothing invented when the registry is silent");
+    assert.doesNotMatch(without, /支持的操作|发布的状态/, "nothing invented when the registry is silent");
   });
 
   it("moves through the grid in two dimensions", () => {
@@ -187,7 +187,7 @@ describe("StartSessionDialog", () => {
     assert.match(handler, /gridMove\(event\.key, selectedIndex, filtered\.length, columns, rtl\)/);
     assert.match(handler, /searchInput\?\.focus\(\)/);
     assert.match(source, /role="listbox"[\s\S]*onkeydown=\{\(event\) => handleKey\(event, false\)\}/);
-    assert.match(source, /aria-label="Search agents"[\s\S]*onkeydown=\{\(event\) => handleKey\(event, true\)\}/);
+    assert.match(source, /aria-label="搜索智能体"[\s\S]*onkeydown=\{\(event\) => handleKey\(event, true\)\}/);
     assert.match(source, /event\.key === "Escape" && query[\s\S]*query = ""/);
     const body = html({ agents: fleet(3), preferredAgentType: "Agent1Workflow" });
     const shown = cards(body);
@@ -202,18 +202,18 @@ describe("StartSessionDialog", () => {
     const drawn = cards(body).length;
     assert.ok(drawn > 0 && drawn < 30, `drew ${drawn} of 300 cards`);
     assert.match(body, /aria-setsize="300"/);
-    assert.match(body, /300 agents/);
+    assert.match(body, /共 300 个智能体/);
   });
 
   it("ends on Cancel and Start session chips, the consequential one last", () => {
     const body = html({ agents: fleet(2) });
     const footer = body.slice(body.indexOf('<footer class="detail-actions'));
-    const cancel = footer.search(/>\s*Cancel</);
-    const start = footer.search(/>\s*Start session</);
+    const cancel = footer.search(/>\s*取消</);
+    const start = footer.search(/>\s*启动会话</);
     assert.ok(cancel > -1 && start > cancel);
-    assert.match(footer, /<button[^>]*class="chip sm quiet[^"]*"[^>]*>\s*Cancel<\/button>/);
+    assert.match(footer, /<button[^>]*class="chip sm quiet[^"]*"[^>]*>\s*取消<\/button>/);
     assert.match(footer, /<button[^>]*class="chip sm solid accent[^"]*"[^>]*type="submit"/);
-    assert.match(body, /<button[^>]*class="head-button"[^>]*aria-label="Close"/);
+    assert.match(body, /<button[^>]*class="head-button"[^>]*aria-label="关闭"/);
   });
 
   const registry = {
@@ -232,8 +232,8 @@ describe("StartSessionDialog", () => {
 
     assert.deepEqual(names([]), ["Agent 0", "Agent 1"]);
     assert.deepEqual(names(["retired"]), ["Agent 2"]);
-    assert.deepEqual(entries[2].tags, ["Retired"]);
-    assert.match(html({ agents }), /aria-pressed="false"[^>]*>\s*Retired<span class="chip-count[^"]*">1<\/span>/);
+    assert.deepEqual(entries[2].tags, ["已停用"]);
+    assert.match(html({ agents }), /aria-pressed="false"[^>]*>\s*已停用<span class="chip-count[^"]*">1<\/span>/);
   });
 
   it("lists every agent again once the last retired one is restored", () => {
@@ -253,19 +253,19 @@ describe("StartSessionDialog", () => {
 
   it("offers adding, downloading and managing agents only with the registry's actions", () => {
     const without = html({ agents: fleet(2) });
-    assert.doesNotMatch(without, /Add agents/);
-    assert.doesNotMatch(without, /Manage/);
+    assert.doesNotMatch(without, /添加智能体/);
+    assert.doesNotMatch(without, /管理/);
 
     const body = html({ agents: fleet(2), registry });
     assert.doesNotMatch(body, /配置评估/);
     assert.match(body, /href="\/docs"/);
-    assert.match(body, /<button[^>]*class="chip xs solid accent[^"]*head-add[^"]*"[^>]*>[\s\S]*?Add agents\s*<\/button>/);
-    assert.match(body, /<button[^>]*class="head-button"[^>]*aria-label="Download agents.toml"/);
-    const manage = body.slice(body.indexOf(">Manage<"));
-    assert.match(manage, />\s*Edit<\/button>/);
-    assert.match(manage, />\s*Retire<\/button>/);
-    assert.match(manage, />\s*Delete<\/button>/);
-    assert.match(html({ agents: [], registry }), /No agents are registered yet[\s\S]*>\s*Add agents<\/button>/);
+    assert.match(body, /<button[^>]*class="chip xs solid accent[^"]*head-add[^"]*"[^>]*>[\s\S]*?添加智能体\s*<\/button>/);
+    assert.match(body, /<button[^>]*class="head-button"[^>]*aria-label="下载 agents.toml"/);
+    const manage = body.slice(body.indexOf(">管理<"));
+    assert.match(manage, />\s*编辑<\/button>/);
+    assert.match(manage, />\s*停用<\/button>/);
+    assert.match(manage, />\s*删除<\/button>/);
+    assert.match(html({ agents: [], registry }), /尚未注册智能体[\s\S]*>\s*添加智能体<\/button>/);
   });
 
 });
@@ -281,16 +281,16 @@ describe("AgentManagement", () => {
   it("restores a retired agent instead of retiring it", () => {
     const body = manage({ agent: { ...fleet(1)[0], retired: true } });
 
-    assert.match(body, />\s*Restore<\/button>/);
-    assert.doesNotMatch(body, />\s*(Retire|Edit)<\/button>/);
-    assert.match(body, /Retired: its sessions are still listed/);
+    assert.match(body, />\s*恢复<\/button>/);
+    assert.doesNotMatch(body, />\s*(停用|编辑)<\/button>/);
+    assert.match(body, /已停用。现有会话仍可查看和使用/);
   });
 
   it("asks a second time before deleting, saying what deleting does", () => {
-    assert.match(manage({ agent: fleet(1)[0] }), /class="chip xs quiet error[^"]*"[^>]*>\s*Delete<\/button>/);
+    assert.match(manage({ agent: fleet(1)[0] }), /class="chip xs quiet error[^"]*"[^>]*>\s*删除<\/button>/);
     assert.match(
       manage({ agent: fleet(1)[0], confirmingDelete: true }),
-      /class="chip xs solid error[^"]*"[^>]*>\s*Delete, and drop its sessions from the list<\/button>/
+      /class="chip xs solid error[^"]*"[^>]*>\s*确认删除并从列表移除其会话<\/button>/
     );
   });
 

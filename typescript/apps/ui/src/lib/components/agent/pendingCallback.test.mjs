@@ -57,12 +57,12 @@ const chatHtml = (frames) =>
 describe("pending callback card", () => {
   it("shows the question and a labelled response box while the callback is open", () => {
     const body = chatHtml([requested]);
-    assert.match(body, /aria-label="Requests waiting on you"/);
+    assert.match(body, /aria-label="等待你处理的请求"/);
     assert.match(body, /ask_user/);
     assert.match(body, /Which Springfield do you mean\?/);
     assert.match(body, /<label[^>]*for="callback-call_ask1-result"[^>]*>\s*Response/);
     assert.match(body, /<input[^>]*id="callback-call_ask1-result"/);
-    assert.match(body, /<button[^>]*class="chip [^"]*"[^>]*type="submit"[^>]*>(?:(?!<\/button>)[\s\S])*Send/);
+    assert.match(body, /<button[^>]*class="chip [^"]*"[^>]*type="submit"[^>]*>(?:(?!<\/button>)[\s\S])*发送/);
   });
 
   it("labels a lone non-question argument by name instead of showing a bare value", () => {
@@ -102,7 +102,7 @@ describe("pending callback card", () => {
         clientToolStatuses: { call_write1: { state: "answering" } }
       }
     }).body;
-    assert.match(body, /Answering automatically/);
+    assert.match(body, /正在自动回应/);
     assert.doesNotMatch(body, />Response</);
   });
 

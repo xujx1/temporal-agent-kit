@@ -32,8 +32,8 @@
     selected: boolean,
     shortcut: string
   ): string {
-    if (outcome === "copied") return "Copied";
-    if (outcome === "failed") return selected ? `Copy failed — selected, press ${shortcut}` : "Copy failed";
+    if (outcome === "copied") return "已复制";
+    if (outcome === "failed") return selected ? `复制失败，内容已选中，请按 ${shortcut}` : "复制失败";
     return label;
   }
 </script>
@@ -62,7 +62,7 @@
     [key: string]: unknown;
   }
 
-  let { value, label = "Copy", children, select, block = false, ...rest }: Props = $props();
+  let { value, label = "复制", children, select, block = false, ...rest }: Props = $props();
 
   let outcome = $state<"idle" | "copied" | "failed">("idle");
   let selected = $state(false);

@@ -20,20 +20,20 @@
 </script>
 
 <section class="manage" aria-labelledby={`${uid}-manage`}>
-  <h4 class="kicker" id={`${uid}-manage`}>Manage</h4>
+  <h4 class="kicker" id={`${uid}-manage`}>管理</h4>
   <div class="manage-actions">
     {#if agent.retired}
-      <Chip size="xs" fill="quiet" disabled={busy} onclick={onRestore}>Restore</Chip>
+      <Chip size="xs" fill="quiet" disabled={busy} onclick={onRestore}>恢复</Chip>
     {:else}
-      <Chip size="xs" fill="quiet" disabled={busy} onclick={onEdit}>Edit</Chip>
-      <Chip size="xs" fill="quiet" disabled={busy} onclick={onRetire}>Retire</Chip>
+      <Chip size="xs" fill="quiet" disabled={busy} onclick={onEdit}>编辑</Chip>
+      <Chip size="xs" fill="quiet" disabled={busy} onclick={onRetire}>停用</Chip>
     {/if}
     <Chip size="xs" fill={confirmingDelete ? "solid" : "quiet"} tone="error" disabled={busy} onclick={onDelete}>
-      {confirmingDelete ? "Delete, and drop its sessions from the list" : "Delete"}
+      {confirmingDelete ? "确认删除并从列表移除其会话" : "删除"}
     </Chip>
   </div>
   {#if agent.retired}
-    <p class="note">Retired: its sessions are still listed and usable, but it starts no new ones until it is restored.</p>
+    <p class="note">已停用。现有会话仍可查看和使用，恢复智能体后可启动新会话。</p>
   {/if}
   {#if failure}<p class="form-error" role="alert">{failure}</p>{/if}
 </section>

@@ -34,7 +34,7 @@ const approvalRow = (toolId, toolName, input) => ({
   event: "tool_approval_requested",
   actor: "tool",
   tone: "warn",
-  label: "approval requested",
+  label: "已请求审批",
   toolId,
   toolName,
   input
@@ -63,7 +63,7 @@ describe("the pending-approval card", () => {
     const body = cardHtml(approvalRow("tool-2", "issue_refund", { amount: 42 }));
 
     assert.match(body, /<dt[^>]*>amount<\/dt>\s*(?:<!--[^>]*-->)?<dd[^>]*>42<\/dd>/);
-    assert.doesNotMatch(body, /Full input/);
+    assert.doesNotMatch(body, /完整输入/);
   });
 
   it("offers the full input when a value is nested or too long to show", () => {
@@ -71,15 +71,15 @@ describe("the pending-approval card", () => {
       approvalRow("tool-4", "book", { trip: { city: "Palm Springs", nights: 3 }, note: "x".repeat(120) })
     );
 
-    assert.match(body, /<details[^>]*>\s*<summary[^>]*>Full input<\/summary>/);
+    assert.match(body, /<details[^>]*>\s*<summary[^>]*>完整输入<\/summary>/);
     const full = body.match(/<details[^>]*>[\s\S]*?<\/details>/)?.[0] ?? "";
-    assert.match(full, /class="json-reply[\s\S]*?aria-label="Copy JSON"[\s\S]*?Palm Springs/, "through the shared highlighter, copyable");
+    assert.match(full, /class="json-reply[\s\S]*?aria-label="复制 JSON"[\s\S]*?Palm Springs/, "through the shared highlighter, copyable");
   });
 
   it("names the card by its kind and tool, with no tool call ID line", () => {
     const body = stripComments(cardHtml(approvalRow("call_abc123", "issue_refund", { amount: 42 })));
-    assert.match(body, /<article class="pending-card[^"]*" aria-label="Approval: issue_refund"/);
-    assert.doesNotMatch(body, /Copy tool call ID|>tool call</, "the ID is in the trace row, not the card");
+    assert.match(body, /<article class="pending-card[^"]*" aria-label="审批：issue_refund"/);
+    assert.doesNotMatch(body, /复制工具调用 ID|>工具调用</, "the ID is in the trace row, not the card");
     const card = readFileSync(new URL("./PendingCard.svelte", import.meta.url), "utf8");
     assert.doesNotMatch(card, /\.ids\b|<dl/, "no card-local ID-list styles");
   });
@@ -93,7 +93,7 @@ describe("the pending-approval card", () => {
     assert.match(body, /<dt[^>]*>message\.script<\/dt>\s*(?:<!--[^>]*-->)?<dd class="[^"]*\bblock\b[^"]*"><div class="markdown-message compact[\s\S]*?<span class="code-language-tag">python<\/span>/);
     for (const word of ["read_trip_board", "return", "asyncio", "run", "main"]) assert.ok(body.includes(word), word);
     assert.doesNotMatch(body, /import async\.\.\./, "the approver must see the script, not its log preview");
-    assert.doesNotMatch(body, /Full input/, "nothing is hidden, so there is no fuller view to offer");
+    assert.doesNotMatch(body, /完整输入/, "nothing is hidden, so there is no fuller view to offer");
   });
 
   it("still says so when the arguments are unknown", () => {
@@ -101,7 +101,7 @@ describe("the pending-approval card", () => {
 
     assert.match(body, /class="prose unknown/);
     assert.ok(
-      body.includes("stream ended before they could be parsed"),
+      body.includes("事件流在参数解析完成前结束"),
       "lost arguments must be reported, not suppressed as if the call took none"
     );
     assert.ok(UNKNOWN_TOOL_INPUT.startsWith("—"), "the unknown marker is a leading em dash");
@@ -119,8 +119,8 @@ describe("an empty chat", () => {
     );
 
   it("says so with the EmptyState every other pane uses, open or closed", () => {
-    assert.match(empty({}), /class="empty-state[^"]*"[\s\S]*?<p class="empty-title[^"]*">No events yet<\/p>/);
-    assert.match(empty({ closed: true }), /class="empty-state[^"]*"[\s\S]*?<p class="empty-title[^"]*">Planner is closed<\/p>/);
+    assert.match(empty({}), /class="empty-state[^"]*"[\s\S]*?<p class="empty-title[^"]*">暂无事件<\/p>/);
+    assert.match(empty({ closed: true }), /class="empty-state[^"]*"[\s\S]*?<p class="empty-title[^"]*">Planner 已关闭<\/p>/);
   });
 
   it("keeps a failure as an error line, not an empty state", () => {
@@ -138,7 +138,7 @@ describe("chat copy controls", () => {
     );
     assert.match(
       body,
-      /class="copyable[^"]*">\s*<span[^>]*>Worker lost: boom<\/span>\s*<button[^>]*aria-label="Copy error"/
+      /class="copyable[^"]*">\s*<span[^>]*>Worker lost: boom<\/span>\s*<button[^>]*aria-label="复制错误信息"/
     );
   });
 
@@ -150,7 +150,7 @@ describe("chat copy controls", () => {
     const articles = body.split(/<article class="message /).slice(1);
     assert.ok(articles.some((a) => a.startsWith("user")) && articles.some((a) => a.startsWith("assistant")));
     for (const article of articles) {
-      assert.match(article, /class="message-copy[^"]*"><span class="copyable[^"]*">\s*<button[^>]*aria-label="Copy message"/);
+      assert.match(article, /class="message-copy[^"]*"><span class="copyable[^"]*">\s*<button[^>]*aria-label="复制消息"/);
     }
   });
 });
@@ -189,11 +189,11 @@ describe("the multi-line composer", () => {
         handler("generate", "text", "Describe the flow you want.")
       ]
     });
-    assert.match(body, /<textarea[^>]*rows="1"[^>]*placeholder="Message"/);
-    assert.match(body, /aria-label="Handler: generate"/);
+    assert.match(body, /<textarea[^>]*rows="1"[^>]*placeholder="消息"/);
+    assert.match(body, /aria-label="处理函数：generate"/);
     assert.match(
       body,
-      /<form class="composer[^"]*"[\s\S]*?<textarea[\s\S]*?<div class="composer-controls[^"]*"[\s\S]*?aria-label="Handler: generate"/,
+      /<form class="composer[^"]*"[\s\S]*?<textarea[\s\S]*?<div class="composer-controls[^"]*"[\s\S]*?aria-label="处理函数：generate"/,
       "the handler picker belongs inside the composer"
     );
   });
@@ -208,7 +208,7 @@ describe("the multi-line composer", () => {
     });
     const iconButton = readFileSync(new URL("../primitives/IconButton.svelte", import.meta.url), "utf8");
     assert.match(body, /class="icon-button default choice-button handler-button[^"]*"/);
-    assert.match(body, /class="icon-button accent[^"]*"[^>]*aria-label="Send message"/);
+    assert.match(body, /class="icon-button accent[^"]*"[^>]*aria-label="发送消息"/);
     assert.match(iconButton, /\.icon-button\.accent \{[\s\S]*?background: var\(--accent\);/);
     assert.match(iconButton, /\.icon-button\.accent:disabled,[\s\S]*?background: var\(--surface-3\);/);
   });
@@ -226,7 +226,7 @@ describe("the multi-line composer", () => {
     const button = source.match(/<IconButton\s+class=\{`choice-button handler-button[\s\S]*?<\/IconButton>/)[0];
 
     assert.match(body, /aria-haspopup="listbox" aria-expanded="false"/);
-    assert.match(body, /data-tip="Handler: ask\. Type \/ to choose\."/);
+    assert.match(body, /data-tip="处理函数：ask\. 输入 \/ 选择。"/);
     assert.match(button, /onclick=\{togglePicker\}/);
     assert.doesNotMatch(button, /draft\s*=/, "the picker control must not manufacture a slash draft");
     assert.match(toggle, /if \(pickerOpen\) return closePicker\(\);[\s\S]*pickerButtonOpen = true;/, "a second click closes the same picker");
@@ -247,7 +247,7 @@ describe("the multi-line composer", () => {
     assert.match(prose, /<form class="composer(?:\s|")/);
     assert.doesNotMatch(prose, /<form class="composer[^"]*\bexpanded\b/);
     assert.match(script, /<form class="composer expanded code-input[^"]*"/);
-    assert.match(script, /class="visually-hidden">Runs this Python as written\.<\/span>/);
+    assert.match(script, /class="visually-hidden">按原样运行这段 Python 代码。<\/span>/);
     assert.doesNotMatch(script, /class="composer-hint"/);
   });
 
@@ -264,8 +264,8 @@ describe("the multi-line composer", () => {
       }]
     });
     const source = readFileSync(new URL("./AgentChatPanel.svelte", import.meta.url), "utf8");
-    assert.match(body, /placeholder="Message"/);
-    assert.match(body, /aria-label="Message Planner"/);
+    assert.match(body, /placeholder="消息"/);
+    assert.match(body, /aria-label="发消息给 Planner"/);
     assert.match(source, /\.composer \{[\s\S]*?align-items: center;[\s\S]*?padding: var\(--gutter-tight\);/);
     assert.match(source, /\.composer:not\(\.expanded\) textarea \{[\s\S]*?height: var\(--control-height\);[\s\S]*?padding-block:/);
   });
@@ -342,13 +342,13 @@ describe("server-owned queued messages", () => {
 
   it("previews admitted queued messages without edit or remove controls", () => {
     const body = chat({ items: [], logs: buildReplayLog(queuedFrames).rows });
-    assert.match(body, /aria-label="Queued messages"/);
-    assert.match(body, />1 waiting<\/span>[\s\S]*?<span[^>]*>·<\/span>[\s\S]*?Follow up after this reply/);
+    assert.match(body, /aria-label="排队中的消息"/);
+    assert.match(body, />1 条消息等待中<\/span>[\s\S]*?<span[^>]*>·<\/span>[\s\S]*?Follow up after this reply/);
     assert.match(body, /data-tip="follow up after this reply\s+with more detail"/);
     assert.match(body, /Follow up after this reply/);
     const hint = body.match(/<p class="composer-hint-slot[\s\S]*?<\/p>/)?.[0] ?? "";
     assert.doesNotMatch(hint, /class="chip|<button|<a\b/);
-    assert.doesNotMatch(body, /Edit queued|Remove queued|Stop and send/);
+    assert.doesNotMatch(body, /编辑 queued|Remove queued|Stop and send/);
   });
 
   it("summarizes multiple queued messages without boxing their contents", () => {
@@ -365,7 +365,7 @@ describe("server-owned queued messages", () => {
         })
       ]).rows
     });
-    assert.match(body, />2 waiting<\/span>/);
+    assert.match(body, />2 条消息等待中<\/span>/);
     assert.match(body, /data-tip="[^"]*follow up[^"]*Second queued message"/);
     assert.doesNotMatch(body, />\s*Second queued message\s*</);
   });
@@ -375,7 +375,7 @@ describe("server-owned queued messages", () => {
       items: [],
       logs: buildReplayLog([...queuedFrames, row("turn_started", 101)]).rows
     });
-    assert.doesNotMatch(body, /aria-label="Queued messages"/);
+    assert.doesNotMatch(body, /aria-label="排队中的消息"/);
   });
 });
 
@@ -412,7 +412,7 @@ describe("schema-gated attachments", () => {
         model_callable: false
       }]
     });
-    assert.doesNotMatch(body, /aria-label="Add attachments"|type="file"/);
+    assert.doesNotMatch(body, /aria-label="添加附件"|type="file"/);
   });
 
   it("shows the attachment control for named and annotated file schemas", () => {
@@ -430,7 +430,7 @@ describe("schema-gated attachments", () => {
       }
     ]) {
       const body = chat({ items: [], agentInterface: [attachmentHandler(schema)] });
-      assert.match(body, /aria-label="Add attachments"/);
+      assert.match(body, /aria-label="添加附件"/);
       assert.match(body, /type="file"/);
     }
   });
@@ -440,13 +440,13 @@ describe("schema-gated attachments", () => {
 describe("a turn in flight", () => {
   it("shows its status in its header, with no placeholder reply", () => {
     const body = chat({ items: [user(1)], logs: buildReplayLog([row("turn_started", 100), row("model_interaction_started", 100)]).rows });
-    assert.match(body, /<button[^>]*class="activity-summary[^"]*turn-summary[^"]*"[\s\S]*?class="reply-status[\s\S]*?Thinking/);
+    assert.match(body, /<button[^>]*class="activity-summary[^"]*turn-summary[^"]*"[\s\S]*?class="reply-status[\s\S]*?思考中/);
     assert.doesNotMatch(body, /reply-pending|class="message assistant/);
   });
 
   it("still shows it before the turn has published a step", () => {
     const body = chat({ items: [user(1)], logs: buildReplayLog([row("turn_started", 100)]).rows });
-    assert.match(body, /<div class="activity-summary[^"]*turn-summary[^"]*">[\s\S]*?class="reply-status[\s\S]*?Thinking/);
+    assert.match(body, /<div class="activity-summary[^"]*turn-summary[^"]*">[\s\S]*?class="reply-status[\s\S]*?思考中/);
     assert.doesNotMatch(body, /aria-expanded/, "nothing to open, so no toggle");
   });
 
@@ -485,7 +485,7 @@ describe("a script message", () => {
     entries.forEach(([name, script], index) => {
       assert.equal(codeIn(users[index]), highlight(script, "python"), `${name}: drawn verbatim by the shared highlighter`);
       assert.ok(bubbleClasses(users[index]).includes("script"), name);
-      assert.doesNotMatch(users[index], /aria-label="Copy message"/, `${name}: the block's own copy is enough`);
+      assert.doesNotMatch(users[index], /aria-label="复制消息"/, `${name}: the block's own copy is enough`);
     });
   });
 
@@ -518,7 +518,7 @@ describe("an assistant reply", () => {
 
   it("offers a copy of itself in the bubble's own corner", () => {
     const [, assistant] = articles(chat({ items: [user(1), reply(1, "It retries **every** 30 minutes.")] }));
-    assert.match(assistant, /<div class="bubble[^"]*has-copy[^"]*">[\s\S]*?class="message-copy[^"]*"><span class="copyable[^"]*">\s*<button[^>]*aria-label="Copy message"/);
+    assert.match(assistant, /<div class="bubble[^"]*has-copy[^"]*">[\s\S]*?class="message-copy[^"]*"><span class="copyable[^"]*">\s*<button[^>]*aria-label="复制消息"/);
   });
 
   it("leaves a lone JSON or code block to the block's own copy", () => {
@@ -526,15 +526,15 @@ describe("an assistant reply", () => {
     const data = articles(chat({ items: [user(1), reply(1, JSON.stringify(json), { data: true, json })] }))[1];
     const code = articles(chat({ items: [user(1), reply(1, "```py\nprint(1)\n```")] }))[1];
     for (const article of [data, code]) {
-      assert.doesNotMatch(article, /Copy message|has-copy/);
+      assert.doesNotMatch(article, /复制消息|has-copy/);
     }
-    assert.match(code, /aria-label="Copy code"/);
+    assert.match(code, /aria-label="复制代码"/);
   });
 
   it("keeps it on a JSON reply that failed before it parsed, which has no copy of its own", () => {
     const failed = articles(chat({ items: [user(1), reply(1, '{"records": [', { data: true, error: "ValidationError" })] }))[1];
-    assert.doesNotMatch(failed, /Copy JSON/);
-    assert.match(failed, /aria-label="Copy message"/);
+    assert.doesNotMatch(failed, /复制 JSON/);
+    assert.match(failed, /aria-label="复制消息"/);
     /* A data reply's own `padding: 0` once took the copy's room, and it sat on the error. Every
        reply is frameless now, so nothing overrides the room. */
     const source = readFileSync(new URL("./AgentChatPanel.svelte", import.meta.url), "utf8");
@@ -598,8 +598,8 @@ describe("a turn's token total", () => {
   };
 
   it("is unknown, not zero, when the model reported no usage", () => {
-    assert.equal(turn(null), "total — tok");
-    assert.equal(turn(usage(40, 2, 0, 0)), "total 42 tok");
+    assert.equal(turn(null), "共 — 个词元");
+    assert.equal(turn(usage(40, 2, 0, 0)), "共 42 个词元");
   });
 
   /* While working, the live header read "Thinking 1.4s · total 0 tok": the call in flight had
@@ -608,14 +608,14 @@ describe("a turn's token total", () => {
     const working = (frames) =>
       chat({ items: [user(1)], logs: buildReplayLog(frames).rows }).match(/class="turn-tokens[^"]*">([^<]*)</)?.[1];
     const started = [row("turn_started", 100, { user_message: "Weather?" }), row("model_interaction_started", 100, { model: "gpt-5.1" })];
-    assert.equal(working(started), "total — tok");
+    assert.equal(working(started), "共 — 个词元");
     assert.equal(
       working([
         ...started,
         row("model_interaction_ended", 101, { model: "gpt-5.1", usage: usage(40, 2, 0, 0) }),
         row("model_interaction_started", 102, { model: "gpt-5.1" })
       ]),
-      "total ≥ 42 tok"
+      "共 ≥ 42 个词元"
     );
   });
 });
@@ -636,9 +636,9 @@ describe("a turn that refused a gated call", () => {
     ];
     const body = chat({ items: [user(1), reply(1, "Okay.")], logs: buildReplayLog(frames).rows });
     const heading = body.match(/<span class="activity-heading[\s\S]*?<span class="turn-tokens/)?.[0] ?? "";
-    assert.match(heading, /<strong[^>]*>Replied · 17s<\/strong>/);
-    const refusals = [...heading.matchAll(/<span class="turn-refusal[^"]*" data-tip="([^"]+)">\s*<span class="state-glyph[\s\S]*?lucide-circle-x[\s\S]*?<\/span>(\d+)<span class="visually-hidden"> ([a-z]+) <\/span>/g)];
-    assert.deepEqual(refusals.map((m) => [m[1], m[2], m[3]]), [["1 rejected", "1", "rejected"], ["1 declined", "1", "declined"]], "a client tool's failure is not a decline");
+    assert.match(heading, /<strong[^>]*>已回复 · 17s<\/strong>/);
+    const refusals = [...heading.matchAll(/<span class="turn-refusal[^"]*" data-tip="([^"]+)">\s*<span class="state-glyph[\s\S]*?lucide-circle-x[\s\S]*?<\/span>(\d+)<span class="visually-hidden"> ([^<]+) <\/span>/g)];
+    assert.deepEqual(refusals.map((m) => [m[1], m[2], m[3]]), [["1 项审批被拒绝", "1", "项审批被拒绝"], ["1 项请求被婉拒", "1", "项请求被婉拒"]], "a client tool's failure is not a decline");
   });
 });
 
@@ -654,8 +654,8 @@ describe("a turn's trace", () => {
 
   it("draws one row per step", () => {
     assert.equal(rows.length, 9, rows.map(text).join("\n"));
-    assert.match(text(rows[1]), /^run_travel_script approved by jev 900ms$/);
-    assert.match(text(rows[2]), /^host read_trip_board 50ms$/);
+    assert.match(text(rows[1]), /^run_travel_script jev 已批准 900ms$/);
+    assert.match(text(rows[2]), /^宿主 read_trip_board 50ms$/);
   });
 
   /* Every row drew a chevron, nested ones too, so the trace read as a column of toggles. A row
@@ -663,7 +663,7 @@ describe("a turn's trace", () => {
   it("makes a toggle only of a row with something to open", () => {
     const toggles = rows.filter((row) => row.startsWith("<button"));
     const plain = rows.filter((row) => row.startsWith("<div"));
-    assert.deepEqual(plain.map(text), ["gemini-3.8-flash 2,700 tok 4.6s", "gemini-3.8-flash 3,690 tok 7.5s"]);
+    assert.deepEqual(plain.map(text), ["gemini-3.8-flash 2,700 个词元 4.6s", "gemini-3.8-flash 3,690 个词元 7.5s"]);
     assert.equal(toggles.length, 7);
     for (const row of toggles) {
       assert.match(row, /^<button[^>]*class="[^"]*\bdisclosure\b[^"]*"[^>]*aria-expanded="false"/);
@@ -769,7 +769,7 @@ describe("activity feed disclosures", () => {
   const visible = logs.filter(
     (row) => row.turnNumber > 0 && row.actor !== "user" && !HIDDEN.includes(row.event)
   );
-  const stateStep = traceSteps(visible.filter((row) => row.turnNumber === 1)).find((step) => step.name === "State changed");
+  const stateStep = traceSteps(visible.filter((row) => row.turnNumber === 1)).find((step) => step.name === "状态已变更");
   const feedA = feedId("msg-1a");
   const feedC = feedId("msg-2");
 
@@ -812,13 +812,13 @@ describe("activity feed disclosures", () => {
     assert.ok(!c.startsWith(" expanded"), "the other turn stays shut");
     assert.match(a, /class="activity-trace/);
     assert.doesNotMatch(c, /class="activity-trace/);
-    for (const name of ["run_travel_code", "State changed", "open_trip"]) {
+    for (const name of ["run_travel_code", "状态已变更", "open_trip"]) {
       assert.match(buttonFor(a, name), /aria-expanded="false"/, name);
     }
     const thought = a.match(/<details\b[^>]*>/)?.[0] ?? "";
     assert.match(thought, /thought/);
     assert.doesNotMatch(thought, /\bopen\b/, "the reasoning row stays shut");
-    assert.doesNotMatch(a, /Full details|activity-script-detail/);
+    assert.doesNotMatch(a, /完整详情|activity-script-detail/);
   });
 
   it("opens one nested group without opening that group in the other feed", () => {
@@ -832,12 +832,12 @@ describe("activity feed disclosures", () => {
     );
     const a = feeds.get("Plan msg-1a");
     const c = feeds.get("Plan msg-2");
-    assert.match(buttonFor(a, "State changed"), /aria-expanded="true"/);
+    assert.match(buttonFor(a, "状态已变更"), /aria-expanded="true"/);
     assert.match(buttonFor(a, "run_travel_code"), /aria-expanded="false"/);
-    assert.match(buttonFor(c, "State changed"), /aria-expanded="false"/);
+    assert.match(buttonFor(c, "状态已变更"), /aria-expanded="false"/);
     assert.match(buttonFor(c, "run_travel_code"), /aria-expanded="false"/);
-    assert.match(a, /aria-label="Full details"/);
-    assert.doesNotMatch(c, /Full details/);
+    assert.match(a, /aria-label="完整详情"/);
+    assert.doesNotMatch(c, /完整详情/);
     assert.doesNotMatch(a + c, /activity-script-detail/);
     const thought = a.match(/<details\b[^>]*>/)?.[0] ?? "";
     assert.doesNotMatch(thought, /\bopen\b/);
@@ -898,10 +898,10 @@ describe("a script error reply", () => {
     const shut = articles(chat({ items }))[1];
     assert.match(shut, /<div class="trace-row[^"]*glyph-error/, "the error glyph and tone");
     assert.match(shut, /<button[^>]*class="trace-line disclosure[^"]*"[^>]*aria-expanded="false"/);
-    assert.match(shut, /class="trace-status[^"]*">Script error</);
+    assert.match(shut, /class="trace-status[^"]*">脚本错误</);
     assert.match(shut, /class="trace-note[^"]*"[^>]*>MontyTypingError: error\[unresolved-reference\]: Name `ok` used when not defined</);
     assert.doesNotMatch(shut, /md-code-block|Name `now`/, "the rest stays folded");
-    assert.doesNotMatch(shut, /aria-label="Copy message"/, "the code block owns the copy");
+    assert.doesNotMatch(shut, /aria-label="复制消息"/, "the code block owns the copy");
 
     seedDisclosure({ groups: [key] });
     let open;
@@ -913,7 +913,7 @@ describe("a script error reply", () => {
     assert.match(open, /aria-expanded="true"/);
     assert.match(open, /<pre class="md-code-block[^"]*"><code[^>]*>[\s\S]*Name `now` used[\s\S]*<\/code><\/pre>/);
     assert.doesNotMatch(open, /code-language-tag/, "plain output, not labelled as a language");
-    assert.match(open, /aria-label="Copy code"/);
+    assert.match(open, /aria-label="复制代码"/);
   });
 });
 
@@ -931,24 +931,24 @@ describe("a steering message", () => {
   it("says it is queued until the model takes it", () => {
     const upTo = frames.slice(0, frames.findIndex((f) => f.event === "steering_enqueued") + 1);
     const body = chat({ items: buildTranscript(upTo), logs: buildReplayLog(upTo).rows, agentInterface });
-    assert.deepEqual(statuses(body).map(({ status, text }) => [status, text]), [["enqueued", "Queued for the model's next tool result"]]);
+    assert.deepEqual(statuses(body).map(({ status, text }) => [status, text]), [["enqueued", "已排队，将随下一条工具结果发送给模型"]]);
   });
 
   it("names the tool whose result carried it, and offers a dropped one again as a new message", () => {
     const body = chat({ items: buildTranscript(frames), logs: buildReplayLog(frames).rows, agentInterface });
     const [claimed, dropped] = statuses(body);
     assert.equal(claimed.status, "claimed");
-    assert.match(claimed.html, /Sent to the model with\s*<strong class="steering-tool[^"]*">search_flights<\/strong>/);
+    assert.match(claimed.html, /已随以下工具结果发送给模型：\s*<strong class="steering-tool[^"]*">search_flights<\/strong>/);
     assert.equal(dropped.status, "dropped");
-    assert.match(dropped.text, /the turn ended before it reached the model/);
-    assert.match(dropped.html, /<button[^>]*>[\s\S]*Send as a new message[\s\S]*<\/button>/);
+    assert.match(dropped.text, /本轮在消息送达模型前已结束/);
+    assert.match(dropped.html, /<button[^>]*>[\s\S]*作为新消息发送[\s\S]*<\/button>/);
     assert.doesNotMatch(dropped.html, /<button[^>]*disabled/, "a live session can resend it");
   });
 
   it("says when the model took it with its input rather than a tool result", () => {
     const viaInput = frames.map((f) => (f.event === "steering_claimed" ? { ...f, data: { ...f.data, tool_id: null } } : f));
     const [claimed] = statuses(chat({ items: buildTranscript(viaInput), agentInterface }));
-    assert.equal(claimed.text, "Sent to the model with its input");
+    assert.equal(claimed.text, "已随以下工具结果发送给模型： 其输入");
   });
 
   it("keeps the steering events out of the running turn's trace, which the message already speaks for", () => {
@@ -956,6 +956,6 @@ describe("a steering message", () => {
     const body = chat({ items: buildTranscript(upTo), logs: buildReplayLog(upTo).rows, agentInterface });
     const trace = body.match(/<div class="activity-trace[\s\S]*?<div class="message-row/)?.[0] ?? "";
     assert.match(trace, /search_flights/, "the trace is open while the turn works");
-    assert.doesNotMatch(trace, /Steering (queued|sent to the model)/);
+    assert.doesNotMatch(trace, /引导消息 (queued|已发送给模型)/);
   });
 });

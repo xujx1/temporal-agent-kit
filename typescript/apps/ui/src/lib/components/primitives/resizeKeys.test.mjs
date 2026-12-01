@@ -104,7 +104,7 @@ describe("keyboard resizing a docked drawer", () => {
     assert.match(bottom, /aria-valuenow="300"/);
     assert.match(bottom, /aria-valuemin="0"/);
     assert.match(bottom, /aria-valuemax="600"/);
-    assert.match(bottom, /aria-label="Resize the bottom drawer"/);
+    assert.match(bottom, /aria-label="调整底部面板大小"/);
     assert.match(gutterOf("left"), /aria-orientation="vertical"/);
   });
 });

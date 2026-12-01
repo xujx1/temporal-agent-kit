@@ -165,8 +165,8 @@
       <button
         type="button"
         class="head-button"
-        aria-label="Close file"
-        data-tip="Close file"
+        aria-label="关闭文件"
+        data-tip="关闭文件"
         data-tip-below
         data-tip-align="end"
         onclick={() => dialog?.close()}
@@ -176,7 +176,7 @@
     <div class="viewer-body">
 
       <div class="columns">
-        <nav class="trees" aria-label="Files">
+        <nav class="trees" aria-label="文件">
           <MountTrees
             {mounts}
             {selected}
@@ -187,25 +187,19 @@
         <section class="file" aria-live="polite">
           {#if mount.kind === "tree"}
             <p class="provenance">
-              From session state: the file as it was at the point in the session you're
-              looking at.
+              文件来自会话状态，显示当前回放位置时的内容。
             </p>
           {:else if mount.source}
             <p class="provenance">
-              Read from the store {fetched?.readAt
-                ? `at ${formatTimestamp(fetched.readAt.getTime() / 1000)}`
-                : "when opened"}: the file as it is <strong>now</strong>, not as of this point
-              in the session.
+              显示文件在存储中的<strong>当前内容</strong>，读取时间为{fetched?.readAt ? formatTimestamp(fetched.readAt.getTime() / 1000) : "打开文件时"}。
             </p>
             {#if !live}
               <div class="scrubbed callout-warning" role="note">
                 <p>
-                  You're looking at an earlier point in the session. The tree is as of the
-                  cursor, but these contents are current, so they may differ from what the
-                  agent saw then.
+                  你正在回放较早的会话记录。文件树反映当时的状态，但文件内容来自当前存储，可能与智能体当时看到的内容不同。
                 </p>
                 {#if onJumpToLive}
-                  <Chip label="Jump to latest step" tone="accent" size="xs" onclick={onJumpToLive} />
+                  <Chip label="跳至最新步骤" tone="accent" size="xs" onclick={onJumpToLive} />
                 {/if}
               </div>
             {/if}
@@ -213,17 +207,17 @@
 
           <div class="contents">
             {#if !node}
-              <p class="hint">This file isn't in the mount at this point in the session.</p>
+              <p class="hint">当前回放位置的挂载点中没有此文件。</p>
             {:else if mount.kind === "index" && !mount.source}
               <p class="hint">
-                Only this mount's tree is tracked; its contents can't be read from the console.
+                此挂载点仅记录文件树，控制台无法读取文件内容。
               </p>
             {:else if fetchError}
               <p class="callout-warning">{fetchError}</p>
             {:else if !shown}
-              <p class="hint">{loading ? "Reading…" : "No contents."}</p>
+              <p class="hint">{loading ? "读取中…" : "内容为空。"}</p>
             {:else if shown.text === null}
-              <p class="hint">Binary file ({formatSize(shown.size)}); no preview.</p>
+              <p class="hint">二进制文件（{formatSize(shown.size)}），无法预览。</p>
             {:else}
               {#if view.mode === "markdown"}
                 {@const doc = splitFrontMatter(shown.text)}
@@ -239,8 +233,8 @@
               {#if !shown.complete && fetched && fetchToken}
                 <Chip
                   label={loading
-                    ? "Reading…"
-                    : `Load more (${formatSize(fetched.bytes.length)} of ${formatSize(shown.size)})`}
+                    ? "读取中…"
+                    : `加载更多（已读取 ${formatSize(fetched.bytes.length)}，共 ${formatSize(shown.size)}）`}
                   tone="accent"
                   size="xs"
                   disabled={loading}

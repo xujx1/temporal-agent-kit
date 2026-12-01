@@ -28,7 +28,7 @@
   };
   const activeStatuses = ["queued", "preparing", "running", "exporting"];
 
-  const sourceOptions = [{ value: "skill", label: "托管 Skill" }, { value: "prompt", label: "Prompt" }];
+  const sourceOptions = [{ value: "skill", label: "托管技能" }, { value: "prompt", label: "提示词" }];
 
   interface Props { agent: string; onClose: () => void; initialFile?: File }
   let { agent, onClose, initialFile }: Props = $props();
@@ -225,22 +225,22 @@
       {#if loading}<p role="status">正在读取评估配置…</p>{/if}
       {#if loaded}
         {#if bindings.length}
-          <section><h3>此 Agent 已绑定的资源</h3><div class="bindings">
+          <section><h3>此智能体已绑定的资源</h3><div class="bindings">
             {#each bindings as binding}
-              <Chip fill="quiet" active={saved === binding} onclick={() => selectBinding(binding)}>{binding.skill} · {binding.instruction_source === "skill" ? "托管 Skill" : "Prompt"} · {binding.prompt} · {binding.dataset} · {scorers.find(s => s.value === binding.scorer)?.label ?? binding.scorer}</Chip>
+              <Chip fill="quiet" active={saved === binding} onclick={() => selectBinding(binding)}>{binding.skill} · {binding.instruction_source === "skill" ? "托管技能" : "提示词"} · {binding.prompt} · {binding.dataset} · {scorers.find(s => s.value === binding.scorer)?.label ?? binding.scorer}</Chip>
             {/each}
           </div></section>
         {/if}
-        <section><h3>Skill 评估绑定</h3>
+        <section><h3>技能评估绑定</h3>
           <div class="fields">
-            <label>Skill 名称<input class="form-control" bind:value={skill} placeholder="输入本地 Skill 适配器名称" /></label>
+            <label>技能名称<input class="form-control" bind:value={skill} placeholder="输入本地技能适配器名称" /></label>
             <div><label for={uid + "-source"}>指令来源</label><Select id={uid + "-source"} options={sourceOptions} value={source} onchange={event => changeSource(event.currentTarget.value)} /></div>
             {#if source === "skill"}
-              <div><label for={uid + "-managed"}>托管 Skill</label><Select id={uid + "-managed"} options={managedSkills.map(item => item.name)} bind:value={prompt} disabled={loadingSkills || !!skillsError} placeholder="选择托管 Skill" /></div>
+              <div><label for={uid + "-managed"}>托管技能</label><Select id={uid + "-managed"} options={managedSkills.map(item => item.name)} bind:value={prompt} disabled={loadingSkills || !!skillsError} placeholder="选择托管技能" /></div>
             {:else}
-              <div><label for={uid + "-prompt"}>Prompt</label><Select id={uid + "-prompt"} options={catalog.prompts} bind:value={prompt} placeholder="选择 Prompt" /></div>
+              <div><label for={uid + "-prompt"}>提示词</label><Select id={uid + "-prompt"} options={catalog.prompts} bind:value={prompt} placeholder="选择提示词" /></div>
             {/if}
-            <div><label for={uid + "-dataset"}>Dataset</label><Select id={uid + "-dataset"} options={catalog.datasets} bind:value={dataset} placeholder="选择数据集" /></div>
+            <div><label for={uid + "-dataset"}>数据集</label><Select id={uid + "-dataset"} options={catalog.datasets} bind:value={dataset} placeholder="选择数据集" /></div>
             <div><label for={uid + "-scorer"}>评分方式</label><Select id={uid + "-scorer"} options={scorers} bind:value={scorer} /></div>
           </div>
           <p class="muted">
@@ -249,14 +249,14 @@
             {:else}忽略两端空白后，回复与期望输出完全相同时记为命中。{/if}
           </p>
           {#if source === "skill"}
-            {#if loadingSkills}<p role="status">正在读取托管 Skill…</p>
+            {#if loadingSkills}<p role="status">正在读取托管技能…</p>
             {:else if skillsError}<p role="alert">{skillsError}</p>
-            {:else if !managedSkills.length}<p class="muted">暂无托管 Skill。发布 Skill 版本后可刷新列表。</p>
-            {:else if prompt && !selectedSkill}<p role="alert">列表中找不到已绑定的托管 Skill「{prompt}」，请刷新或重新选择。</p>{/if}
-          {:else if !catalog.prompts.length}<p class="muted">暂无可选 Prompt。</p>{/if}
+            {:else if !managedSkills.length}<p class="muted">暂无托管技能。发布技能版本后可刷新列表。</p>
+            {:else if prompt && !selectedSkill}<p role="alert">列表中找不到已绑定的托管技能「{prompt}」，请刷新或重新选择。</p>{/if}
+          {:else if !catalog.prompts.length}<p class="muted">暂无可选提示词。</p>{/if}
           <div class="actions">
             <Chip fill="quiet" disabled={!dataset} aria-expanded={previewOpen} onclick={() => (previewOpen = !previewOpen)}>{previewOpen ? "收起样本" : "查看样本"}</Chip>
-            {#if source === "skill"}<Chip fill="quiet" disabled={loadingSkills || busy} onclick={loadSkills}>刷新托管 Skill</Chip>{/if}
+            {#if source === "skill"}<Chip fill="quiet" disabled={loadingSkills || busy} onclick={loadSkills}>刷新托管技能</Chip>{/if}
             <Chip fill="quiet" disabled={creating || busy} onclick={() => { creating = true; notice = ""; }}>新建数据集</Chip>
           </div>
           {#if preview}
@@ -285,8 +285,8 @@
             {/if}
           </div>
           {#if source === "skill"}
-            {#if selectedSkill && !loadingSkills && !skillsError && versions.length < 2}<p class="muted">A/B 评估需要该 Skill 至少发布两个版本。</p>
-            {:else if versions.length >= 2 && managedA === managedB}<p role="alert">请选择两个不同的 Skill 版本。</p>{/if}
+            {#if selectedSkill && !loadingSkills && !skillsError && versions.length < 2}<p class="muted">A/B 评估需要该技能至少发布两个版本。</p>
+            {:else if versions.length >= 2 && managedA === managedB}<p role="alert">请选择两个不同的技能版本。</p>{/if}
           {:else if !validVersions}<p role="alert">请输入两个不同的正整数版本号。</p>{/if}
           <div><Chip fill="solid" tone="accent" disabled={busy || !saved || !validVersions} onclick={() => startRun()}>开始 A/B 评估</Chip></div>
         </section>
@@ -297,7 +297,7 @@
         {#if runError}<p role="alert">{runError}</p>{/if}
         {#if !runs.length && !runError}<p class="muted">暂无实验记录。</p>{/if}
         {#each runs as run (run.id)}
-          {@const resourceLabel = (run.instruction_source ?? run.snapshot?.instruction_source) === "skill" ? "托管 Skill" : "Prompt"}
+          {@const resourceLabel = (run.instruction_source ?? run.snapshot?.instruction_source) === "skill" ? "托管技能" : "提示词"}
           <article>
             <div class="section-head"><h4>{run.skill}</h4><span>{statuses[run.status] ?? run.status}</span></div>
             <p>{resourceLabel} · {run.prompt} · v{run.versions[0]} / v{run.versions[1]} · {run.dataset}</p><small>实验 ID · {run.id}</small>
@@ -308,10 +308,10 @@
                 </tr>{/each}</tbody>
               </table>
             {/if}
-            <div><Chip fill="quiet" href={'/evaluation-observability/' + encodeURIComponent(run.id)} target="_blank" rel="noopener noreferrer">查看评分与 Trace</Chip></div>
+            <div><Chip fill="quiet" href={'/evaluation-observability/' + encodeURIComponent(run.id)} target="_blank" rel="noopener noreferrer">查看评分与调用链</Chip></div>
             {#if run.snapshot && Object.keys(run.snapshot).length}
               <details><summary>版本凭据</summary><dl>
-                {#each [["模型",run.snapshot.model],["Skill SHA-256",run.snapshot.skill_sha256],["工具 SHA-256",run.snapshot.tool_sha256],["Dataset SHA-256",run.snapshot.dataset_sha256],["数据集版本时间",run.snapshot.dataset_as_of],["评分方式",run.snapshot.scorer],["评分 SHA-256",run.snapshot.score_sha256]] as [label, value]}
+                {#each [["模型",run.snapshot.model],["技能 SHA-256",run.snapshot.skill_sha256],["工具 SHA-256",run.snapshot.tool_sha256],["数据集 SHA-256",run.snapshot.dataset_sha256],["数据集版本时间",run.snapshot.dataset_as_of],["评分方式",run.snapshot.scorer],["评分 SHA-256",run.snapshot.score_sha256]] as [label, value]}
                   {#if value}<dt>{label}</dt><dd>{value}</dd>{/if}
                 {/each}
                 {#each run.snapshot.prompt_sha256 ?? [] as hash, i}<dt>{resourceLabel} v{run.versions[i]} SHA-256</dt><dd>{hash}</dd>{/each}

@@ -64,7 +64,7 @@ export function turnProgress(rows: readonly ReplayLogRow[]): TurnProgress {
         break;
       case "tool_start":
         tools.add(key);
-        openTools.set(key, row.toolName || "a tool");
+        openTools.set(key, row.toolName || "某个工具");
         break;
       case "tool_end":
       case "tool_error":
@@ -103,17 +103,17 @@ export function turnProgress(rows: readonly ReplayLogRow[]): TurnProgress {
 export function replyLabel(phase: ReplyPhase): string {
   switch (phase.kind) {
     case "thinking":
-      return "Thinking";
+      return "思考中";
     case "tool":
-      return `Running ${phase.tool}`;
+      return `正在运行 ${phase.tool}`;
     case "approval":
-      return "Waiting for approval";
+      return "等待审批";
     case "response":
-      return "Waiting for your response";
+      return "等待你的回应";
     case "replying":
-      return "Replying";
+      return "回复中";
     case "done":
-      return "Reply finished";
+      return "回复已结束";
     default: {
       const unhandled: never = phase;
       return unhandled;
@@ -125,16 +125,16 @@ export function replyLabel(phase: ReplyPhase): string {
     attention queue's to say. */
 export function replyAnnouncement(phase: ReplyPhase): string {
   if (phase.kind === "approval" || phase.kind === "response") return "";
-  if (phase.kind === "thinking") return "Agent is thinking";
-  if (phase.kind === "replying") return "Agent is replying";
+  if (phase.kind === "thinking") return "智能体正在思考";
+  if (phase.kind === "replying") return "智能体正在回复";
   return replyLabel(phase);
 }
 
 /** A settled turn in a few words: what it did, not how it ended. */
 export function settledSummary(tools: number, thoughtSeconds: number): string {
-  if (tools > 0) return `Ran ${tools} tool${tools === 1 ? "" : "s"}`;
-  if (thoughtSeconds >= 1) return `Thought for ${Math.round(thoughtSeconds)}s`;
-  return "Replied";
+  if (tools > 0) return `已运行 ${tools} 个工具`;
+  if (thoughtSeconds >= 1) return `思考用时 ${Math.round(thoughtSeconds)} 秒`;
+  return "已回复";
 }
 
 export type StepState = "requested" | "awaiting" | "running" | "done" | "failed" | "rejected";
@@ -215,29 +215,29 @@ export function traceSteps(rows: readonly ReplayLogRow[]): TraceStep[] {
   for (const row of rows) {
     const scope = row.workflowId ?? "";
     if (row.actor === "reasoning") {
-      open("thought", row, "thought", "Thought");
+      open("thought", row, "thought", "思考");
       continue;
     }
     if (row.event === "model_interaction_started") {
-      const step = open(null, row, "model", row.model ?? "Model");
+      const step = open(null, row, "model", row.model ?? "模型");
       step.state = "running";
       openModels.set(scope, [...(openModels.get(scope) ?? []), step]);
       continue;
     }
     if (row.event === "model_interaction_ended") {
       const running = openModels.get(scope) ?? [];
-      const step = running.findLast((item) => item.name === (row.model ?? "Model")) ?? running.at(-1);
+      const step = running.findLast((item) => item.name === (row.model ?? "模型")) ?? running.at(-1);
       if (step) {
         running.splice(running.indexOf(step), 1);
         step.rows.push(row);
       }
-      const ended = step ?? open(null, row, "model", row.model ?? "Model");
+      const ended = step ?? open(null, row, "model", row.model ?? "模型");
       ended.state = "done";
-      if (row.usage?.total) ended.note = `${formatTokens(row.usage.total)} tok`;
+      if (row.usage?.total) ended.note = `${formatTokens(row.usage.total)} 个词元`;
       continue;
     }
     if (row.toolId) {
-      const step = open(`${scope}:tool:${row.toolId}`, row, "tool", row.toolName || "tool");
+      const step = open(`${scope}:tool:${row.toolId}`, row, "tool", row.toolName || "工具");
       const fold = tools.get(step) ?? { evaluating: null, decidedBy: null, callback: false, approval: "" };
       tools.set(step, fold);
       if (hosts.has(row.id)) step.nested = true;
@@ -266,9 +266,9 @@ export function traceSteps(rows: readonly ReplayLogRow[]): TraceStep[] {
           break;
         case "tool_approval_resolved": {
           const approved = row.status === "approved";
-          const verb = approved ? "approved" : "rejected";
+          const verb = approved ? "已批准" : "已拒绝";
           fold.approval =
-            fold.decidedBy == null ? verb : fold.decidedBy ? `${verb} by ${fold.decidedBy}` : `auto-${verb}`;
+            fold.decidedBy == null ? verb : fold.decidedBy ? `${fold.decidedBy} ${verb}` : `自动审批：${verb}`;
           step.state = approved ? "running" : "rejected";
           break;
         }
@@ -293,27 +293,27 @@ export function traceSteps(rows: readonly ReplayLogRow[]): TraceStep[] {
       step.status =
         step.state === "awaiting"
           ? fold.evaluating
-            ? `${fold.evaluating || "auto-approval"} checking`
+            ? `${fold.evaluating || "自动审批"}正在检查`
             : fold.callback
-              ? "waiting on client"
-              : "awaiting approval"
+              ? "等待客户端"
+              : "等待审批"
           : step.state === "rejected"
             ? fold.approval
             : step.state === "failed"
               ? "failed"
               : "";
       if (step.state === "running" || step.state === "done") step.note = fold.approval;
-      if (step.state === "requested") step.note = "requested";
+      if (step.state === "requested") step.note = "已请求";
       continue;
     }
     if (row.actor === "subagent") {
       /* Started and stopped name the subagent in their body; the message rows in their detail. */
       const who = (row.event === "subagent_started" || row.event === "subagent_stopped" ? row.body : row.detail) ?? "";
-      const step = open(`${scope}:subagent:${who}`, row, "subagent", "Subagent");
+      const step = open(`${scope}:subagent:${who}`, row, "subagent", "子智能体");
       step.note = who.split(" · ")[0]!;
       if (row.tone === "error") step.state = "failed";
       else if (step.state !== "failed") step.state = row.event === "subagent_stopped" ? "done" : "running";
-      step.status = step.state === "failed" ? "failed" : "";
+      step.status = step.state === "failed" ? "失败" : "";
       continue;
     }
     const step = open(null, row, "event", row.label);
@@ -355,8 +355,8 @@ export function stepHasDetails(step: TraceStep): boolean {
 export function formatReplyElapsed(startedAt: number | null, now: number | null): string {
   if (!timed(startedAt ?? undefined) || !timed(now ?? undefined)) return "";
   const seconds = Math.max(0, now! - startedAt!);
-  if (seconds < 60) return `${(Math.floor(seconds * 10) / 10).toFixed(1)}s`;
+  if (seconds < 60) return `${(Math.floor(seconds * 10) / 10).toFixed(1)} 秒`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ${(Math.floor((seconds % 60) * 10) / 10).toFixed(1)}s`;
-  return `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
+  if (minutes < 60) return `${minutes} 分 ${(Math.floor((seconds % 60) * 10) / 10).toFixed(1)} 秒`;
+  return `${Math.floor(minutes / 60)} 小时 ${String(minutes % 60).padStart(2, "0")} 分`;
 }

@@ -180,7 +180,7 @@ export function buildApprovalDecisions(
       key: `${entry.workflowId}:${frame.data.evaluation_id}`,
       evaluationId: frame.data.evaluation_id,
       workflowId: entry.workflowId,
-      agentLabel: entry.label ?? (entry.role === "subagent" ? "Subagent" : "Agent"),
+      agentLabel: entry.label ?? (entry.role === "subagent" ? "子智能体" : "智能体"),
       role: entry.role,
       turnNumber: frame.data.turn_number,
       timestamp: frame.data.timestamp,

@@ -279,6 +279,7 @@ js_library(
         "//typescript/apps/ui/src/lib/components/primitives:EmptyState",
         "//typescript/apps/ui/src/lib/components/primitives:IconButton",
         "//typescript/apps/ui/src/lib/components/primitives:LongContent",
+        "//typescript/apps/ui/src/lib/components/primitives:StatusChip",
         "//typescript/apps/ui/src/lib/components/primitives:TraceImages",
         "//typescript/apps/ui/src/lib/components/primitives:TraceRow",
         "//typescript/apps/ui/src/lib/components/primitives:WindowedRows",

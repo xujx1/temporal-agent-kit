@@ -50,7 +50,7 @@ const html = (decisions, props = {}) =>
 describe("the approval decision panel", () => {
   it("explains its cursor-aware empty state", () => {
     const body = html([]);
-    assert.match(body, /No completed approval decisions/);
+    assert.match(body, /暂无已完成的审批/);
     assert.match(body, /auto_approval_evaluation_ended/);
   });
 
@@ -60,29 +60,29 @@ describe("the approval decision panel", () => {
      run, and nothing else on screen closes that gap. */
   it("distinguishes an empty run from a cursor parked behind the decisions", () => {
     const body = html([], { ahead: 5 });
-    assert.match(body, /5 approval decisions ahead of the replay cursor/);
-    assert.match(body, /Jump to latest step/);
+    assert.match(body, /当前回放位置之后有 5 项审批结果/);
+    assert.match(body, /跳至最新步骤/);
     assert.doesNotMatch(
       body,
-      /No completed approval decisions/,
+      /暂无已完成的审批/,
       "the run is not empty, so it must not say so"
     );
   });
 
   it("counts one decision in the singular", () => {
     const body = html([], { ahead: 1 });
-    assert.match(body, /1 approval decision ahead/);
+    assert.match(body, /当前回放位置之后有 1 项审批结果/);
     assert.doesNotMatch(body, /1 approval decisions/);
   });
 
   it("renders confidence, its threshold, and the final verdict without color alone", () => {
     const body = html([baseDecision]);
-    assert.match(body, /Confidence gate/);
+    assert.match(body, /置信度检查/);
     assert.match(body, /95%/);
-    assert.match(body, /80% bar/);
-    assert.match(body, /aria-label="Verdict confidence"/);
+    assert.match(body, /80% 阈值/);
+    assert.match(body, /aria-label="判定置信度"/);
     assert.match(body, /data-verdict="approve"/);
-    assert.match(body, /Auto-approved/);
+    assert.match(body, /已自动批准/);
     assert.match(body, /The call satisfies the financial criteria/);
   });
 
@@ -117,9 +117,9 @@ describe("the approval decision panel", () => {
   it("offers a named copy for each audit ID, beside that ID", () => {
     const body = stripComments(html([baseDecision]));
     for (const [id, label] of [
-      ["tool-1", "Copy tool call ID"],
-      ["e1", "Copy evaluation ID"],
-      ["req-1", "Copy request ID"]
+      ["tool-1", "复制工具调用 ID"],
+      ["e1", "复制评估 ID"],
+      ["req-1", "复制请求 ID"]
     ]) {
       assert.match(
         body,
@@ -127,7 +127,7 @@ describe("the approval decision panel", () => {
         label
       );
     }
-    assert.match(body, /aria-label="Copy decision trace"/);
+    assert.match(body, /aria-label="复制决策过程"/);
   });
 
   /* Two columns at rest would make this pane outweigh the log beside it even when empty, so
@@ -154,9 +154,9 @@ describe("the approval decision panel", () => {
     const plainWord = (word) =>
       new RegExp(`class="chip xs quiet success toned dense[^"]*"[^>]*>\\s*<span[^>]*>${word}<`);
     const signal = body.slice(body.indexOf('class="evaluation-signal')).split("</button>")[0];
-    assert.match(signal, plainWord("Approve"));
+    assert.match(signal, plainWord("批准"));
     const head = body.slice(body.indexOf('class="trace-head')).split("</header>")[0];
-    assert.match(head, plainWord("Auto-approved"));
+    assert.match(head, plainWord("已自动批准"));
     assert.doesNotMatch(signal + head, /\bfilled\b/);
 
     const row = body.match(/<button[^>]*class="evaluation\b[^>]*>/)[0];
@@ -186,7 +186,7 @@ describe("the approval decision panel", () => {
     assert.match(text, /^tool: issue_refund$/m);
     assert.match(text, /^tool_id: tool-1$/m);
     assert.match(text, /^evaluator: jev_evaluator$/m);
-    assert.match(text, /^outcome: Auto-approved$/m);
+    assert.match(text, /^outcome: 已自动批准$/m);
     assert.match(text, /^confidence: 95%$/m);
     assert.match(text, /^reason: The call satisfies the financial criteria\.$/m);
     assert.match(text, /^evaluation_id: e1$/m);

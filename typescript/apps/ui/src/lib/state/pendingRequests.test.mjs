@@ -47,11 +47,11 @@ describe("pending requests", () => {
   });
 
   it("names what is needed, and nothing when nothing is", () => {
-    assert.equal(pendingRequestLabel({ approvals: 0, responses: 1 }), "1 response needed");
-    assert.equal(pendingRequestLabel({ approvals: 1, responses: 0 }), "1 approval needed");
+    assert.equal(pendingRequestLabel({ approvals: 0, responses: 1 }), "待处理：1 项回应");
+    assert.equal(pendingRequestLabel({ approvals: 1, responses: 0 }), "待处理：1 项审批");
     assert.equal(
       pendingRequestLabel({ approvals: 12, responses: 12 }),
-      "12 approvals, 12 responses needed"
+      "待处理：12 项审批、12 项回应"
     );
     assert.equal(pendingRequestLabel({ approvals: 0, responses: 0 }), null);
   });

@@ -39,16 +39,16 @@ describe("a Logs row's copyable IDs", () => {
         `${row.event} should not show the session workflow`
       );
     }
-    assert.deepEqual(idsOf("turn_end"), [{ label: "turn", value: "turn-abc" }]);
+    assert.deepEqual(idsOf("turn_end"), [{ label: "轮次", value: "turn-abc" }]);
   });
 
   it("leads a tool row with its full tool call ID", () => {
-    assert.deepEqual(idsOf("tool_start")[0], { label: "tool call", value: "call_0123456789abcdef" });
+    assert.deepEqual(idsOf("tool_start")[0], { label: "工具调用", value: "call_0123456789abcdef" });
   });
 
   it("shows a child workflow, whether the child published the row or the row is about it", () => {
-    assert.deepEqual(idsOf("subagent_started"), [{ label: "child workflow", value: "wf-child-a" }]);
-    assert.deepEqual(idsOf("reply_delta"), [{ label: "child workflow", value: "wf-child-b" }]);
+    assert.deepEqual(idsOf("subagent_started"), [{ label: "子工作流", value: "wf-child-a" }]);
+    assert.deepEqual(idsOf("reply_delta"), [{ label: "子工作流", value: "wf-child-b" }]);
   });
 
   /* Copyable's value is not in its markup, so the wiring is checked where it is written:

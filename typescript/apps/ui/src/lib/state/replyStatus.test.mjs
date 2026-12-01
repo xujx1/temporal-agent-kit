@@ -42,15 +42,15 @@ const labelAt = (cursor) => replyLabel(at(cursor).phase);
 
 describe("what the reply says the agent is doing", () => {
   it("follows the turn's events, step by step", () => {
-    assert.equal(labelAt(2), "Thinking", "a model call with no tokens yet");
-    assert.equal(labelAt(4), "Running search_docs");
-    assert.equal(labelAt(5), "Thinking", "the tool ended, nothing new yet");
-    assert.equal(labelAt(6), "Waiting for approval");
-    assert.equal(labelAt(8), "Thinking", "approved, and the next model call opened");
-    assert.equal(labelAt(9), "Replying");
-    assert.equal(labelAt(10), "Reply finished");
-    assert.equal(replyAnnouncement(at(2).phase), "Agent is thinking");
-    assert.equal(replyAnnouncement(at(4).phase), "Running search_docs");
+    assert.equal(labelAt(2), "思考中", "a model call with no tokens yet");
+    assert.equal(labelAt(4), "正在运行 search_docs");
+    assert.equal(labelAt(5), "思考中", "the tool ended, nothing new yet");
+    assert.equal(labelAt(6), "等待审批");
+    assert.equal(labelAt(8), "思考中", "approved, and the next model call opened");
+    assert.equal(labelAt(9), "回复中");
+    assert.equal(labelAt(10), "回复已结束");
+    assert.equal(replyAnnouncement(at(2).phase), "智能体正在思考");
+    assert.equal(replyAnnouncement(at(4).phase), "正在运行 search_docs");
     assert.equal(replyAnnouncement(at(6).phase), "", "the pending banners announce an approval");
   });
 
@@ -58,18 +58,18 @@ describe("what the reply says the agent is doing", () => {
     const ask = frame("callback_requested", 102, { tool_id: "c1", tool_name: "ask_user", tool_input: {} });
     const gate = frame("tool_approval_requested", 103, { tool_id: "t2", tool_name: "refund", tool_input: {} });
     const progress = (frames) => turnProgress(buildReplayLog([FRAMES[0], FRAMES[1], ...frames]).rows).phase;
-    assert.equal(replyLabel(progress([ask])), "Waiting for your response");
+    assert.equal(replyLabel(progress([ask])), "等待你的回应");
     assert.equal(replyAnnouncement(progress([ask])), "", "the queue announces it");
-    assert.equal(replyLabel(progress([ask, gate])), "Waiting for approval", "a decision outranks a question");
+    assert.equal(replyLabel(progress([ask, gate])), "等待审批", "a decision outranks a question");
     const answered = frame("callback_resolved", 104, { tool_id: "c1", tool_name: "ask_user", outcome: "ok" });
-    assert.equal(replyLabel(progress([ask, answered])), "Thinking");
+    assert.equal(replyLabel(progress([ask, answered])), "思考中");
   });
 
   it("counts the turn's tools for the settled summary", () => {
     assert.equal(at(10).tools, 1);
-    assert.equal(settledSummary(3, 0), "Ran 3 tools");
-    assert.equal(settledSummary(0, 4.4), "Thought for 4s");
-    assert.equal(settledSummary(0, 0), "Replied");
+    assert.equal(settledSummary(3, 0), "已运行 3 个工具");
+    assert.equal(settledSummary(0, 4.4), "思考用时 4 秒");
+    assert.equal(settledSummary(0, 0), "已回复");
   });
 });
 
@@ -77,17 +77,17 @@ describe("how long the turn has run", () => {
   it("counts from the turn's start event to the newest event, wherever the cursor is", () => {
     const progress = at(4);
     assert.equal(progress.startedAt, 100);
-    assert.equal(formatReplyElapsed(progress.startedAt, 102), "2.0s", "parked at tool_start");
-    assert.equal(formatReplyElapsed(100, 112.34), "12.3s");
-    assert.equal(formatReplyElapsed(100, 164), "1m 4.0s");
-    assert.equal(formatReplyElapsed(100, 100 + 3 * 3600 + 5 * 60), "3h 05m", "past an hour, still sane");
+    assert.equal(formatReplyElapsed(progress.startedAt, 102), "2.0 秒", "parked at tool_start");
+    assert.equal(formatReplyElapsed(100, 112.34), "12.3 秒");
+    assert.equal(formatReplyElapsed(100, 164), "1 分 4.0 秒");
+    assert.equal(formatReplyElapsed(100, 100 + 3 * 3600 + 5 * 60), "3 小时 05 分", "past an hour, still sane");
   });
 
   it("hides rather than printing nonsense for missing or bad timestamps", () => {
     for (const [start, now] of [[null, 100], [100, null], [0, 100], [Number.NaN, 100], [100, Infinity]]) {
       assert.equal(formatReplyElapsed(start, now), "");
     }
-    assert.equal(formatReplyElapsed(110, 100), "0.0s", "a clock behind the start does not go negative");
+    assert.equal(formatReplyElapsed(110, 100), "0.0 秒", "a clock behind the start does not go negative");
     const unstamped = turnProgress(buildReplayLog([frame("turn_started", 0), frame("model_interaction_started", 50)]).rows);
     assert.equal(unstamped.startedAt, 50, "a zero start falls back to the turn's earliest real time");
   });
@@ -134,19 +134,19 @@ describe("a turn's trace, as steps", () => {
   it("folds an approved call's seven events into one row that says who approved it", () => {
     const step = only([...gated("t1", "search_flights", "approve"), ...run("t1", "search_flights")]);
     assert.equal(step.rows.length, 7);
-    assert.deepEqual([step.kind, step.name, step.state, step.status, step.note], ["tool", "search_flights", "done", "", "approved by jev"]);
+    assert.deepEqual([step.kind, step.name, step.state, step.status, step.note], ["tool", "search_flights", "done", "", "jev 已批准"]);
     assert.equal(step.durationMs, 1000, "from the request to the result, the decision included");
   });
 
   it("says auto-approved when the evaluator has no name, and approved when a person decided", () => {
-    assert.equal(only([...gated("t1", "a", "approve", ""), ...run("t1", "a")]).note, "auto-approved");
-    assert.equal(only([...gated("t1", "a", "approve", null), ...run("t1", "a")]).note, "approved");
-    assert.equal(only([...gated("t1", "a", "approve", "pkg.checks.budget_evaluator"), ...run("t1", "a")]).note, "approved by budget");
+    assert.equal(only([...gated("t1", "a", "approve", ""), ...run("t1", "a")]).note, "自动审批：已批准");
+    assert.equal(only([...gated("t1", "a", "approve", null), ...run("t1", "a")]).note, "已批准");
+    assert.equal(only([...gated("t1", "a", "approve", "pkg.checks.budget_evaluator"), ...run("t1", "a")]).note, "budget 已批准");
   });
 
   it("marks a rejected call and a failed one, with the error's first line and no payload", () => {
     const rejected = only(gated("t1", "book_hotel", "deny"));
-    assert.deepEqual([rejected.state, rejected.status], ["rejected", "rejected by jev"]);
+    assert.deepEqual([rejected.state, rejected.status], ["rejected", "jev 已拒绝"]);
     const failed = only(run("t1", "search_flights", "tool_error"));
     assert.deepEqual([failed.state, failed.status, failed.note], ["failed", "failed", "Timeout: no answer"]);
   });
@@ -154,13 +154,13 @@ describe("a turn's trace, as steps", () => {
   it("follows a call through its states, frame by frame", () => {
     const frames = [...gated("t1", "a", "approve"), ...run("t1", "a")];
     const at = (cursor) => steps(frames.slice(0, cursor))[0];
-    assert.deepEqual([at(1).state, at(1).note], ["requested", "requested"]);
-    assert.deepEqual([at(2).state, at(2).status], ["awaiting", "awaiting approval"]);
-    assert.deepEqual([at(3).state, at(3).status], ["awaiting", "jev checking"]);
-    assert.deepEqual([at(6).state, at(6).note], ["running", "approved by jev"]);
+    assert.deepEqual([at(1).state, at(1).note], ["requested", "已请求"]);
+    assert.deepEqual([at(2).state, at(2).status], ["awaiting", "等待审批"]);
+    assert.deepEqual([at(3).state, at(3).status], ["awaiting", "jev正在检查"]);
+    assert.deepEqual([at(6).state, at(6).note], ["running", "jev 已批准"]);
     assert.equal(at(7).state, "done");
     const callback = only([frame("callback_requested", 1, { ...tool("c1", "pick_seat"), output_schema: {} })]);
-    assert.deepEqual([callback.state, callback.status], ["awaiting", "waiting on client"]);
+    assert.deepEqual([callback.state, callback.status], ["awaiting", "等待客户端"]);
   });
 
   it("nests a Code Mode script's host calls, and a state change made while it ran, under it", () => {
@@ -179,8 +179,8 @@ describe("a turn's trace, as steps", () => {
       [
         ["run_script", "", false],
         ["open_trip", "", true],
-        ["State changed", "trip_board", true],
-        ["State changed", "trip_board", false]
+        ["状态已变更", "trip_board", true],
+        ["状态已变更", "trip_board", false]
       ]
     );
   });
@@ -194,7 +194,7 @@ describe("a turn's trace, as steps", () => {
     const outputRow = step.rows.findLast((row) => row.output);
     assert.equal(toolImages(outputRow?.output, outputRow?.toolName).length, 1);
     assert.equal(stepHasDetails(step), true);
-    assert.equal(rowHasDetails(outputRow), true, "and the Logs row it came from opens too");
+    assert.equal(rowHasDetails(outputRow), true, "and the 日志 row it came from opens too");
   });
 
   it("draws a model call as one row with its tokens", () => {
@@ -203,7 +203,7 @@ describe("a turn's trace, as steps", () => {
       frame("model_interaction_started", 100, { model: "gemini-3.8-flash" }),
       frame("model_interaction_ended", 104.6, { model: "gemini-3.8-flash", usage })
     ]);
-    assert.deepEqual([step.kind, step.name, step.note, step.state, step.durationMs], ["model", "gemini-3.8-flash", "2,764 tok", "done", 4600]);
+    assert.deepEqual([step.kind, step.name, step.note, step.state, step.durationMs], ["model", "gemini-3.8-flash", "2,764 个词元", "done", 4600]);
     assert.equal(only([frame("model_interaction_started", 100, { model: "m" })]).state, "running");
   });
 });

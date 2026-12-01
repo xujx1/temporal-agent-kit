@@ -26,7 +26,7 @@ const chatHead = (targetId) => {
       paneContent: createRawSnippet(() => ({ render: () => "<div></div>" }))
     }
   }).body;
-  const chat = body.split(/(?=<section class="pane)/).find((part) => /aria-label="Agent chat/.test(part)) ?? "";
+  const chat = body.split(/(?=<section class="pane)/).find((part) => /aria-label="智能体对话/.test(part)) ?? "";
   return {
     name: chat.match(/aria-label="([^"]*)"/)?.[1],
     title: chat.match(/class="head-title[^"]*"[^>]*>([^<]*)</)?.[1] ?? null
@@ -36,11 +36,11 @@ const chatHead = (targetId) => {
 describe("the chat pane's header title", () => {
   it("is empty for the session's own agent, with or without a target chosen", () => {
     for (const targetId of [null, "wf-parent", "wf-gone"]) {
-      assert.deepEqual(chatHead(targetId), { name: "Agent chat", title: null }, String(targetId));
+      assert.deepEqual(chatHead(targetId), { name: "智能体对话", title: null }, String(targetId));
     }
   });
 
   it("names a subagent the composer is addressing", () => {
-    assert.deepEqual(chatHead("wf-child"), { name: "Agent chat: cleaner (c0ffee)", title: "cleaner (c0ffee)" });
+    assert.deepEqual(chatHead("wf-child"), { name: "智能体对话：cleaner (c0ffee)", title: "cleaner (c0ffee)" });
   });
 });

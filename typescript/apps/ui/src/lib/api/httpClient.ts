@@ -73,12 +73,23 @@ export function callbackAlreadyResolved(error: unknown): boolean {
 async function json<T>(input: RequestInfo | URL, init?: RequestInit): Promise<T> {
   const response = await fetch(input, init);
   if (!response.ok) {
-    throw await responseError(response, `Request failed (${response.status})`);
+    throw await responseError(response, `请求失败（${response.status}）`);
   }
   return response.json() as Promise<T>;
 }
 
 const MAX_ERROR_LENGTH = 500;
+
+// Plain-text HTTP errors often come directly from the server or a proxy.
+const httpMessages: Record<string, string> = {
+  "Internal Server Error": "服务器内部错误",
+  "Bad Gateway": "网关错误",
+  "Service Unavailable": "服务暂不可用",
+  "Gateway Timeout": "网关响应超时",
+  "Not Found": "未找到请求的资源",
+  "Unauthorized": "需要身份验证",
+  "Forbidden": "没有访问权限"
+};
 
 /** FastAPI's `detail`: a string from `HTTPException`, or a 422's list of `{loc, msg}`. */
 function detailText(detail: unknown): string | null {
@@ -109,6 +120,7 @@ export function errorFromBody(body: string, fallback: string, status: number | n
     message = /^\s*</.test(body) ? null : body;
   }
   message = message?.trim() || fallback;
+  if (Object.hasOwn(httpMessages, message)) message = httpMessages[message];
   const chars = Array.from(message);
   if (chars.length > MAX_ERROR_LENGTH) message = `${chars.slice(0, MAX_ERROR_LENGTH).join("")}…`;
   return new ApiError(message, code, status);
@@ -223,7 +235,7 @@ export class HttpAgentApi implements AgentApi {
       { signal }
     );
     if (!response.ok) {
-      throw await responseError(response, `Attach failed (${response.status})`);
+      throw await responseError(response, `连接事件流失败（${response.status}）`);
     }
     yield* readSse(response);
   }
@@ -248,7 +260,7 @@ export class HttpAgentApi implements AgentApi {
       signal
     });
     if (!response.ok) {
-      throw await responseError(response, `Chat failed (${response.status})`);
+      throw await responseError(response, `发送对话失败（${response.status}）`);
     }
     yield* readSse(response);
   }

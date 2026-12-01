@@ -37,8 +37,8 @@
   <button
     type="button"
     class={["head-button", open && "on"]}
-    aria-label="Links and help"
-    data-tip="Links and help"
+    aria-label="链接与帮助"
+    data-tip="链接与帮助"
     data-tip-align="end"
     aria-expanded={open}
     popovertarget={`${id}-menu`}
@@ -46,8 +46,8 @@
     <Settings2 size={13} aria-hidden="true" />
   </button>
   <div bind:this={menu} id={`${id}-menu`} class="footer-menu" popover="auto" ontoggle={place}>
-    <a href={RELEASES} target="_blank" rel="noopener noreferrer" onclick={close}><Package size={12} aria-hidden="true" /><span>Releases</span><ArrowUpRight class="trail" size={12} aria-hidden="true" /></a>
-    <a href={ISSUES} target="_blank" rel="noopener noreferrer" onclick={close}><Bug size={12} aria-hidden="true" /><span>Report an issue</span><ArrowUpRight class="trail" size={12} aria-hidden="true" /></a>
+    <a href={RELEASES} target="_blank" rel="noopener noreferrer" onclick={close}><Package size={12} aria-hidden="true" /><span>版本发布</span><ArrowUpRight class="trail" size={12} aria-hidden="true" /></a>
+    <a href={ISSUES} target="_blank" rel="noopener noreferrer" onclick={close}><Bug size={12} aria-hidden="true" /><span>报告问题</span><ArrowUpRight class="trail" size={12} aria-hidden="true" /></a>
     {#if !resourcesShown}
       <hr />
       {#each RESOURCES as link (link.href)}

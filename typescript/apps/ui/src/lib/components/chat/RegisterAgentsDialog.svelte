@@ -41,10 +41,10 @@
   }
 
   const FIELDS: { field: Exclude<RowField, "description" | "schema">; label: string; placeholder: string }[] = [
-    { field: "key", label: "Key", placeholder: "my-agent" },
-    { field: "label", label: "Label", placeholder: "My agent" },
-    { field: "workflow_type", label: "Workflow type", placeholder: "MyAgent" },
-    { field: "task_queue", label: "Task queue", placeholder: "my-agent-task-queue" }
+    { field: "key", label: "标识", placeholder: "my-agent" },
+    { field: "label", label: "显示名称", placeholder: "我的智能体" },
+    { field: "workflow_type", label: "工作流类型", placeholder: "MyAgent" },
+    { field: "task_queue", label: "任务队列", placeholder: "my-agent-task-queue" }
   ];
 
   $effect(() => {
@@ -107,7 +107,7 @@
         problems = imported.problems;
       }
     } catch (error) {
-      importError = error instanceof Error ? error.message : "Could not read the chosen files.";
+      importError = error instanceof Error ? error.message : "无法读取所选文件。";
     } finally {
       input.value = "";
     }
@@ -138,7 +138,7 @@
       if (configure || upload) evaluating = checked.registrations[0].key;
       else dialogElement?.close();
     } catch (error) {
-      failure = error instanceof Error ? error.message : "Could not register these agents.";
+      failure = error instanceof Error ? error.message : "无法注册这些智能体。";
     } finally {
       registering = false;
     }
@@ -157,14 +157,14 @@
   <form onsubmit={(event) => { event.preventDefault(); void register(); }}>
     <header class="surface-head">
       <div class="head-name">
-        <h2 class="head-title" id={`${uid}-title`}>Add agents</h2>
-        <p class="head-subtitle" id={`${uid}-subtitle`}>Fill in each agent, or import an agents.toml with the schema files it names.</p>
+        <h2 class="head-title" id={`${uid}-title`}>添加智能体</h2>
+        <p class="head-subtitle" id={`${uid}-subtitle`}>逐个填写智能体信息，或导入 agents.toml 及其中引用的架构文件。</p>
       </div>
       <button
         type="button"
         class="head-button"
-        aria-label="Close"
-        data-tip="Close"
+        aria-label="关闭"
+        data-tip="关闭"
         data-tip-below
         data-tip-align="end"
         disabled={registering}
@@ -175,24 +175,24 @@
     <div class="imports">
       <label class="import">
         <FileUp size={13} aria-hidden="true" />
-        <span>Import files</span>
+        <span>导入文件</span>
         <input type="file" multiple accept=".toml,.json,.zip" disabled={registering} onchange={(event) => void importFiles(event)} />
       </label>
       <label class="import">
         <FolderUp size={13} aria-hidden="true" />
-        <span>Import folder</span>
+        <span>导入文件夹</span>
         <input type="file" webkitdirectory disabled={registering} onchange={(event) => void importFiles(event)} />
       </label>
-      <span class="import-hint">An agents.toml and its schema files, a folder holding them, or a downloaded zip.</span>
+      <span class="import-hint">可选择 agents.toml 及其架构文件、包含这些文件的文件夹，或已下载的 ZIP 压缩包。</span>
       {#if importError}<p class="form-error" role="alert">{importError}</p>{/if}
     </div>
 
     <div class="rows">
       {#if $evaluationSupport}
-        <section aria-label="Skill 与评测数据" class="resources">
-          <h3>Skill 与评测数据</h3>
+        <section aria-label="技能与评测数据" class="resources">
+          <h3>技能与评测数据</h3>
           {#if rows.length === 1}
-            <label class="import"><FileUp size={13} aria-hidden="true" />上传数据集 Excel
+            <label class="import"><FileUp size={13} aria-hidden="true" />上传 Excel 数据集
               <input type="file" accept=".xlsx" disabled={registering} onchange={chooseDataset} />
             </label>
             {#if upload}
@@ -201,17 +201,17 @@
                 <Chip size="sm" fill="quiet" disabled={registering} onclick={() => { upload = null; }}>移除文件</Chip>
               </div>
             {/if}
-            <p>注册后可选择托管 Skill 的版本，预览工作表并绑定数据集。</p>
+            <p>注册后可选择托管技能的版本，预览工作表并绑定数据集。</p>
           {:else}
-            <p>批量注册后，可在各 Agent 的「配置评估」中选择 Skill 并导入数据集。</p>
+            <p>批量注册后，可在各智能体的「配置评估」中选择技能并导入数据集。</p>
           {/if}
         </section>
       {/if}
       {#each rows as row, index (index)}
         <fieldset class="agent-row" disabled={registering}>
-          <legend class="kicker">Agent {index + 1}</legend>
+          <legend class="kicker">智能体 {index + 1}</legend>
           {#if rows.length > 1}
-            <IconButton class="remove-row" label={`Remove agent ${index + 1}`} onclick={() => removeRow(index)}>
+            <IconButton class="remove-row" label={`移除智能体 ${index + 1}`} onclick={() => removeRow(index)}>
               <Trash2 size={13} aria-hidden="true" />
             </IconButton>
           {/if}
@@ -233,7 +233,7 @@
               </div>
             {/each}
             <div class="row-field wide">
-              <label for={fieldId(index, "description")}>Description</label>
+              <label for={fieldId(index, "description")}>描述</label>
               <textarea
                 id={fieldId(index, "description")}
                 class="form-control prose"
@@ -246,10 +246,10 @@
             </div>
             <div class="row-field wide">
               <span class="schema-head">
-                <label for={fieldId(index, "schema")}>Schema document <span class="optional">Optional</span></label>
+                <label for={fieldId(index, "schema")}>架构文档 <span class="optional">选填</span></label>
                 <label class="import attach">
                   <FileUp size={12} aria-hidden="true" />
-                  <span>Attach</span>
+                  <span>添加文件</span>
                   <input type="file" accept=".json,application/json" onchange={(event) => void attachSchema(index, event)} />
                 </label>
               </span>
@@ -257,7 +257,7 @@
                 id={fieldId(index, "schema")}
                 class="form-control"
                 rows="3"
-                placeholder="Paste the output of temporal-agent-kit schema, or leave empty"
+                placeholder="粘贴 temporal-agent-kit schema 的输出，或留空"
                 spellcheck="false"
                 bind:value={row.schema}
                 aria-invalid={problemOf(index, "schema") ? "true" : undefined}
@@ -269,17 +269,17 @@
         </fieldset>
       {/each}
       <Chip class="add-row" size="sm" fill="quiet" disabled={registering} onclick={addRow}>
-        <Plus size={12} aria-hidden="true" />Add another agent
+        <Plus size={12} aria-hidden="true" />再添加一个智能体
       </Chip>
     </div>
 
     <footer class="register-actions">
       {#if failure}<p class="form-error" role="alert">{failure}</p>{/if}
       <div class="actions">
-        <Chip fill="quiet" disabled={registering} onclick={() => dialogElement?.close()}>Cancel</Chip>
+        <Chip fill="quiet" disabled={registering} onclick={() => dialogElement?.close()}>取消</Chip>
         {#if $evaluationSupport && rows.length === 1 && !upload}<Chip fill="quiet" disabled={registering} onclick={() => register(true)}>注册并配置评估</Chip>{/if}
         <Chip type="submit" fill="solid" tone="accent" disabled={registering}>
-          {registering ? "Registering…" : upload ? "注册并预览文件" : rows.length === 1 ? "Register agent" : `Register ${rows.length} agents`}
+          {registering ? "正在注册…" : upload ? "注册并预览文件" : rows.length === 1 ? "注册智能体" : `注册 ${rows.length} 个智能体`}
         </Chip>
       </div>
     </footer>

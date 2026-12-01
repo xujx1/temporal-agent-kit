@@ -21,14 +21,14 @@ describe("SafeImage", () => {
     assert.match(images[0], /loading="lazy"/);
     assert.match(images[0], /decoding="async"/);
     assert.match(images[0], /alt="A red square"/);
-    assert.match(body, /<button[^>]*aria-haspopup="dialog"[^>]*aria-label="Open full size: A red square"/);
+    assert.match(body, /<button[^>]*aria-haspopup="dialog"[^>]*aria-label="查看原图：A red square"/);
     assert.match(body, /<dialog[^>]*aria-label="A red square"/);
     assert.doesNotMatch(body, /<dialog[^>]*\sopen/);
-    assert.match(body, /aria-label="Close image"/);
+    assert.match(body, /aria-label="关闭图片"/);
   });
 
   it("names an image with no alt", () => {
-    assert.match(markup({ src: PNG }), /<img[^>]*alt="Generated image"/);
+    assert.match(markup({ src: PNG }), /<img[^>]*alt="生成的图片"/);
   });
 
   it("serves a blob relative to the page, so a path prefix applies", () => {
@@ -38,7 +38,7 @@ describe("SafeImage", () => {
 
   it("says an inline image is too large instead of decoding it", () => {
     const body = markup({ src: `data:image/png;base64,${"A".repeat(6_000_000)}`, alt: "Huge" });
-    assert.match(body, /Image too large to preview \(4\.3 MB\)/);
+    assert.match(body, /图片过大，无法预览（4\.3 MB）/);
     assert.match(body, /Huge/);
     assert.doesNotMatch(body, /<img/);
   });

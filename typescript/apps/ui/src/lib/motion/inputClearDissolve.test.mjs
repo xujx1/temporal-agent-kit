@@ -86,7 +86,7 @@ describe("input clear dissolve", () => {
       "../components/chat/StartSessionDialog.svelte"
     ]) {
       const source = readFileSync(new URL(relative, import.meta.url), "utf8");
-      assert.match(source, /\{#if (?:query|sessionSearch)\}[\s\S]*?<IconButton class="clear-search" label="Clear search"/);
+      assert.match(source, /\{#if (?:query|sessionSearch)\}[\s\S]*?<IconButton class="clear-search" label="清除搜索"/);
       assert.match(source, /dissolveClear\([^,]+, \(\) => \((?:query|sessionSearch) = ""\)\);/);
       assert.match(source, /\.focus\(\{ preventScroll: true \}\);/);
     }

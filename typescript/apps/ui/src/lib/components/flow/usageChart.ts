@@ -39,12 +39,12 @@ export type CategoryTokens = Record<TokenCategory, number>;
    (contrast.test.mjs). The two lavenders and the two greys are told apart by
    lightness, every other pair by hue, and a surface hairline separates neighbours. */
 export const TOKEN_CATEGORY_STYLES: Record<TokenCategory, { label: string; color: string }> = {
-  uncached: { label: "input (uncached)", color: "color-mix(in srgb, var(--model) 80%, var(--surface-1))" },
-  cached: { label: "cached", color: "color-mix(in srgb, var(--model) 55%, var(--surface-1))" },
-  output: { label: "output", color: "var(--text-2)" },
-  thought: { label: "thought", color: "color-mix(in srgb, var(--reasoning) 80%, var(--surface-1))" },
-  toolUse: { label: "tool-use", color: "color-mix(in srgb, var(--tool) 80%, var(--surface-1))" },
-  decisions: { label: "decisions", color: "var(--text-3)" }
+  uncached: { label: "输入（未缓存）", color: "color-mix(in srgb, var(--model) 80%, var(--surface-1))" },
+  cached: { label: "缓存", color: "color-mix(in srgb, var(--model) 55%, var(--surface-1))" },
+  output: { label: "输出", color: "var(--text-2)" },
+  thought: { label: "思考", color: "color-mix(in srgb, var(--reasoning) 80%, var(--surface-1))" },
+  toolUse: { label: "工具使用", color: "color-mix(in srgb, var(--tool) 80%, var(--surface-1))" },
+  decisions: { label: "审批", color: "var(--text-3)" }
 };
 
 /** A figure the tooltip or the readout under the chart shows about a call. */
@@ -75,7 +75,7 @@ export function metricIcon(metric: UsageMetric): Component<{ size?: number | str
   }
 }
 
-const callNumber = new Intl.NumberFormat("en-US");
+const callNumber = new Intl.NumberFormat("zh-CN");
 /* A list of ids isolated one by one, so a right-to-left first id cannot turn the whole
    line right to left and carry the left-to-right ids after it to the wrong end. */
 const isolate = (text: string) => `\u2068${text}\u2069`;
@@ -86,17 +86,17 @@ export function slotTipFields(slot: UsageSlot, categories: readonly TokenCategor
   const field = (metric: UsageMetric, key: string, value: string | null, mono = false): TipField => ({ key, value, mono, glyph: metricIcon(metric) });
   return [
     slot.calls === 1
-      ? field("model", "Model", slot.models[0] ?? null, true)
-      : field("model", "Models", `${slot.models.map(isolate).join(", ")}${slot.models.length < slot.calls ? "…" : ""}`),
+      ? field("model", "模型", slot.models[0] ?? null, true)
+      : field("model", "模型", `${slot.models.map(isolate).join(", ")}${slot.models.length < slot.calls ? "…" : ""}`),
     slot.calls === 1
-      ? field("call", "Call", `call ${callNumber.format(slot.call)}`)
-      : field("call", "Calls", `${callNumber.format(slot.calls)} calls · ${callNumber.format(slot.first)}–${callNumber.format(slot.call)}`),
+      ? field("call", "调用", `第 ${callNumber.format(slot.call)} 次调用`)
+      : field("call", "调用次数", `${callNumber.format(slot.calls)} 次调用 · ${callNumber.format(slot.first)}–${callNumber.format(slot.call)}`),
     ...categories.map((category) => {
       const { label } = TOKEN_CATEGORY_STYLES[category];
       return field(category, label, slot.parts[category] > 0 ? `${formatTokens(slot.parts[category])} ${label}` : null);
     }),
-    field("running", "Running", `${slot.unknownSoFar > 0 ? "≥ " : ""}${formatTokens(slot.running)} so far`),
-    field("at", "At", `+${formatDuration(slot.x)}`)
+    field("running", "运行中", `${slot.unknownSoFar > 0 ? "≥ " : ""}${formatTokens(slot.running)}（累计）`),
+    field("at", "时间", `+${formatDuration(slot.x)}`)
   ];
 }
 
@@ -320,7 +320,7 @@ function modelLines(
   return [
     ...drawn,
     {
-      label: `${rest.length} other ${rest.length === 1 ? "model" : "models"}`,
+      label: `其他 ${rest.length} 个模型`,
       line: null,
       running: Array.from({ length }, (_, k) => rest.reduce((sum, line) => sum + line.running[k]!, 0)),
       from: Math.min(...rest.map((line) => line.from)),

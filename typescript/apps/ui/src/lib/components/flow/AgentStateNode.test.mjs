@@ -130,7 +130,7 @@ describe("an empty reply", () => {
   // An empty bordered scroller read as a broken textarea.
   it("says so in muted text instead of drawing an empty box", () => {
     const html = card({ tone: "neutral", title: "Output", state: "idle", detail: "" });
-    assert.match(html, /class="result-empty[^"]*">No result yet</);
+    assert.match(html, /class="result-empty[^"]*">暂无结果</);
     assert.doesNotMatch(html, /result-body/);
   });
 });
@@ -169,6 +169,6 @@ describe("a card's actions", () => {
     const data = { tone: "neutral", title: "Input", state: "turn 4", detail: "hi" };
     assert.doesNotMatch(card(data), /icon-button/);
     const html = card(data, { opener: true });
-    assert.match(html, /<button[^>]*aria-label="Open Input details"[^>]*data-tip="Open details"/);
+    assert.match(html, /<button[^>]*aria-label="查看 Input 的详情"[^>]*data-tip="查看详情"/);
   });
 });

@@ -101,8 +101,8 @@ export interface ReplayBinding {
  * requires Alt or Ctrl/Meta+Shift, which no transport row will match.
  */
 export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
-  { action: "stepBack", scope: "replay", key: "ArrowLeft", shift: false, chord: "←", label: "Previous event" },
-  { action: "stepForward", scope: "replay", key: "ArrowRight", shift: false, chord: "→", label: "Next event" },
+  { action: "stepBack", scope: "replay", key: "ArrowLeft", shift: false, chord: "←", label: "上一个事件" },
+  { action: "stepForward", scope: "replay", key: "ArrowRight", shift: false, chord: "→", label: "下一个事件" },
   /* The step-sized jump between the event and the turn. `,` and `.` because the
      arrows are spoken for three times over and these two are on every layout. */
   {
@@ -111,7 +111,7 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: ",",
     shift: false,
     chord: ",",
-    label: "Previous step — a model call, tool call or approval starting or ending"
+    label: "上一步（模型调用、工具调用或审批的起止点）"
   },
   {
     action: "nextStep",
@@ -119,7 +119,7 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: ".",
     shift: false,
     chord: ".",
-    label: "Next step — a model call, tool call or approval starting or ending"
+    label: "下一步（模型调用、工具调用或审批的起止点）"
   },
   {
     action: "previousTurn",
@@ -127,14 +127,14 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: "ArrowLeft",
     shift: true,
     chord: "Shift ←",
-    label: "Previous turn"
+    label: "上一轮"
   },
-  { action: "nextTurn", scope: "replay", key: "ArrowRight", shift: true, chord: "Shift →", label: "Next turn" },
-  { action: "first", scope: "replay", key: "Home", shift: null, chord: "Home", label: "First event" },
+  { action: "nextTurn", scope: "replay", key: "ArrowRight", shift: true, chord: "Shift →", label: "下一轮" },
+  { action: "first", scope: "replay", key: "Home", shift: null, chord: "Home", label: "首个事件" },
   /* Landing on the last event *is* following the live edge: goTo() sets `following` from
      `viewIndex === total`, so there is one behaviour here and one row for it. */
-  { action: "last", scope: "replay", key: "End", shift: null, chord: "End", label: "Latest event, and follow live" },
-  { action: "togglePlay", scope: "replay", key: " ", shift: false, chord: "Space", label: "Play / pause" },
+  { action: "last", scope: "replay", key: "End", shift: null, chord: "End", label: "跳到最新事件并实时跟随" },
+  { action: "togglePlay", scope: "replay", key: " ", shift: false, chord: "Space", label: "播放或暂停" },
   /* Bare, and taken off the focused scrubber on the argument in the range note below. Up is
      faster because up is faster everywhere — volume, zoom, every stepper on the platform. */
   {
@@ -143,7 +143,7 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: "ArrowUp",
     shift: false,
     chord: "↑",
-    label: "Faster playback — one rung up the ×1, ×2, ×5, ×10 ladder"
+    label: "提高播放速度（1、2、5、10 倍）"
   },
   {
     action: "speedDown",
@@ -151,9 +151,9 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: "ArrowDown",
     shift: false,
     chord: "↓",
-    label: "Slower playback — one rung down the ×1, ×2, ×5, ×10 ladder"
+    label: "降低播放速度（10、5、2、1 倍）"
   },
-  { action: "toggleHelp", scope: "replay", key: "?", shift: null, chord: "?", label: "Show this list" },
+  { action: "toggleHelp", scope: "replay", key: "?", shift: null, chord: "?", label: "显示快捷键列表" },
   /* One row, two layers. The help sheet is the topmost surface and takes Escape
      while it is up; the bleeding pane takes it underneath. With neither on
      screen the resolver declines, so Escape stays the browser's. */
@@ -163,26 +163,26 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     key: "Escape",
     shift: null,
     chord: "Esc",
-    label: "Close this list, or leave full screen"
+    label: "关闭快捷键列表或退出全屏"
   },
 
-  { action: "railFocusPrevious", scope: "rail", key: "ArrowLeft", shift: false, alt: true, chord: "Alt ←", label: "Focus the pane to the left" },
-  { action: "railFocusNext", scope: "rail", key: "ArrowRight", shift: false, alt: true, chord: "Alt →", label: "Focus the pane to the right" },
-  { action: "railFocusPreviousTab", scope: "rail", key: "ArrowUp", shift: false, alt: true, chord: "Alt ↑", label: "Focus the pane above, or the previous tab" },
-  { action: "railFocusNextTab", scope: "rail", key: "ArrowDown", shift: false, alt: true, chord: "Alt ↓", label: "Focus the pane below, or the next tab" },
-  { action: "railMovePrevious", scope: "rail", key: "ArrowLeft", shift: true, mod: true, chord: "Cmd Shift ←", label: "Move the focused pane left" },
-  { action: "railMoveNext", scope: "rail", key: "ArrowRight", shift: true, mod: true, chord: "Cmd Shift →", label: "Move the focused pane right" },
-  { action: "railMovePreviousTab", scope: "rail", key: "ArrowUp", shift: true, mod: true, chord: "Cmd Shift ↑", label: "Move the focused pane up, or into the column before" },
-  { action: "railMoveNextTab", scope: "rail", key: "ArrowDown", shift: true, mod: true, chord: "Cmd Shift ↓", label: "Move the focused pane down, or into the column after" },
+  { action: "railFocusPrevious", scope: "rail", key: "ArrowLeft", shift: false, alt: true, chord: "Alt ←", label: "聚焦左侧面板" },
+  { action: "railFocusNext", scope: "rail", key: "ArrowRight", shift: false, alt: true, chord: "Alt →", label: "聚焦右侧面板" },
+  { action: "railFocusPreviousTab", scope: "rail", key: "ArrowUp", shift: false, alt: true, chord: "Alt ↑", label: "聚焦上方面板或上一个标签页" },
+  { action: "railFocusNextTab", scope: "rail", key: "ArrowDown", shift: false, alt: true, chord: "Alt ↓", label: "聚焦下方面板或下一个标签页" },
+  { action: "railMovePrevious", scope: "rail", key: "ArrowLeft", shift: true, mod: true, chord: "Cmd Shift ←", label: "将当前面板左移" },
+  { action: "railMoveNext", scope: "rail", key: "ArrowRight", shift: true, mod: true, chord: "Cmd Shift →", label: "将当前面板右移" },
+  { action: "railMovePreviousTab", scope: "rail", key: "ArrowUp", shift: true, mod: true, chord: "Cmd Shift ↑", label: "将当前面板上移或移至前一列" },
+  { action: "railMoveNextTab", scope: "rail", key: "ArrowDown", shift: true, mod: true, chord: "Cmd Shift ↓", label: "将当前面板下移或移至后一列" },
   /* Unmodified, because Cmd+F is the browser's and Alt+F is a menu. */
-  { action: "railToggleBleed", scope: "rail", key: "f", shift: false, chord: "F", label: "Full-screen the focused pane, and back" },
+  { action: "railToggleBleed", scope: "rail", key: "f", shift: false, chord: "F", label: "切换当前面板的全屏模式" },
   /* The drawer's own letter, and bare for the same reason F is: Cmd+D is a bookmark and Alt+D
      is the address bar, so the plain key is the only one that reaches the page. Until this row
      the transport's toggle was the only way in, which is a control a reader has to find before
      they can learn it exists. */
-  { action: "toggleDrawer", scope: "rail", key: "d", shift: false, chord: "D", label: "Open the bottom drawer, and back" },
+  { action: "toggleDrawer", scope: "rail", key: "d", shift: false, chord: "D", label: "展开或收起底部抽屉" },
   /* Bare for the same reason again: Cmd+S is the browser's save-page. */
-  { action: "toggleSessionManager", scope: "rail", key: "s", shift: false, chord: "S", label: "Open the Session Manager, and back" },
+  { action: "toggleSessionManager", scope: "rail", key: "s", shift: false, chord: "S", label: "打开或关闭会话管理器" },
   /* The drawer's own letter again, escalated the way Alt+Arrow escalates to Cmd+Shift+Arrow: the
      bare key shows the drawer, the modified one moves a pane into it — and back, when the pane it
      moves is already the drawer's occupant, which is what makes this one key a toggle rather than
@@ -194,7 +194,7 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
     shift: true,
     mod: true,
     chord: "Cmd Shift D",
-    label: "Send the focused pane to the drawer, and back"
+    label: "将当前面板移入或移出抽屉"
   },
 
   /* The digits, one row each because the table matches on the key and the dispatcher is
@@ -209,7 +209,7 @@ export const REPLAY_BINDINGS: readonly ReplayBinding[] = [
       shift: false,
       ctrl: true,
       chord: `Ctrl ${slot}`,
-      label: slot === 9 ? "Focus the last column" : `Focus column ${slot}`
+      label: slot === 9 ? "聚焦最后一列" : `聚焦第 ${slot} 列`
     })
   )
 ];

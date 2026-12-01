@@ -235,7 +235,7 @@ describe("the Logs pane during a scrub", () => {
 });
 
 /* The filter used to let the cursor's row through whatever it was, so Errors on a run with
-   none read "1/215 events" over a lone "Turn ended". A filter shows what matches it. */
+   none read "1/215 events" over a lone "轮次已结束". A filter shows what matches it. */
 /* Filter chips, a search field and "0 events" over a run with nothing in it are controls with
    nothing to act on. They go only when the whole run is empty: at the cursor's first step of a
    run that has events, they stay, or scrubbing to the start would drop them and bring them back. */
@@ -250,7 +250,7 @@ describe("the Logs pane on an empty run", () => {
   it("shows only its empty state when the run has no events", () => {
     const html = draw({ runHasEvents: false });
     assert.doesNotMatch(html, /class="transcript-controls/);
-    assert.match(html, /Step through the stream to build the logs\./);
+    assert.match(html, /逐步回放事件流即可查看日志。/);
   });
 
   it("keeps the filters at the first step of a run that has events", () => {
@@ -276,8 +276,8 @@ describe("the Logs pane's filter", () => {
       assert.ok(!rows.some(isError), "sanity: the run has no errors");
       for (const row of cursors(rows)) {
         const html = draw(groups, ["error"], row);
-        assert.match(html, /No events match this filter\./, `cursor on ${row.event}`);
-        assert.match(html, new RegExp(`>\\s*0/${rows.length.toLocaleString("en-US")} events\\s*<`), `cursor on ${row.event}`);
+        assert.match(html, /没有符合筛选条件的事件。/, `cursor on ${row.event}`);
+        assert.match(html, new RegExp(`>\\s*0/${rows.length.toLocaleString("en-US")} 个事件\\s*<`), `cursor on ${row.event}`);
       }
     }
   });
@@ -289,7 +289,7 @@ describe("the Logs pane's filter", () => {
       assert.ok(errors.length > 0, "sanity: the run has errors");
       for (const row of cursors(rows)) {
         const html = draw(groups, ["error"], row);
-        assert.match(html, new RegExp(`>\\s*${errors.length}/${rows.length.toLocaleString("en-US")} events\\s*<`), `cursor on ${row.event}`);
+        assert.match(html, new RegExp(`>\\s*${errors.length}/${rows.length.toLocaleString("en-US")} 个事件\\s*<`), `cursor on ${row.event}`);
         assert.ok(html.includes(`id="log-row-${errors[0].id}"`), `cursor on ${row.event}: the first error is drawn`);
       }
     }
@@ -301,13 +301,13 @@ describe("the Logs pane's filter", () => {
     const { groups, rows } = buildReplayLog(scaleScenario("logsworst").frames);
     const errors = rows.filter(isError);
     const total = rows.length.toLocaleString("en-US");
-    const shown = (html) => Number(html.match(new RegExp(`>\\s*(\\d+)/${total} events\\s*<`))?.[1]);
+    const shown = (html) => Number(html.match(new RegExp(`>\\s*(\\d+)/${total} 个事件\\s*<`))?.[1]);
     const all = draw(groups, [], rows[0]);
-    assert.match(all, new RegExp(`>Failed</span><span class="facet-count[^"]*">${errors.length}<`));
+    assert.match(all, new RegExp(`>失败</span><span class="facet-count[^"]*">${errors.length}<`));
     assert.doesNotMatch(all, /class="clear-facets/, "nothing pressed, nothing to clear");
     const failedTools = draw(groups, ["error", "tool"], rows[0]);
     assert.ok(shown(failedTools) > 0 && shown(failedTools) < errors.length, `${shown(failedTools)} of ${errors.length} failures are tools`);
-    assert.match(failedTools, /aria-pressed="true"[^>]*>\s*<span class="chip-label[^"]*">Failed</);
+    assert.match(failedTools, /aria-pressed="true"[^>]*>\s*<span class="chip-label[^"]*">失败</);
     assert.match(failedTools, /class="clear-facets/);
   });
 });
@@ -345,11 +345,12 @@ describe("the Logs pane's rows", () => {
   });
 
   const typeOf = (chunk) => chunk.match(/class="chip [^"]*event-type[^"]*"[\s\S]*?<span class="chip-label[^"]*">([^<]*)<\/span>/)?.[1] ?? null;
-  const rowOf = (type) => rows.find((row) => typeOf(row) === type) ?? "";
+  const eventLabels = new Map(groups.flatMap((group) => group.rows.map((row) => [row.event.replaceAll("_", " "), row.label])));
+  const rowOf = (type) => rows.find((row) => typeOf(row) === eventLabels.get(type)) ?? "";
 
   it("names every event by its protocol type, in one chip with one icon, and boxes nothing else", () => {
     const { rows: events } = buildReplayLog(scaleScenario("reply-failed").frames);
-    const types = new Set(events.map((row) => row.event.replaceAll("_", " ")));
+    const types = new Set(events.map((row) => row.label));
     for (const row of rows) {
       assert.equal(row.match(/class="chip /g)?.length ?? 0, 1, "one chip per event");
       assert.ok(types.has(typeOf(row)), `the chip is a protocol event type, not "${typeOf(row)}"`);
@@ -387,7 +388,7 @@ describe("the Logs pane's rows", () => {
     const tool = rowOf("tool start");
     assert.doesNotMatch(tool, /<strong/, "an event under a head does not repeat the tool's name");
     assert.match(tool, /<span class="trace-meta[^"]*" dir="auto">(\+[^<]+)?<\/span>/, "the row's offset, or nothing");
-    assert.match(tool, /data-tip="\d\d:\d\d:\d\d [AP]M · Tool started/);
+    assert.match(tool, /data-tip="\d{1,2}:\d\d:\d\d · 工具已启动/);
     const head = heads.find((chunk) => /aria-expanded="true"/.test(chunk) && /class="mono/.test(chunk)) ?? "";
     assert.match(head, /<strong class="mono[^"]*" dir="auto">\w+_\w+<\/strong>/);
   });
@@ -434,7 +435,7 @@ describe("the Logs pane's rows", () => {
       for (let i = 1; i < shown.length; i++) assert.notEqual(shown[i], shown[i - 1], "an offset is never repeated");
     }
     for (const line of turnLines.flat()) {
-      assert.match(line, /class="trace-line[^"]*"[^>]*data-tip="\d\d:\d\d:\d\d [AP]M/, "the wall clock is in the tip");
+      assert.match(line, /class="trace-line[^"]*"[^>]*data-tip="\d{1,2}:\d\d:\d\d/, "the wall clock is in the tip");
     }
   });
 
@@ -466,19 +467,19 @@ describe("the Logs pane's rows", () => {
     for (const type of lifecycle) assert.match(classes(type), /\broutine\b/, type);
     assert.doesNotMatch(classes("tool start"), /\broutine\b/, "a tool's event is not lifecycle");
     const model = heads.find((chunk) => /<strong class="mono[^"]*" dir="auto">gemini/.test(chunk)) ?? "";
-    assert.ok(model, "sanity: a model call is a head");
+    assert.ok(model, "sanity: a 模型调用 is a head");
     assert.doesNotMatch(model.match(/^[^"]*" class="([^"]*)"/)?.[1] ?? "", /\broutine\b/);
   });
 
   /* "gemini-3.8-flash 4,097 tok · 5s" lost its end to an ellipsis at the narrowest pane. */
   it("shows a model call's tokens as its one figure and its duration in the tip", () => {
     const models = heads.filter((chunk) => /<strong class="mono[^"]*" dir="auto">gemini/.test(chunk));
-    assert.ok(models.some((chunk) => /<span class="trace-figure[^"]*">[\d,]+ tok<\/span>/.test(chunk)));
+    assert.ok(models.some((chunk) => /<span class="trace-figure[^"]*">[\d,]+ 个词元<\/span>/.test(chunk)));
     for (const chunk of models) {
       assert.doesNotMatch(chunk, /class="trace-note/, "the duration is not drawn beside the tokens");
-      if (/trace-figure[^"]*">[\d,]+ tok</.test(chunk) && /took /.test(chunk)) assert.match(chunk, /data-tip="[^"]*· took \d/);
+      if (/trace-figure[^"]*">[\d,]+ 个词元</.test(chunk) && /耗时 /.test(chunk)) assert.match(chunk, /data-tip="[^"]*· 耗时 \d/);
     }
-    assert.ok(models.some((chunk) => /data-tip="[^"]*· took \d/.test(chunk)), "some model call's duration is in its tip");
+    assert.ok(models.some((chunk) => /data-tip="[^"]*· 耗时 \d/.test(chunk)), "some 模型调用's duration is in its tip");
   });
 });
 
@@ -499,7 +500,7 @@ describe("the Logs pane's calls", () => {
       assert.ok(buttons.length > 0, "a folded call shows its events");
       for (const button of buttons) {
         assert.match(button, /aria-label="[^"]+"/, "each event is named for a screen reader");
-        assert.match(button, /data-tip="[a-z]+( [a-z]+)*"/, "and tipped with its protocol type");
+        assert.match(button, /data-tip="[a-z_]+"/, "and tipped with its protocol type");
       }
     }
     for (const head of heads.filter((chunk) => /aria-expanded="true"/.test(chunk))) {
@@ -527,8 +528,8 @@ describe("the Logs pane's calls", () => {
       render(TranscriptPanel, { props: { groups: [{ ...turn, rows }], activeTurnNumber: null, activeOrdinal: null } }).body
     );
     const call = drawn.split('<article id="log-step-').slice(1).find((chunk) => /class="trail-count/.test(chunk)) ?? "";
-    assert.match(call, /aria-label="Tool progress, 2 in a row"[^>]*>[\s\S]*?<span class="trail-count[^"]*">×2<\/span>/);
-    assert.equal(call.match(/data-tip="tool progress delta"/g)?.length, 1, "the run is one icon");
+    assert.match(call, /aria-label="工具进度，连续 2 次"[^>]*>[\s\S]*?<span class="trail-count[^"]*">×2<\/span>/);
+    assert.equal(call.match(/data-tip="tool_progress_delta"/g)?.length, 1, "the run is one icon");
   });
 
   it("keeps one row open at a time", () => {
@@ -552,8 +553,8 @@ describe("the Logs pane's calls", () => {
 
   /* The card ends on the event itself, as JSON in a framed box under its name, copyable. */
   it("ends an open event's card on its event JSON", () => {
-    assert.match(source, /<section class="full-details" aria-label="Event">\s*<span class="full-details-head">event<\/span>/);
-    assert.match(source, /<Copyable block value=\{event\} label="Copy event">/);
+    assert.match(source, /<section class="full-details" aria-label="事件">\s*<span class="full-details-head">事件<\/span>/);
+    assert.match(source, /<Copyable block value=\{event\} label="复制事件">/);
     assert.match(source, /function eventJson\(row: ReplayLogRow\): string \{/);
   });
 });
@@ -575,10 +576,10 @@ describe("the Logs pane's turn header", () => {
   };
 
   it("draws the counts as icons with a number, each named and tipped in full", () => {
-    for (const [words, icon] of [["3 model calls", "cpu"], ["6 tool calls", "wrench"], ["4 approvals", "shield-alert"], ["4 errors", "circle-x"]]) {
+    for (const [words, icon] of [["3 次模型调用", "cpu"], ["6 次工具调用", "wrench"], ["4 项审批", "shield-alert"], ["4 个错误", "circle-x"]]) {
       assert.match(busy, new RegExp(`role="img" aria-label="${words}" data-tip="${words}"><svg[^>]*lucide-${icon}`), words);
     }
-    assert.match(busy, /aria-label="9,810 tokens" data-tip="9,810 tokens">\s*<span class="fade-end[^"]*">9\.8K tok<\/span>/);
+    assert.match(busy, /aria-label="9,810 个词元" data-tip="9,810 个词元">\s*<span class="fade-end[^"]*">9810 个词元<\/span>/);
     assert.doesNotMatch(busy, /class="[^"]*chip/);
     for (const [, body] of source.matchAll(/\n\s*\.turn-(stats|figure)[^{]*\{([^}]*)\}/g)) {
       assert.doesNotMatch(body, /\bborder\b|\bbackground\b/, "a turn figure is not boxed");
@@ -587,17 +588,17 @@ describe("the Logs pane's turn header", () => {
 
   it("keeps the event count out of sight and in the duration's tip", () => {
     assert.doesNotMatch(visible(busy), /event/);
-    assert.match(busy, /class="turn-duration[^"]*" data-tip="Took 17s · 40 events">\s*17s\s*</);
+    assert.match(busy, /class="turn-duration[^"]*" data-tip="耗时 17s · 40 个事件">\s*17s\s*</);
   });
 
   it("writes every count in its own number and draws no zero", () => {
     const [group] = groups;
     const one = { ...group, summary: { ...group.summary, durationSeconds: 0, eventCount: 1, modelCalls: 1, toolCalls: 0, approvals: 1, errors: 0, tokens: 0 } };
     const chunk = head(draw([one]))[0] ?? "";
-    assert.match(chunk, /aria-label="1 model call"/);
-    assert.match(chunk, /aria-label="1 approval"/);
-    assert.doesNotMatch(chunk, /tool call|tokens|error|turn-duration/, "a zero count and a 0s turn draw nothing");
-    assert.match(chunk, /aria-label="Turn \d+ summary, 1 event"/);
+    assert.match(chunk, /aria-label="1 次模型调用"/);
+    assert.match(chunk, /aria-label="1 项审批"/);
+    assert.doesNotMatch(chunk, /工具调用|tokens|error|turn-duration/, "a zero count and a 0s turn draw nothing");
+    assert.match(chunk, /aria-label="第 \d+ 轮摘要，1 个事件"/);
   });
 
   it("fades the message at its end, the whole of it in the tip", () => {
@@ -606,7 +607,7 @@ describe("the Logs pane's turn header", () => {
   });
 
   it("writes the start as a short time, the full date and time in its tip", () => {
-    assert.match(busy, /<time class="turn-time[^"]*" datetime="\d{4}-[^"]+" data-tip="[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d\d:\d\d [AP]M">\s*\d{1,2}:\d\d [AP]M\s*<\/time>/);
+    assert.match(busy, /<time class="turn-time[^"]*" datetime="\d{4}-[^"]+" data-tip="\d{4}年\d{1,2}月\d{1,2}日 \d{1,2}:\d\d:\d\d">\s*\d{1,2}:\d\d\s*<\/time>/);
   });
 
   it("never wraps: the line and the strip are nowrap, and only the token total may shrink", () => {
@@ -618,7 +619,7 @@ describe("the Logs pane's turn header", () => {
   });
 
   it("writes the toolbar's event count as plain text, not a badge", () => {
-    assert.match(html, /<span class="event-count[^>]*>\s*\d+ events\s*<\/span>/);
+    assert.match(html, /<span class="event-count[^>]*>\s*\d+ 个事件\s*<\/span>/);
     assert.doesNotMatch(source, /<Badge\b/);
     assert.doesNotMatch(rule(".event-count"), /\bborder\b|\bbackground\b/);
   });
